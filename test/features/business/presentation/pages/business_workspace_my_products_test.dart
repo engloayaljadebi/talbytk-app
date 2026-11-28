@@ -15,6 +15,10 @@ import 'package:talbytk/features/products/data/datasources/products_datasource.d
 import 'package:talbytk/features/products/data/models/products_model.dart';
 import 'package:talbytk/features/products/domain/entities/products_entity.dart';
 import 'package:talbytk/features/products/presentation/pages/add_product_page.dart';
+import 'package:talbytk/core/widgets/app_button.dart';
+import 'package:talbytk/core/widgets/app_card.dart';
+import 'package:talbytk/core/widgets/app_text_field.dart';
+import 'package:talbytk/core/widgets/app_status_badge.dart';
 import 'package:talbytk/features/products/presentation/pages/my_products_page.dart';
 import 'package:talbytk/features/products/presentation/pages/product_details_page.dart';
 import 'package:talbytk/features/products/presentation/providers/products_provider.dart';
@@ -240,6 +244,19 @@ void main() {
     final page = tester.widget<AddProductPage>(find.byType(AddProductPage));
     expect(page.supplierId, 'business-create');
     expect(page.supplierName, 'متجر النخبة');
+    expect(find.byType(AppCard), findsWidgets);
+    final formListView = tester.widget<ListView>(
+      find.descendant(
+        of: find.byType(AddProductPage),
+        matching: find.byType(ListView),
+      ),
+    );
+
+    final formChildren =
+        (formListView.childrenDelegate as SliverChildListDelegate).children;
+
+    expect(formChildren.whereType<AppTextField>(), hasLength(6));
+    expect(find.byType(AppButton), findsOneWidget);
   });
 
   testWidgets('pending sync and unavailable states are user-friendly', (
@@ -302,6 +319,7 @@ void main() {
 
     expect(find.text('بانتظار المزامنة'), findsOneWidget);
     expect(find.text('غير متاح'), findsOneWidget);
+    expect(find.byType(AppStatusBadge), findsNWidgets(2));
   });
 
   testWidgets('empty state keeps profile context visible', (tester) async {

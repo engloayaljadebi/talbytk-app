@@ -16,9 +16,14 @@
 */
 
 import 'package:flutter/material.dart';
+import 'package:talbytk/core/theme/app_spacing.dart';
+import 'package:talbytk/core/theme/app_text_styles.dart';
+import 'package:talbytk/core/theme/app_radius.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:talbytk/core/router/route_names.dart';
+import 'package:talbytk/core/widgets/app_card.dart';
+import 'package:talbytk/core/widgets/app_text_field.dart';
 
 import '../providers/auth_providers.dart';
 import '../states/auth_state.dart';
@@ -76,69 +81,66 @@ final class _LoginPageState extends ConsumerState<LoginPage> {
     return AuthSurface(
       child: Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(AppSpacing.xl),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 420),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(14),
-                      child: Image.asset(
-                        'assets/icon/logo.png',
-                        width: 64,
-                        height: 64,
-                        semanticLabel: 'طلبيتك',
+            child: AppCard(
+              padding: const EdgeInsets.all(AppSpacing.xl),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(AppRadius.tab),
+                        child: Image.asset(
+                          'assets/icon/logo.png',
+                          width: 64,
+                          height: 64,
+                          semanticLabel: 'طلبيتك',
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 24),
-                  Text(
-                    'أهلًا بك في طلبيتك',
-                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
+                    const SizedBox(height: 24),
+                    Text(
+                      'أهلًا بك في طلبيتك',
+                      style: Theme.of(context).textTheme.headlineMedium
+                          ?.copyWith(fontWeight: AppFontWeights.bold),
                     ),
-                  ),
-                  const SizedBox(height: 6),
-                  const Text('سجّل الدخول إلى حسابك'),
-                  const SizedBox(height: 28),
-
-                  TextFormField(
-                    controller: _loginController,
-                    enabled: !isLoading,
-                    textInputAction: TextInputAction.next,
-                    autofillHints: const [AutofillHints.username],
-                    decoration: const InputDecoration(
+                    const SizedBox(height: 6),
+                    Text(
+                      'سجّل الدخول إلى حسابك',
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                    const SizedBox(height: 28),
+                    AppTextField(
+                      controller: _loginController,
+                      enabled: !isLoading,
+                      textInputAction: TextInputAction.next,
+                      autofillHints: const [AutofillHints.username],
                       labelText: 'اسم المستخدم أو البريد أو الهاتف',
-                      prefixIcon: Icon(Icons.person_outline),
+                      prefixIcon: const Icon(Icons.person_outline),
+                      validator: (value) {
+                        if (value == null || value.trim().isEmpty) {
+                          return 'أدخل بيانات تسجيل الدخول';
+                        }
+                        return null;
+                      },
                     ),
-                    validator: (value) {
-                      if (value == null || value.trim().isEmpty) {
-                        return 'أدخل بيانات تسجيل الدخول';
-                      }
-
-                      return null;
-                    },
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  TextFormField(
-                    controller: _passwordController,
-                    enabled: !isLoading,
-                    obscureText: _obscurePassword,
-                    textInputAction: TextInputAction.done,
-                    autofillHints: const [AutofillHints.password],
-                    onFieldSubmitted: (_) {
-                      if (!isLoading) {
-                        _submit();
-                      }
-                    },
-                    decoration: InputDecoration(
+                    const SizedBox(height: 16),
+                    AppTextField(
+                      controller: _passwordController,
+                      enabled: !isLoading,
+                      obscureText: _obscurePassword,
+                      textInputAction: TextInputAction.done,
+                      autofillHints: const [AutofillHints.password],
+                      onFieldSubmitted: (_) {
+                        if (!isLoading) {
+                          _submit();
+                        }
+                      },
                       labelText: 'كلمة المرور',
                       prefixIcon: const Icon(Icons.lock_outline),
                       suffixIcon: IconButton(
@@ -158,42 +160,35 @@ final class _LoginPageState extends ConsumerState<LoginPage> {
                               : Icons.visibility_off_outlined,
                         ),
                       ),
+                      validator: (value) {
+                        // Spaces may be part of a valid password.
+                        if (value == null || value.isEmpty) {
+                          return 'أدخل كلمة المرور';
+                        }
+                        return null;
+                      },
                     ),
-                    validator: (value) {
-                      /*
-                         * لا نستخدم trim هنا؛ لأن المسافات
-                         * قد تكون جزءًا من كلمة المرور.
-                         */
-                      if (value == null || value.isEmpty) {
-                        return 'أدخل كلمة المرور';
-                      }
-
-                      return null;
-                    },
-                  ),
-
-                  if (state.status == AuthStatus.failure &&
-                      state.errorMessage != null) ...[
-                    const SizedBox(height: 16),
-                    AuthErrorMessage(state.errorMessage!),
+                    if (state.status == AuthStatus.failure &&
+                        state.errorMessage != null) ...[
+                      const SizedBox(height: 16),
+                      AuthErrorMessage(state.errorMessage!),
+                    ],
+                    const SizedBox(height: 24),
+                    AuthPrimaryButton(
+                      label: 'تسجيل الدخول',
+                      busy: isLoading,
+                      onPressed: _submit,
+                    ),
+                    const SizedBox(height: 12),
+                    TextButton.icon(
+                      onPressed: isLoading
+                          ? null
+                          : () => context.push(RouteNames.register),
+                      icon: const Icon(Icons.person_add_alt_1_outlined),
+                      label: const Text('إنشاء حساب جديد'),
+                    ),
                   ],
-
-                  const SizedBox(height: 24),
-
-                  AuthPrimaryButton(
-                    label: 'تسجيل الدخول',
-                    busy: isLoading,
-                    onPressed: _submit,
-                  ),
-                  const SizedBox(height: 12),
-                  TextButton.icon(
-                    onPressed: isLoading
-                        ? null
-                        : () => context.push(RouteNames.register),
-                    icon: const Icon(Icons.person_add_alt_1_outlined),
-                    label: const Text('إنشاء حساب جديد'),
-                  ),
-                ],
+                ),
               ),
             ),
           ),

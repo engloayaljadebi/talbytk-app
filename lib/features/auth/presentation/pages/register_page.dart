@@ -1,11 +1,15 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:talbytk/core/theme/app_spacing.dart';
+import 'package:talbytk/core/theme/app_radius.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:go_router/go_router.dart';
 import 'package:talbytk/core/router/route_names.dart';
+import 'package:talbytk/core/widgets/app_card.dart';
+import 'package:talbytk/core/widgets/app_text_field.dart';
 
 import '../providers/auth_providers.dart';
 import '../widgets/auth_surface.dart';
@@ -113,8 +117,8 @@ final class _RegisterPageState extends ConsumerState<RegisterPage> {
     String? hint,
   }) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: TextFormField(
+      padding: const EdgeInsets.only(bottom: AppSpacing.mdPlus),
+      child: AppTextField(
         key: ValueKey('register-$keyName'),
         controller: controller,
         enabled: enabled,
@@ -122,12 +126,10 @@ final class _RegisterPageState extends ConsumerState<RegisterPage> {
         keyboardType: keyboard,
         inputFormatters: formatters,
         maxLines: maxLines,
-        decoration: InputDecoration(
-          labelText: label,
-          errorText: _serverError(keyName),
-          hintText: hint,
-          helperText: hint == null ? null : ' ',
-        ),
+        labelText: label,
+        errorText: _serverError(keyName),
+        hintText: hint,
+        helperText: hint == null ? null : ' ',
         validator: (value) {
           final localError = validator == null
               ? _required(value)
@@ -184,7 +186,7 @@ final class _RegisterPageState extends ConsumerState<RegisterPage> {
 
   Widget _heading(String title, {String? note}) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 18),
+      padding: const EdgeInsets.only(bottom: AppSpacing.lgPlus),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -205,51 +207,47 @@ final class _RegisterPageState extends ConsumerState<RegisterPage> {
     IconData icon,
   ) {
     final selected = _kind == kind;
+    final colors = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Card(
-        margin: EdgeInsets.zero,
-        elevation: 0,
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+      child: AppCard(
         color: selected
-            ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.10)
-            : Theme.of(context).colorScheme.surfaceContainerLow,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: () {
-            setState(() {
-              _editedServerFields.add('account_type');
-              _kind = kind;
-            });
-            if (!_categoriesLoaded && !_loadingCategories) {
-              _loadCategories();
-            }
-          },
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(
-              children: [
-                Icon(icon, size: 28),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        subtitle,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
-                ),
-                Icon(selected ? Icons.check_circle : Icons.circle_outlined),
-              ],
+            ? colors.primaryContainer.withValues(alpha: 0.55)
+            : colors.surface,
+        shadows: const [],
+        padding: const EdgeInsets.all(AppSpacing.mdPlus),
+        onTap: () {
+          setState(() {
+            _editedServerFields.add('account_type');
+            _kind = kind;
+          });
+          if (!_categoriesLoaded && !_loadingCategories) {
+            _loadCategories();
+          }
+        },
+        child: Row(
+          children: [
+            Icon(
+              icon,
+              size: 28,
+              color: selected ? colors.primary : colors.onSurfaceVariant,
             ),
-          ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 3),
+                  Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
+                ],
+              ),
+            ),
+            Icon(
+              selected ? Icons.check_circle : Icons.circle_outlined,
+              color: selected ? colors.primary : colors.onSurfaceVariant,
+            ),
+          ],
         ),
       ),
     );
@@ -363,29 +361,25 @@ final class _RegisterPageState extends ConsumerState<RegisterPage> {
         },
       ),
       Padding(
-        padding: const EdgeInsets.only(bottom: 14),
-        child: TextFormField(
+        padding: const EdgeInsets.only(bottom: AppSpacing.mdPlus),
+        child: AppTextField(
           key: const ValueKey('register-password'),
           controller: _password,
           onChanged: (_) => _markServerFieldEdited('password'),
           enabled: !busy,
           obscureText: _hidePassword,
           autofillHints: const [AutofillHints.newPassword],
-          decoration: InputDecoration(
-            labelText: 'كلمة المرور',
-            errorText: _serverError('password'),
-            suffixIcon: IconButton(
-              tooltip: _hidePassword
-                  ? 'إظهار كلمة المرور'
-                  : 'إخفاء كلمة المرور',
-              onPressed: busy
-                  ? null
-                  : () => setState(() => _hidePassword = !_hidePassword),
-              icon: Icon(
-                _hidePassword
-                    ? Icons.visibility_outlined
-                    : Icons.visibility_off_outlined,
-              ),
+          labelText: 'كلمة المرور',
+          errorText: _serverError('password'),
+          suffixIcon: IconButton(
+            tooltip: _hidePassword ? 'إظهار كلمة المرور' : 'إخفاء كلمة المرور',
+            onPressed: busy
+                ? null
+                : () => setState(() => _hidePassword = !_hidePassword),
+            icon: Icon(
+              _hidePassword
+                  ? Icons.visibility_outlined
+                  : Icons.visibility_off_outlined,
             ),
           ),
           validator: (v) {
@@ -401,28 +395,25 @@ final class _RegisterPageState extends ConsumerState<RegisterPage> {
         ),
       ),
       Padding(
-        padding: const EdgeInsets.only(bottom: 14),
-        child: TextFormField(
+        padding: const EdgeInsets.only(bottom: AppSpacing.mdPlus),
+        child: AppTextField(
           key: const ValueKey('register-password-confirmation'),
           controller: _confirmation,
           onChanged: (_) => _markServerFieldEdited('password_confirmation'),
           enabled: !busy,
           obscureText: _hideConfirmation,
           autofillHints: const [AutofillHints.newPassword],
-          decoration: InputDecoration(
-            labelText: 'تأكيد كلمة المرور',
-            errorText: _serverError('password_confirmation'),
-            suffixIcon: IconButton(
-              tooltip: _hideConfirmation ? 'إظهار التأكيد' : 'إخفاء التأكيد',
-              onPressed: busy
-                  ? null
-                  : () =>
-                        setState(() => _hideConfirmation = !_hideConfirmation),
-              icon: Icon(
-                _hideConfirmation
-                    ? Icons.visibility_outlined
-                    : Icons.visibility_off_outlined,
-              ),
+          labelText: 'تأكيد كلمة المرور',
+          errorText: _serverError('password_confirmation'),
+          suffixIcon: IconButton(
+            tooltip: _hideConfirmation ? 'إظهار التأكيد' : 'إخفاء التأكيد',
+            onPressed: busy
+                ? null
+                : () => setState(() => _hideConfirmation = !_hideConfirmation),
+            icon: Icon(
+              _hideConfirmation
+                  ? Icons.visibility_outlined
+                  : Icons.visibility_off_outlined,
             ),
           ),
           validator: (v) => v == _password.text
@@ -563,7 +554,7 @@ final class _RegisterPageState extends ConsumerState<RegisterPage> {
   }
 
   Widget _reviewItem(String title, String value) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 6),
+    padding: const EdgeInsets.symmetric(vertical: AppSpacing.compact),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -603,7 +594,7 @@ final class _RegisterPageState extends ConsumerState<RegisterPage> {
         ),
         if (busy)
           const Padding(
-            padding: EdgeInsets.only(top: 12),
+            padding: EdgeInsets.only(top: AppSpacing.md),
             child: LinearProgressIndicator(),
           ),
       ],
@@ -727,7 +718,12 @@ final class _RegisterPageState extends ConsumerState<RegisterPage> {
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.section,
+                  AppSpacing.lg,
+                  AppSpacing.section,
+                  AppSpacing.sm,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -738,7 +734,7 @@ final class _RegisterPageState extends ConsumerState<RegisterPage> {
                     const SizedBox(height: 9),
                     LinearProgressIndicator(
                       value: (_index + 1) / steps.length,
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: BorderRadius.circular(AppRadius.xs),
                       minHeight: 5,
                     ),
                   ],
@@ -748,38 +744,46 @@ final class _RegisterPageState extends ConsumerState<RegisterPage> {
                 child: SingleChildScrollView(
                   key: const ValueKey('register-scroll'),
                   controller: _scrollController,
-                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.section,
+                    AppSpacing.mdPlus,
+                    AppSpacing.section,
+                    AppSpacing.section,
+                  ),
                   child: Form(
                     key: _forms[step],
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _buildStep(busy),
-                        if (_step == _Step.kind)
-                          TextButton(
-                            onPressed: busy
-                                ? null
-                                : () {
-                                    if (context.canPop()) {
-                                      context.pop();
-                                    } else {
-                                      context.go(RouteNames.login);
-                                    }
-                                  },
-                            child: const Text('لديك حساب؟ تسجيل الدخول'),
-                          ),
-                        if (state.registrationErrorMessage != null) ...[
-                          const SizedBox(height: 16),
-                          AuthErrorMessage(state.registrationErrorMessage!),
+                    child: AppCard(
+                      padding: const EdgeInsets.all(AppSpacing.lg),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _buildStep(busy),
+                          if (_step == _Step.kind)
+                            TextButton(
+                              onPressed: busy
+                                  ? null
+                                  : () {
+                                      if (context.canPop()) {
+                                        context.pop();
+                                      } else {
+                                        context.go(RouteNames.login);
+                                      }
+                                    },
+                              child: const Text('لديك حساب؟ تسجيل الدخول'),
+                            ),
+                          if (state.registrationErrorMessage != null) ...[
+                            const SizedBox(height: 16),
+                            AuthErrorMessage(state.registrationErrorMessage!),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
                   ),
                 ),
               ),
 
               Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(AppSpacing.lg),
                 child: Row(
                   children: [
                     if (_index > 0) ...[

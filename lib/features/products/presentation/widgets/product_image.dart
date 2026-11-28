@@ -1,6 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:talbytk/core/theme/app_colors.dart';
+
+import '../../../../core/theme/app_radius.dart';
 
 /// يعرض صورة المنتج سواء كانت من الإنترنت أو ملفات التطبيق أو assets.
 class ProductImage extends StatelessWidget {
@@ -13,7 +16,9 @@ class ProductImage extends StatelessWidget {
     return AspectRatio(
       aspectRatio: 1.2,
       child: ClipRRect(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(AppRadius.card),
+        ),
         child: _buildImage(),
       ),
     );
@@ -72,9 +77,9 @@ class ProductImage extends StatelessWidget {
   /// يظهر عندما لا توجد صورة أو يفشل تحميلها.
   Widget _placeholder() {
     return Container(
-      color: Colors.grey.shade200,
+      color: AppColors.mediaPlaceholder,
       child: const Center(
-        child: Icon(Icons.image_outlined, size: 50, color: Colors.grey),
+        child: Icon(Icons.image_outlined, size: 50, color: AppColors.mediaIcon),
       ),
     );
   }
@@ -82,7 +87,7 @@ class ProductImage extends StatelessWidget {
   /// يظهر أثناء تحميل صورة الإنترنت.
   Widget _loading() {
     return Container(
-      color: Colors.grey.shade100,
+      color: AppColors.mediaLoading,
       child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
     );
   }

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:talbytk/core/theme/app_spacing.dart';
+import 'package:talbytk/core/theme/app_text_styles.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:talbytk/features/cart/domain/entities/cart_item_entity.dart';
@@ -11,6 +13,11 @@ import 'package:talbytk/features/supplier_discovery/domain/entities/supplier_can
 import 'package:talbytk/features/supplier_discovery/presentation/providers/supplier_discovery_provider.dart';
 import 'package:talbytk/features/cart/presentation/widgets/cart_management_bar.dart';
 import 'package:talbytk/features/cart/presentation/widgets/cart_share_button.dart';
+import 'package:talbytk/core/theme/app_colors.dart';
+import 'package:talbytk/core/theme/app_radius.dart';
+import 'package:talbytk/core/theme/app_shadows.dart';
+import 'package:talbytk/core/widgets/app_button.dart';
+import 'package:talbytk/core/widgets/app_card.dart';
 
 /// صفحة سلة المشتريات.
 ///
@@ -24,10 +31,10 @@ import 'package:talbytk/features/cart/presentation/widgets/cart_share_button.dar
 class CartPage extends ConsumerWidget {
   const CartPage({super.key});
 
-  static const Color _primary = Color(0xFFE53935);
-  static const Color _background = Color(0xFFF6F7F9);
-  static const Color _textPrimary = Color(0xFF17181A);
-  static const Color _textSecondary = Color(0xFF73777F);
+  static const Color _primary = AppColors.primary;
+  static const Color _background = AppColors.background;
+  static const Color _textPrimary = AppColors.textPrimary;
+  static const Color _textSecondary = AppColors.textSecondary;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final CartController cart = ref.watch(cartProvider);
@@ -45,23 +52,22 @@ class CartPage extends ConsumerWidget {
           children: [
             const CartManagementBar(),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.smPlus,
+                AppSpacing.lg,
+                AppSpacing.sm,
+              ),
               child: SizedBox(
                 width: double.infinity,
-                child: OutlinedButton.icon(
+                child: AppButton(
+                  label: 'إضافة صنف يدوي',
                   onPressed: cart.isSwitching
                       ? null
                       : () => _showManualItemDialog(context, ref),
-                  icon: const Icon(Icons.edit_note_rounded),
-                  label: const Text('إضافة صنف يدوي'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: _primary,
-                    side: BorderSide(color: _primary.withValues(alpha: 0.28)),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
+                  leadingIcon: Icons.edit_note_rounded,
+                  variant: AppButtonVariant.secondary,
+                  isExpanded: true,
                 ),
               ),
             ),
@@ -159,19 +165,18 @@ class CartPage extends ConsumerWidget {
     return AppBar(
       elevation: 0,
       scrolledUnderElevation: 0,
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       surfaceTintColor: Colors.transparent,
       centerTitle: false,
       titleSpacing: 20,
       title: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'السلة',
-            style: TextStyle(
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
               color: _textPrimary,
-              fontSize: 22,
-              fontWeight: FontWeight.w800,
+              fontWeight: AppFontWeights.extraBold,
               letterSpacing: -0.3,
             ),
           ),
@@ -182,10 +187,9 @@ class CartPage extends ConsumerWidget {
                 : Text(
                     '${cart.totalQuantity} ${_itemsLabel(cart.totalQuantity)}',
                     key: ValueKey(cart.totalQuantity),
-                    style: const TextStyle(
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: _textSecondary,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
+                      fontWeight: AppFontWeights.medium,
                     ),
                   ),
           ),
@@ -212,7 +216,7 @@ class CartPage extends ConsumerWidget {
                       _confirmClearCart(context, ref);
                     },
                     style: IconButton.styleFrom(
-                      backgroundColor: const Color(0xFFFFF1F1),
+                      backgroundColor: AppColors.primaryLight,
                       foregroundColor: _primary,
                     ),
                     icon: const Icon(Icons.delete_outline_rounded, size: 21),
@@ -233,18 +237,33 @@ class CartPage extends ConsumerWidget {
               backgroundColor: Colors.white,
               surfaceTintColor: Colors.transparent,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: BorderRadius.circular(AppRadius.dialog),
               ),
-              titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
-              contentPadding: const EdgeInsets.fromLTRB(24, 18, 24, 8),
-              actionsPadding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              titlePadding: const EdgeInsets.fromLTRB(
+                AppSpacing.xl,
+                AppSpacing.xl,
+                AppSpacing.xl,
+                0,
+              ),
+              contentPadding: const EdgeInsets.fromLTRB(
+                AppSpacing.xl,
+                AppSpacing.lgPlus,
+                AppSpacing.xl,
+                AppSpacing.sm,
+              ),
+              actionsPadding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.sm,
+                AppSpacing.lg,
+                AppSpacing.lg,
+              ),
               title: Row(
                 children: [
                   Container(
                     width: 44,
                     height: 44,
                     decoration: const BoxDecoration(
-                      color: Color(0xFFFFEBEE),
+                      color: AppColors.primaryLight,
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
@@ -257,8 +276,8 @@ class CartPage extends ConsumerWidget {
                     child: Text(
                       'تفريغ السلة',
                       style: TextStyle(
-                        fontSize: 19,
-                        fontWeight: FontWeight.w800,
+                        fontSize: AppFontSizes.titleLarge,
+                        fontWeight: AppFontWeights.extraBold,
                       ),
                     ),
                   ),
@@ -270,7 +289,7 @@ class CartPage extends ConsumerWidget {
                 style: TextStyle(
                   color: _textSecondary,
                   height: 1.6,
-                  fontSize: 14,
+                  fontSize: AppFontSizes.body,
                 ),
               ),
               actions: [
@@ -289,10 +308,10 @@ class CartPage extends ConsumerWidget {
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 22,
-                      vertical: 12,
+                      vertical: AppSpacing.md,
                     ),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(AppRadius.input),
                     ),
                   ),
                   child: const Text('حذف الكل'),
@@ -338,7 +357,7 @@ class CartPage extends ConsumerWidget {
               supplierDiscoveryController.state.errorMessage ??
                   'تعذر تحميل الموردين المتاحين.',
             ),
-            backgroundColor: Colors.red.shade700,
+            backgroundColor: AppColors.errorStrong,
           ),
         );
 
@@ -354,7 +373,7 @@ class CartPage extends ConsumerWidget {
         ..showSnackBar(
           SnackBar(
             content: const Text('لا يوجد موردون مؤهلون لاستقبال الطلب حاليًا.'),
-            backgroundColor: Colors.red.shade700,
+            backgroundColor: AppColors.errorStrong,
           ),
         );
 
@@ -440,7 +459,7 @@ class CartPage extends ConsumerWidget {
               ordersController.state.errorMessage ??
                   'تعذر إرسال الطلبية، حاول مرة أخرى',
             ),
-            backgroundColor: Colors.red.shade700,
+            backgroundColor: AppColors.errorStrong,
           ),
         );
 
@@ -458,7 +477,7 @@ class CartPage extends ConsumerWidget {
                 ? 'تم حفظ الطلبية #${createdOrder.id} محليًا، وستُرسل عند عودة الاتصال.'
                 : 'تم حفظ الطلبية #${createdOrder.id}، ويمكنك متابعتها من الطلبات.',
           ),
-          backgroundColor: Colors.green.shade700,
+          backgroundColor: AppColors.successStrong,
         ),
       );
   }
@@ -618,10 +637,32 @@ class _ManualCartItemDialogState extends State<_ManualCartItemDialog> {
   }
 
   InputDecoration _decoration(String label) {
+    final radius = BorderRadius.circular(AppRadius.input);
     return InputDecoration(
       labelText: label,
       isDense: true,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+      filled: true,
+      fillColor: AppColors.inputBackground,
+      border: OutlineInputBorder(
+        borderRadius: radius,
+        borderSide: BorderSide.none,
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: radius,
+        borderSide: BorderSide.none,
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: radius,
+        borderSide: const BorderSide(color: AppColors.primary, width: 1.2),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: radius,
+        borderSide: const BorderSide(color: AppColors.error),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: radius,
+        borderSide: const BorderSide(color: AppColors.error, width: 1.2),
+      ),
     );
   }
 
@@ -655,7 +696,7 @@ class _ManualCartItemDialogState extends State<_ManualCartItemDialog> {
     return AlertDialog(
       title: const Text(
         'إضافة صنف يدوي',
-        style: TextStyle(fontWeight: FontWeight.w800),
+        style: TextStyle(fontWeight: AppFontWeights.extraBold),
       ),
       content: SizedBox(
         width: 420,
@@ -676,11 +717,12 @@ class _ManualCartItemDialogState extends State<_ManualCartItemDialog> {
 
                 Row(
                   children: [
-                    const Text(
-                      'الكمية *',
-                      style: TextStyle(fontWeight: FontWeight.w600),
+                    const Expanded(
+                      child: Text(
+                        'الكمية *',
+                        style: TextStyle(fontWeight: AppFontWeights.semiBold),
+                      ),
                     ),
-                    const Spacer(),
                     IconButton(
                       tooltip: 'تقليل الكمية',
                       onPressed: _quantity <= 1
@@ -696,8 +738,8 @@ class _ManualCartItemDialogState extends State<_ManualCartItemDialog> {
                         child: Text(
                           '$_quantity',
                           style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 16,
+                            fontWeight: AppFontWeights.extraBold,
+                            fontSize: AppFontSizes.bodyLarge,
                           ),
                         ),
                       ),
@@ -726,15 +768,18 @@ class _ManualCartItemDialogState extends State<_ManualCartItemDialog> {
                 Container(
                   padding: const EdgeInsets.all(13),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF5F6F8),
-                    borderRadius: BorderRadius.circular(12),
+                    color: AppColors.surfaceSubtle,
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.xs,
                     children: [
                       const Text(
                         'إجمالي الصنف',
-                        style: TextStyle(fontWeight: FontWeight.w600),
+                        style: TextStyle(fontWeight: AppFontWeights.semiBold),
                       ),
                       Text(
                         totalPrice == null
@@ -742,8 +787,8 @@ class _ManualCartItemDialogState extends State<_ManualCartItemDialog> {
                             : '${_formatPrice(totalPrice)} ر.ي',
                         style: const TextStyle(
                           color: CartPage._primary,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w900,
+                          fontSize: AppFontSizes.bodyLarge,
+                          fontWeight: AppFontWeights.black,
                         ),
                       ),
                     ],
@@ -817,7 +862,12 @@ class _CartContent extends StatelessWidget {
 
     return ListView.builder(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.mdPlus,
+        AppSpacing.lg,
+        AppSpacing.xl,
+      ),
       itemCount: groups.length,
       itemBuilder: (context, index) {
         return _AppearAnimation(
@@ -847,7 +897,7 @@ class _SupplierSection extends StatelessWidget {
           ...List.generate(group.items.length, (index) {
             return Padding(
               padding: EdgeInsets.only(
-                bottom: index == group.items.length - 1 ? 0 : 10,
+                bottom: index == group.items.length - 1 ? 0 : AppSpacing.smPlus,
               ),
               child: _AppearAnimation(
                 index: index,
@@ -881,7 +931,7 @@ class _SupplierHeader extends StatelessWidget {
           width: 38,
           height: 38,
           decoration: const BoxDecoration(
-            color: Color(0xFFFFEBEE),
+            color: AppColors.primaryLight,
             shape: BoxShape.circle,
           ),
           child: Icon(
@@ -903,8 +953,8 @@ class _SupplierHeader extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: CartPage._textPrimary,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
+                  fontSize: AppFontSizes.bodyMedium,
+                  fontWeight: AppFontWeights.extraBold,
                 ),
               ),
               const SizedBox(height: 2),
@@ -912,8 +962,8 @@ class _SupplierHeader extends StatelessWidget {
                 '$quantity ${_itemsLabel(quantity)}',
                 style: const TextStyle(
                   color: CartPage._textSecondary,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w500,
+                  fontSize: AppFontSizes.caption,
+                  fontWeight: AppFontWeights.medium,
                 ),
               ),
             ],
@@ -940,8 +990,8 @@ class _CartItemCard extends ConsumerWidget {
           width: size,
           height: size,
           decoration: BoxDecoration(
-            color: const Color(0xFFFFEBEE),
-            borderRadius: BorderRadius.circular(17),
+            color: AppColors.primaryLight,
+            borderRadius: BorderRadius.circular(AppRadius.md),
           ),
           child: const Icon(
             Icons.edit_note_rounded,
@@ -954,11 +1004,11 @@ class _CartItemCard extends ConsumerWidget {
       return Hero(
         tag: 'cart-product-${product.id}',
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(17),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           child: Container(
             width: size,
             height: size,
-            color: const Color(0xFFF6F6F7),
+            color: AppColors.surfaceSubtle,
             child: ProductImage(imageUrl: product.displayImagePath),
           ),
         ),
@@ -980,9 +1030,9 @@ class _CartItemCard extends ConsumerWidget {
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 color: CartPage._textPrimary,
-                fontSize: 14.5,
+                fontSize: AppFontSizes.bodyCompact,
                 height: 1.25,
-                fontWeight: FontWeight.w800,
+                fontWeight: AppFontWeights.extraBold,
               ),
             ),
             if (item.isManual && item.unit != null) ...[
@@ -993,7 +1043,7 @@ class _CartItemCard extends ConsumerWidget {
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: CartPage._textSecondary,
-                  fontSize: 11.5,
+                  fontSize: AppFontSizes.captionCompact,
                 ),
               ),
             ],
@@ -1005,7 +1055,7 @@ class _CartItemCard extends ConsumerWidget {
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: CartPage._textSecondary,
-                  fontSize: 11.5,
+                  fontSize: AppFontSizes.captionCompact,
                 ),
               ),
             ],
@@ -1017,7 +1067,7 @@ class _CartItemCard extends ConsumerWidget {
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: CartPage._textSecondary,
-                  fontSize: 11.5,
+                  fontSize: AppFontSizes.captionCompact,
                 ),
               ),
             ],
@@ -1044,8 +1094,8 @@ class _CartItemCard extends ConsumerWidget {
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: CartPage._primary,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w900,
+                  fontSize: AppFontSizes.bodyMedium,
+                  fontWeight: AppFontWeights.black,
                 ),
               ),
             ),
@@ -1093,20 +1143,10 @@ class _CartItemCard extends ConsumerWidget {
       );
     }
 
-    return Container(
+    return AppCard(
       padding: const EdgeInsets.all(11),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.045)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.035),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
+      radius: AppRadius.card,
+      shadows: AppShadows.card,
       child: LayoutBuilder(
         builder: (context, constraints) {
           // At phone widths, put controls on a second row so the product
@@ -1174,8 +1214,8 @@ class _RemoveButton extends StatelessWidget {
       onPressed: onPressed,
       visualDensity: VisualDensity.compact,
       style: IconButton.styleFrom(
-        backgroundColor: const Color(0xFFF5F5F6),
-        foregroundColor: const Color(0xFF7A7D82),
+        backgroundColor: AppColors.surfaceMuted,
+        foregroundColor: AppColors.textSecondary,
         minimumSize: const Size(34, 34),
       ),
       icon: const Icon(Icons.close_rounded, size: 18),
@@ -1204,9 +1244,9 @@ class _QuantityControl extends StatelessWidget {
 
     return Container(
       height: compact ? 34 : 36,
-      padding: EdgeInsets.symmetric(horizontal: compact ? 2 : 3),
+      padding: EdgeInsets.symmetric(horizontal: compact ? AppSpacing.micro : 3),
       decoration: BoxDecoration(
-        color: const Color(0xFFF4F4F5),
+        color: AppColors.surfaceMuted,
         borderRadius: BorderRadius.circular(13),
       ),
       child: Row(
@@ -1238,8 +1278,8 @@ class _QuantityControl extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   color: CartPage._textPrimary,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
+                  fontSize: AppFontSizes.smallPlus,
+                  fontWeight: AppFontWeights.extraBold,
                 ),
               ),
             ),
@@ -1307,14 +1347,20 @@ class _CheckoutBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white,
-      elevation: 18,
-      shadowColor: Colors.black.withValues(alpha: 0.12),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        boxShadow: AppShadows.navigation,
+      ),
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.md,
+            AppSpacing.lg,
+            AppSpacing.mdPlus,
+          ),
           child: Row(
             children: [
               Expanded(
@@ -1323,16 +1369,16 @@ class _CheckoutBar extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Wrap(
-                      spacing: 6,
-                      runSpacing: 2,
+                      spacing: AppSpacing.compact,
+                      runSpacing: AppSpacing.micro,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
                           'الإجمالي',
                           style: const TextStyle(
                             color: CartPage._textSecondary,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
+                            fontSize: AppFontSizes.small,
+                            fontWeight: AppFontWeights.medium,
                           ),
                         ),
                         Container(
@@ -1341,14 +1387,16 @@ class _CheckoutBar extends StatelessWidget {
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF3F3F4),
-                            borderRadius: BorderRadius.circular(20),
+                            color: AppColors.surfaceMuted,
+                            borderRadius: BorderRadius.circular(
+                              AppRadius.dialog,
+                            ),
                           ),
                           child: Text(
                             '$totalQuantity',
                             style: const TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
+                              fontSize: AppFontSizes.tiny,
+                              fontWeight: AppFontWeights.bold,
                             ),
                           ),
                         ),
@@ -1374,8 +1422,8 @@ class _CheckoutBar extends StatelessWidget {
                         key: ValueKey(totalPrice),
                         style: const TextStyle(
                           color: CartPage._textPrimary,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w900,
+                          fontSize: AppFontSizes.heading,
+                          fontWeight: AppFontWeights.black,
                           letterSpacing: -0.4,
                         ),
                       ),
@@ -1389,15 +1437,12 @@ class _CheckoutBar extends StatelessWidget {
                 child: FilledButton(
                   onPressed: isSubmitting ? null : onSubmit,
                   style: FilledButton.styleFrom(
-                    backgroundColor: CartPage._primary,
-                    foregroundColor: Colors.white,
-                    disabledBackgroundColor: CartPage._primary.withValues(
-                      alpha: 0.65,
-                    ),
                     elevation: 0,
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xl,
+                    ),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius: BorderRadius.circular(AppRadius.button),
                     ),
                   ),
                   child: AnimatedSwitcher(
@@ -1424,7 +1469,9 @@ class _CheckoutBar extends StatelessWidget {
                               SizedBox(width: 10),
                               Text(
                                 'جاري الإرسال',
-                                style: TextStyle(fontWeight: FontWeight.w700),
+                                style: TextStyle(
+                                  fontWeight: AppFontWeights.bold,
+                                ),
                               ),
                             ],
                           )
@@ -1434,7 +1481,9 @@ class _CheckoutBar extends StatelessWidget {
                             children: [
                               Text(
                                 'إرسال الطلبية',
-                                style: TextStyle(fontWeight: FontWeight.w800),
+                                style: TextStyle(
+                                  fontWeight: AppFontWeights.extraBold,
+                                ),
                               ),
                               SizedBox(width: 8),
                               Icon(Icons.arrow_forward_rounded, size: 19),
@@ -1459,7 +1508,12 @@ class _EmptyCart extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 20, 24, 100),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.xl,
+          AppSpacing.section,
+          AppSpacing.xl,
+          100,
+        ),
         child: TweenAnimationBuilder<double>(
           tween: Tween(begin: 0, end: 1),
           duration: const Duration(milliseconds: 550),
@@ -1480,15 +1534,9 @@ class _EmptyCart extends StatelessWidget {
                 width: 132,
                 height: 132,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFFEBEE),
+                  color: AppColors.primaryLight,
                   shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: CartPage._primary.withValues(alpha: 0.08),
-                      blurRadius: 40,
-                      spreadRadius: 8,
-                    ),
-                  ],
+                  boxShadow: AppShadows.emptyStateAccent(CartPage._primary),
                 ),
                 child: const Center(
                   child: Icon(
@@ -1504,8 +1552,8 @@ class _EmptyCart extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: CartPage._textPrimary,
-                  fontSize: 23,
-                  fontWeight: FontWeight.w900,
+                  fontSize: AppFontSizes.displaySmall,
+                  fontWeight: AppFontWeights.black,
                   letterSpacing: -0.4,
                 ),
               ),
@@ -1518,7 +1566,7 @@ class _EmptyCart extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: CartPage._textSecondary,
-                    fontSize: 14,
+                    fontSize: AppFontSizes.body,
                     height: 1.6,
                   ),
                 ),

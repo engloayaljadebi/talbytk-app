@@ -84,8 +84,8 @@ void main() {
       controller.search('شاحن');
       await tester.pump();
 
-      final externallyUpdatedSearchField = tester.widget<TextField>(
-        find.byType(TextField),
+      final externallyUpdatedSearchField = tester.widget<TextFormField>(
+        find.byType(TextFormField),
       );
 
       expect(externallyUpdatedSearchField.controller?.text, 'شاحن');
@@ -94,7 +94,7 @@ void main() {
       await tester.pump();
 
       // نطبق البحث من TextField الفعلي حتى نختبر UI وController معًا.
-      final searchField = find.byType(TextField);
+      final searchField = find.byType(TextFormField);
 
       await tester.enterText(searchField, 'شاحن');
       await tester.pump();
@@ -162,7 +162,7 @@ void main() {
       expect(controller.state.products.single.id, 'product-1');
 
       // لا يكفي بقاء Riverpod state؛ يجب أن يبقى نص البحث ظاهرًا أيضًا.
-      final textField = tester.widget<TextField>(find.byType(TextField));
+      final textField = tester.widget<TextFormField>(find.byType(TextFormField));
 
       expect(textField.controller?.text, 'شاحن');
       expect(find.text('شاحن سريع'), findsOneWidget);

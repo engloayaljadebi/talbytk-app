@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:talbytk/core/theme/app_spacing.dart';
+import 'package:talbytk/core/theme/app_text_styles.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:talbytk/core/theme/app_colors.dart';
+import 'package:talbytk/core/theme/app_radius.dart';
+import 'package:talbytk/core/widgets/app_card.dart';
 
 import '../controllers/cart_controller.dart';
 import '../providers/cart_provider.dart';
@@ -7,7 +12,7 @@ import '../providers/cart_provider.dart';
 class CartManagementBar extends ConsumerWidget {
   const CartManagementBar({super.key});
 
-  static const Color _primary = Color(0xFFE53935);
+  static const Color _primary = AppColors.primary;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -46,26 +51,24 @@ class CartManagementBar extends ConsumerWidget {
         );
 
         return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.sm,
+            AppSpacing.lg,
+            AppSpacing.sm,
+          ),
           child: Row(
             children: [
               Expanded(
-                child: OutlinedButton(
-                  onPressed: controller.isSwitching || !canChooseCart
+                child: AppCard(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: AppSpacing.md,
+                  ),
+                  radius: AppRadius.input,
+                  onTap: controller.isSwitching || !canChooseCart
                       ? null
                       : () => _showCartSelector(context, ref),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF252525),
-                    backgroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 12,
-                    ),
-                    side: const BorderSide(color: Color(0xFFE8E8EA)),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(15),
-                    ),
-                  ),
                   child: Row(
                     children: [
                       const Icon(
@@ -79,21 +82,17 @@ class CartManagementBar extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Text(
+                            Text(
                               'السلة النشطة',
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: Color(0xFF858585),
-                              ),
+                              style: Theme.of(context).textTheme.labelSmall
+                                  ?.copyWith(color: AppColors.textSecondary),
                             ),
                             Text(
                               activeCartName,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                              ),
+                              style: Theme.of(context).textTheme.bodyMedium
+                                  ?.copyWith(fontWeight: AppFontWeights.bold),
                             ),
                           ],
                         ),
@@ -111,10 +110,10 @@ class CartManagementBar extends ConsumerWidget {
                     : () => _showCreateCartDialog(context, ref),
                 style: IconButton.styleFrom(
                   foregroundColor: _primary,
-                  backgroundColor: const Color(0xFFFFEEEE),
+                  backgroundColor: AppColors.primaryLight,
                   minimumSize: const Size(48, 48),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(15),
+                    borderRadius: BorderRadius.circular(AppRadius.input),
                   ),
                 ),
                 icon: const Icon(Icons.add_rounded),
@@ -153,7 +152,12 @@ class CartManagementBar extends ConsumerWidget {
 
           return SafeArea(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 18, 16, 20),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.lgPlus,
+                AppSpacing.lg,
+                AppSpacing.section,
+              ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -163,8 +167,8 @@ class CartManagementBar extends ConsumerWidget {
                         child: Text(
                           'اختيار السلة',
                           style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
+                            fontSize: AppFontSizes.title,
+                            fontWeight: AppFontWeights.extraBold,
                           ),
                         ),
                       ),
@@ -194,11 +198,15 @@ class CartManagementBar extends ConsumerWidget {
                             isActive
                                 ? Icons.radio_button_checked_rounded
                                 : Icons.radio_button_off_rounded,
-                            color: isActive ? _primary : Colors.grey,
+                            color: isActive
+                                ? _primary
+                                : AppColors.textSecondary,
                           ),
                           title: Text(
                             item.name,
-                            style: const TextStyle(fontWeight: FontWeight.w600),
+                            style: const TextStyle(
+                              fontWeight: AppFontWeights.semiBold,
+                            ),
                           ),
                           subtitle: isActive
                               ? const Text('السلة النشطة')
@@ -326,6 +334,7 @@ class _CreateCartDialogState extends State<_CreateCartDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true,
       title: const Text('إنشاء سلة جديدة'),
       content: Form(
         key: _formKey,

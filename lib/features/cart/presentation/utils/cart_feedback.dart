@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:talbytk/core/theme/app_colors.dart';
 
 import '../controllers/cart_controller.dart';
 
@@ -16,20 +17,20 @@ void showCartAddResultMessage(
       message = quantity != null
           ? 'تمت الإضافة إلى السلة — الكمية: $quantity'
           : 'تمت إضافة المنتج إلى السلة';
-      backgroundColor = Colors.green.shade700;
+      backgroundColor = AppColors.successStrong;
 
     case CartAddResult.unavailable:
       message = 'هذا المنتج غير متوفر حاليًا';
-      backgroundColor = Colors.orange.shade800;
+      backgroundColor = AppColors.warningStrong;
 
     case CartAddResult.busy:
       message = 'جارٍ تبديل السلة، حاول مجددًا بعد اكتمال العملية';
-      backgroundColor = Colors.blueGrey.shade700;
+      backgroundColor = AppColors.busyStrong;
 
     case CartAddResult.differentSupplier:
       // Legacy compatibility only.
       message = 'تعذر إضافة المنتج إلى السلة';
-      backgroundColor = Colors.red.shade700;
+      backgroundColor = AppColors.errorStrong;
   }
 
   ScaffoldMessenger.of(context)

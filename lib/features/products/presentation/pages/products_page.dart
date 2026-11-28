@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:talbytk/core/theme/app_spacing.dart';
+import 'package:talbytk/core/theme/app_text_styles.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:talbytk/core/theme/app_colors.dart';
+import 'package:talbytk/core/widgets/app_widgets.dart';
 
 import '../providers/products_provider.dart';
 import '../widgets/filter_button.dart';
@@ -44,13 +48,13 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
       );
     }
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F7F8),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: widget.embedded
           ? null
           : AppBar(
               title: const Text('المنتجات'),
               centerTitle: true,
-              backgroundColor: Colors.white,
+              backgroundColor: Theme.of(context).colorScheme.surface,
               surfaceTintColor: Colors.transparent,
               actions: [
                 ViewToggle(
@@ -67,7 +71,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
         children: [
           if (widget.embedded)
             Container(
-              color: Colors.white,
+              color: Theme.of(context).colorScheme.surface,
               padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 12, 4),
               child: Row(
                 children: [
@@ -88,50 +92,54 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
               ),
             ),
           Container(
-            color: Colors.white,
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
-            child: TextField(
+            color: Theme.of(context).colorScheme.surface,
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.smPlus,
+              AppSpacing.lg,
+              AppSpacing.mdPlus,
+            ),
+            child: AppTextField(
+              key: const ValueKey<String>('products-search-field'),
               controller: _searchController,
               textInputAction: TextInputAction.search,
               onChanged: controller.search,
-              decoration: InputDecoration(
-                hintText: 'ابحث بالاسم أو الشركة أو الفئة',
-                prefixIcon: const Icon(Icons.search_rounded),
-                suffixIcon: state.search.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: 'مسح البحث',
-                        icon: const Icon(Icons.close_rounded),
-                        onPressed: () {
-                          _searchController.clear();
-                          controller.search('');
-                        },
-                      ),
-                filled: true,
-                fillColor: const Color(0xFFF4F4F6),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide.none,
-                ),
-              ),
+              hintText: 'ابحث بالاسم أو الشركة أو الفئة',
+              prefixIcon: const Icon(Icons.search_rounded),
+              suffixIcon: state.search.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'مسح البحث',
+                      icon: const Icon(Icons.close_rounded),
+                      onPressed: () {
+                        _searchController.clear();
+                        controller.search('');
+                      },
+                    ),
+              fillColor: AppColors.surfaceMuted,
             ),
           ),
           if (controller.hasActiveFilters)
             Container(
               width: double.infinity,
               color: Colors.white,
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                0,
+                AppSpacing.lg,
+                AppSpacing.smPlus,
+              ),
               child: Row(
                 children: [
                   const Icon(
                     Icons.filter_alt_rounded,
                     size: 18,
-                    color: Color(0xFFE53935),
+                    color: AppColors.primary,
                   ),
                   const SizedBox(width: 6),
                   Text(
                     '${state.products.length} نتيجة بعد الفلترة',
-                    style: const TextStyle(fontWeight: FontWeight.w600),
+                    style: const TextStyle(fontWeight: AppFontWeights.semiBold),
                   ),
                   const Spacer(),
                   TextButton(
@@ -152,9 +160,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
     final state = controller.state;
 
     if (state.isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(color: Color(0xFFE53935)),
-      );
+      return const AppLoadingState();
     }
 
     if (state.errorMessage != null) {
@@ -244,25 +250,14 @@ class _ProductsMessage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: 80),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 58, color: Colors.grey.shade400),
-            const SizedBox(height: 14),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-            ),
-            if (buttonText != null && onPressed != null) ...[
-              const SizedBox(height: 14),
-              OutlinedButton(onPressed: onPressed, child: Text(buttonText!)),
-            ],
-          ],
-        ),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 80),
+      child: AppEmptyState(
+        icon: icon,
+        title: title,
+        actionLabel: buttonText,
+        onAction: onPressed,
+        actionVariant: AppButtonVariant.secondary,
       ),
     );
   }

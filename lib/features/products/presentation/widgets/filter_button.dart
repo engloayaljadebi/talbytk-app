@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:talbytk/core/theme/app_colors.dart';
 
 class FilterButton extends StatelessWidget {
   const FilterButton({
@@ -24,7 +25,7 @@ class FilterButton extends StatelessWidget {
           const PositionedDirectional(
             top: 9,
             start: 9,
-            child: CircleAvatar(radius: 4, backgroundColor: Color(0xFFE53935)),
+            child: CircleAvatar(radius: 4, backgroundColor: AppColors.primary),
           ),
       ],
     );

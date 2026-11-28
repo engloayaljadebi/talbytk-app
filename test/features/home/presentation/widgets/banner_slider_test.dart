@@ -40,7 +40,7 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
     await tester.pump(const Duration(milliseconds: 600));
 
-    expect(find.text('يمن موبايل'), findsOneWidget);
+    expect(find.text('وقتك اثمن '), findsOneWidget);
     expect(
       find.byKey(
         const ValueKey(

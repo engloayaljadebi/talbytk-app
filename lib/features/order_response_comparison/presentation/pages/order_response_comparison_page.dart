@@ -1,9 +1,11 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:talbytk/core/theme/app_spacing.dart';
+import 'package:talbytk/core/theme/app_text_styles.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_widgets.dart';
 import '../../domain/entities/order_response_comparison_entity.dart';
 import '../providers/order_response_comparison_provider.dart';
 
@@ -20,13 +22,12 @@ class OrderResponseComparisonPage extends ConsumerWidget {
 
     final state = controller.state;
     final comparison = state.comparison;
+    final colors = Theme.of(context).colorScheme;
 
     final Widget body;
 
     if (state.isLoading && comparison == null) {
-      body = const Center(
-        child: CircularProgressIndicator(color: AppColors.primary),
-      );
+      body = const AppLoadingState(message: 'جارٍ تحميل ردود الموردين');
     } else if (comparison == null) {
       body = _MessageView(
         icon: Icons.cloud_off_outlined,
@@ -36,11 +37,16 @@ class OrderResponseComparisonPage extends ConsumerWidget {
       );
     } else {
       body = RefreshIndicator(
-        color: AppColors.primary,
+        color: colors.primary,
         onRefresh: controller.loadComparison,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.lg,
+            AppSpacing.lg,
+            AppSpacing.xxl,
+          ),
           children: [
             _ComparisonHeader(comparison: comparison),
             const SizedBox(height: 16),
@@ -60,13 +66,15 @@ class OrderResponseComparisonPage extends ConsumerWidget {
     }
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: colors.surfaceContainer,
       appBar: AppBar(
         title: const Text('ردود الموردين'),
         centerTitle: true,
-        backgroundColor: AppColors.surface,
-        foregroundColor: AppColors.textPrimary,
+        backgroundColor: colors.surface,
+        foregroundColor: colors.onSurface,
         surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
       ),
       body: body,
     );
@@ -80,6 +88,9 @@ class _ComparisonHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
     return _SectionCard(
       title: 'ملخص الردود',
       child: Column(
@@ -89,22 +100,24 @@ class _ComparisonHeader extends StatelessWidget {
             'رقم الطلب: ${comparison.id}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: AppColors.textPrimary,
-              fontWeight: FontWeight.w700,
+            style: theme.textTheme.titleSmall?.copyWith(
+              color: colors.onSurface,
+              fontWeight: AppFontWeights.bold,
             ),
           ),
           const SizedBox(height: 8),
           Text(
             'نسخة البيانات: ${comparison.version}',
-            style: const TextStyle(color: AppColors.textSecondary),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
           ),
           if ((comparison.notes ?? '').trim().isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(
               comparison.notes!.trim(),
-              style: const TextStyle(
-                color: AppColors.textSecondary,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: colors.onSurfaceVariant,
                 height: 1.5,
               ),
             ),
@@ -178,46 +191,26 @@ class _SelectionFormState extends State<_SelectionForm> {
         ],
         const SizedBox(height: 18),
         if (hasSelectableResponse)
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              key: const Key('save-supplier-selections'),
-              onPressed: widget.isSubmitting ? null : _submit,
-              icon: widget.isSubmitting
-                  ? const SizedBox(
-                      width: 19,
-                      height: 19,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : const Icon(Icons.save_outlined),
-              label: Text(
-                widget.isSubmitting ? 'جارٍ الحفظ...' : 'حفظ الاختيارات',
-              ),
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
-                minimumSize: const Size.fromHeight(52),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                textStyle: const TextStyle(fontWeight: FontWeight.w800),
-              ),
-            ),
+          AppButton(
+            key: const Key('save-supplier-selections'),
+            label: 'حفظ الاختيارات',
+            onPressed: widget.isSubmitting ? null : _submit,
+            leadingIcon: Icons.save_outlined,
+            size: AppButtonSize.large,
+            isLoading: widget.isSubmitting,
+            loadingLabel: 'جارٍ الحفظ...',
+            isExpanded: true,
           )
         else
           const _MessageCard(
             message: 'لا توجد ردود متاحة يمكن اختيار كمية منها حاليًا.',
           ),
         const SizedBox(height: 10),
-        const Text(
+        Text(
           'يجب الاحتفاظ بكمية موجبة من رد مورد واحد على الأقل عند الحفظ.',
           textAlign: TextAlign.center,
-          style: TextStyle(
-            color: AppColors.textHint,
-            fontSize: 12,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
             height: 1.4,
           ),
         ),
@@ -331,17 +324,15 @@ class _ResponseItemCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           _InfoRow(label: 'سعر الطلب', value: '${item.orderUnitPrice} ر.س'),
-          const SizedBox(height: 14),
-          const Divider(height: 1, color: AppColors.border),
-          const SizedBox(height: 14),
+          const SizedBox(height: 18),
           if (response == null)
             const _MessageCard(
               message: 'لم يصل رد نهائي من المورد لهذا العنصر بعد.',
             )
           else ...[
-            _InfoRow(
-              label: 'حالة التوفر',
-              value: _availabilityLabel(response.availability),
+            AppStatusBadge(
+              label: _availabilityLabel(response.availability),
+              tone: _availabilityTone(response.availability),
             ),
             const SizedBox(height: 10),
             _InfoRow(
@@ -359,8 +350,8 @@ class _ResponseItemCard extends StatelessWidget {
               const SizedBox(height: 12),
               Text(
                 response.responseNotes!.trim(),
-                style: const TextStyle(
-                  color: AppColors.textSecondary,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   height: 1.5,
                 ),
               ),
@@ -407,23 +398,23 @@ class _QuantitySelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!enabled) {
-      return const Text(
+      return Text(
         'هذا الرد غير متاح للاختيار.',
-        style: TextStyle(
-          color: AppColors.textHint,
-          fontWeight: FontWeight.w600,
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+          fontWeight: AppFontWeights.semiBold,
         ),
       );
     }
 
     return Row(
       children: [
-        const Expanded(
+        Expanded(
           child: Text(
             'الكمية المختارة',
-            style: TextStyle(
-              color: AppColors.textPrimary,
-              fontWeight: FontWeight.w700,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: Theme.of(context).colorScheme.onSurface,
+              fontWeight: AppFontWeights.bold,
             ),
           ),
         ),
@@ -437,10 +428,10 @@ class _QuantitySelector extends StatelessWidget {
           child: Text(
             '$selectedQuantity',
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: AppColors.textPrimary,
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurface,
+              fontWeight: AppFontWeights.extraBold,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ),
@@ -462,19 +453,28 @@ class _InfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(color: AppColors.textSecondary)),
-        const Spacer(),
-        const SizedBox(width: 16),
+        Expanded(
+          child: Text(
+            label,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.lg),
         Flexible(
           child: Text(
             value,
             textAlign: TextAlign.end,
-            style: const TextStyle(
-              color: AppColors.textPrimary,
-              fontWeight: FontWeight.w700,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: colors.onSurface,
+              fontWeight: AppFontWeights.bold,
             ),
           ),
         ),
@@ -490,20 +490,17 @@ class _ErrorBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.error.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.error.withValues(alpha: 0.25)),
-      ),
+    final colors = Theme.of(context).colorScheme;
+
+    return AppCard(
+      color: colors.errorContainer.withValues(alpha: 0.45),
+      shadows: null,
       child: Text(
         message,
-        style: const TextStyle(
-          color: AppColors.error,
+        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+          color: colors.onErrorContainer,
           height: 1.4,
-          fontWeight: FontWeight.w600,
+          fontWeight: AppFontWeights.semiBold,
         ),
       ),
     );
@@ -517,17 +514,17 @@ class _MessageCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.background,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
-      ),
+    final colors = Theme.of(context).colorScheme;
+
+    return AppCard(
+      color: colors.surfaceContainerLow,
+      shadows: null,
       child: Text(
         message,
-        style: const TextStyle(color: AppColors.textSecondary, height: 1.5),
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+          color: colors.onSurfaceVariant,
+          height: 1.5,
+        ),
       ),
     );
   }
@@ -548,28 +545,12 @@ class _MessageView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 58, color: AppColors.textHint),
-            const SizedBox(height: 16),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 16),
-            OutlinedButton(onPressed: onPressed, child: Text(buttonText)),
-          ],
-        ),
-      ),
+    return AppEmptyState(
+      icon: icon,
+      title: title,
+      actionLabel: buttonText,
+      onAction: onPressed,
+      actionVariant: AppButtonVariant.secondary,
     );
   }
 }
@@ -582,28 +563,20 @@ class _SectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: AppColors.border),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(17),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.w800,
-              ),
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              color: Theme.of(context).colorScheme.onSurface,
+              fontWeight: AppFontWeights.extraBold,
             ),
-            const SizedBox(height: 16),
-            child,
-          ],
-        ),
+          ),
+          const SizedBox(height: 16),
+          child,
+        ],
       ),
     );
   }
@@ -614,5 +587,13 @@ String _availabilityLabel(OrderResponseAvailability availability) {
     OrderResponseAvailability.full => 'متوفر بالكامل',
     OrderResponseAvailability.partial => 'متوفر جزئيًا',
     OrderResponseAvailability.unavailable => 'غير متوفر',
+  };
+}
+
+AppStatusTone _availabilityTone(OrderResponseAvailability availability) {
+  return switch (availability) {
+    OrderResponseAvailability.full => AppStatusTone.success,
+    OrderResponseAvailability.partial => AppStatusTone.warning,
+    OrderResponseAvailability.unavailable => AppStatusTone.error,
   };
 }

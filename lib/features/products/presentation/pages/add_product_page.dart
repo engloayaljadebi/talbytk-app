@@ -3,6 +3,12 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
+import 'package:talbytk/core/theme/app_colors.dart';
+import 'package:talbytk/core/theme/app_spacing.dart';
+import 'package:talbytk/core/widgets/app_bottom_sheet.dart';
+import 'package:talbytk/core/widgets/app_button.dart';
+import 'package:talbytk/core/widgets/app_card.dart';
+import 'package:talbytk/core/widgets/app_text_field.dart';
 
 import '../../../../core/storage/product_image_storage.dart';
 import '../../domain/entities/products_entity.dart';
@@ -97,29 +103,34 @@ class _AddProductPageState extends ConsumerState<AddProductPage> {
 
   /// يفتح خيارات اختيار الصورة من المعرض أو الكاميرا.
   Future<void> _openImageOptions() async {
-    await showModalBottomSheet<void>(
+    await AppBottomSheet.show<void>(
       context: context,
+      contentPadding: EdgeInsets.zero,
+      isScrollControlled: true,
+      resizeForKeyboard: true,
       builder: (sheetContext) {
-        return SafeArea(
-          child: Wrap(
-            children: [
-              ListTile(
-                leading: const Icon(Icons.photo_library_outlined),
-                title: const Text('اختيار صورة من المعرض'),
-                onTap: () async {
-                  Navigator.of(sheetContext).pop();
-                  await _pickImage(fromCamera: false);
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.camera_alt_outlined),
-                title: const Text('التقاط صورة بالكاميرا'),
-                onTap: () async {
-                  Navigator.of(sheetContext).pop();
-                  await _pickImage(fromCamera: true);
-                },
-              ),
-            ],
+        return SingleChildScrollView(
+          child: SafeArea(
+            child: Wrap(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.photo_library_outlined),
+                  title: const Text('اختيار صورة من المعرض'),
+                  onTap: () async {
+                    Navigator.of(sheetContext).pop();
+                    await _pickImage(fromCamera: false);
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.camera_alt_outlined),
+                  title: const Text('التقاط صورة بالكاميرا'),
+                  onTap: () async {
+                    Navigator.of(sheetContext).pop();
+                    await _pickImage(fromCamera: true);
+                  },
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -345,24 +356,6 @@ class _AddProductPageState extends ConsumerState<AddProductPage> {
     return null;
   }
 
-  InputDecoration _inputDecoration({
-    required String label,
-    required IconData icon,
-    String? hint,
-  }) {
-    return InputDecoration(
-      labelText: label,
-      hintText: hint,
-      prefixIcon: Icon(icon),
-      filled: true,
-      fillColor: Colors.white,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide.none,
-      ),
-    );
-  }
-
   /// يعرض الصورة المحلية أو السحابية الحالية للمنتج.
   Widget _buildImagePreview() {
     final localPath = _selectedImagePath;
@@ -412,12 +405,22 @@ class _AddProductPageState extends ConsumerState<AddProductPage> {
 
   /// يظهر عندما لا توجد صورة للمنتج.
   Widget _buildImagePlaceholder() {
-    return const Column(
+    final colors = Theme.of(context).colorScheme;
+    return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Icon(Icons.add_photo_alternate_outlined, size: 54, color: Colors.grey),
-        SizedBox(height: 10),
-        Text('اضغط لإضافة صورة المنتج'),
+        Icon(
+          Icons.add_photo_alternate_outlined,
+          size: 54,
+          color: colors.onSurfaceVariant,
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Text(
+          'اضغط لإضافة صورة المنتج',
+          style: Theme.of(
+            context,
+          ).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
+        ),
       ],
     );
   }
@@ -425,27 +428,37 @@ class _AddProductPageState extends ConsumerState<AddProductPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F7F8),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         title: Text(widget.isEditing ? 'تعديل المنتج' : 'إضافة منتج'),
         centerTitle: true,
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
       ),
       body: Form(
         key: _formKey,
         autovalidateMode: AutovalidateMode.onUserInteraction,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 64),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.md,
+            AppSpacing.lg,
+            AppSpacing.xxxl,
+          ),
           children: [
             // يعرض اسم المورد صاحب المنتج.
-            Card(
-              margin: EdgeInsets.zero,
-              elevation: 0,
+            AppCard(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.sm,
+              ),
               child: ListTile(
                 dense: true,
-                leading: const CircleAvatar(
-                  child: Icon(Icons.storefront_outlined),
+                contentPadding: EdgeInsets.zero,
+                leading: CircleAvatar(
+                  backgroundColor: Theme.of(
+                    context,
+                  ).colorScheme.primaryContainer,
+                  foregroundColor: Theme.of(context).colorScheme.primary,
+                  child: const Icon(Icons.storefront_outlined),
                 ),
                 title: const Text('صاحب المنتج'),
                 subtitle: Text(
@@ -455,94 +468,87 @@ class _AddProductPageState extends ConsumerState<AddProductPage> {
                 ),
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpacing.md),
 
             // معاينة الصورة المحلية أو السحابية قبل الحفظ.
-            GestureDetector(
+            AppCard(
+              padding: EdgeInsets.zero,
               onTap: _openImageOptions,
-              child: Container(
+              child: SizedBox(
                 height: 210,
-                clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: Colors.grey.shade300),
-                ),
+                width: double.infinity,
                 child: _buildImagePreview(),
               ),
             ),
-            const SizedBox(height: 16),
-            TextFormField(
+            const SizedBox(height: AppSpacing.lg),
+            AppTextField(
               controller: _nameController,
               validator: _requiredValidator,
-              decoration: _inputDecoration(
-                label: 'اسم المنتج',
-                icon: Icons.inventory_2_outlined,
-              ),
+              labelText: 'اسم المنتج',
+              prefixIcon: const Icon(Icons.inventory_2_outlined),
+              textCapitalization: TextCapitalization.words,
             ),
-            const SizedBox(height: 12),
-            TextFormField(
+            const SizedBox(height: AppSpacing.md),
+            AppTextField(
               controller: _categoryController,
               validator: _requiredValidator,
-              decoration: _inputDecoration(
-                label: 'الفئة',
-                icon: Icons.category_outlined,
-                hint: 'مثال: شواحن',
-              ),
+              labelText: 'الفئة',
+              hintText: 'مثال: شواحن',
+              prefixIcon: const Icon(Icons.category_outlined),
+              textCapitalization: TextCapitalization.words,
             ),
-            const SizedBox(height: 12),
-            TextFormField(
+            const SizedBox(height: AppSpacing.md),
+            AppTextField(
               controller: _brandController,
-              decoration: _inputDecoration(
-                label: 'الشركة أو العلامة التجارية',
-                icon: Icons.business_outlined,
-              ),
+              labelText: 'الشركة أو العلامة التجارية',
+              prefixIcon: const Icon(Icons.business_outlined),
+              textCapitalization: TextCapitalization.words,
             ),
-            const SizedBox(height: 12),
-            TextFormField(
+            const SizedBox(height: AppSpacing.md),
+            AppTextField(
               controller: _priceController,
               validator: _priceValidator,
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
-              decoration: _inputDecoration(
-                label: 'السعر',
-                icon: Icons.payments_outlined,
-              ),
+              labelText: 'السعر',
+              prefixIcon: const Icon(Icons.payments_outlined),
             ),
-            const SizedBox(height: 12),
-            TextFormField(
+            const SizedBox(height: AppSpacing.md),
+            AppTextField(
               controller: _quantityController,
               validator: _quantityValidator,
               keyboardType: TextInputType.number,
-              decoration: _inputDecoration(
-                label: 'الكمية المتوفرة',
-                icon: Icons.inventory_outlined,
-              ),
+              labelText: 'الكمية المتوفرة',
+              prefixIcon: const Icon(Icons.inventory_outlined),
             ),
-            const SizedBox(height: 12),
-            TextFormField(
+            const SizedBox(height: AppSpacing.md),
+            AppTextField(
               controller: _descriptionController,
               maxLines: 4,
-              decoration: _inputDecoration(
-                label: 'وصف المنتج',
-                icon: Icons.description_outlined,
-              ),
+              minLines: 3,
+              labelText: 'وصف المنتج',
+              prefixIcon: const Icon(Icons.description_outlined),
+              textCapitalization: TextCapitalization.sentences,
             ),
-            const SizedBox(height: 12),
-            SwitchListTile(
-              value: _isAvailable,
-              onChanged: (value) {
-                setState(() {
-                  _isAvailable = value;
-                });
-              },
-              title: const Text('المنتج متوفر حاليًا'),
-              subtitle: const Text('يمكن تعديل حالة التوفر لاحقًا'),
-              secondary: const Icon(Icons.check_circle_outline),
-              tileColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+            const SizedBox(height: AppSpacing.md),
+            AppCard(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.xs,
+              ),
+              shadows: null,
+              child: SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _isAvailable,
+                onChanged: (value) {
+                  setState(() {
+                    _isAvailable = value;
+                  });
+                },
+                title: const Text('المنتج متوفر حاليًا'),
+                subtitle: const Text('يمكن تعديل حالة التوفر لاحقًا'),
+                secondary: const Icon(Icons.check_circle_outline),
               ),
             ),
           ],
@@ -551,40 +557,19 @@ class _AddProductPageState extends ConsumerState<AddProductPage> {
       bottomNavigationBar: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: FilledButton.icon(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: AppButton(
+            label: widget.isEditing ? 'حفظ التعديلات' : 'نشر المنتج',
             onPressed: _isSaving ? null : _saveProduct,
-            icon: _isSaving
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
-                    ),
-                  )
-                : Icon(
-                    widget.isEditing
-                        ? Icons.edit_outlined
-                        : Icons.cloud_upload_outlined,
-                  ),
-            label: Text(
-              _isSaving
-                  ? widget.isEditing
-                        ? 'جارٍ الحفظ...'
-                        : 'جارٍ النشر...'
-                  : widget.isEditing
-                  ? 'حفظ التعديلات'
-                  : 'نشر المنتج',
-            ),
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(52),
-              backgroundColor: const Color(0xFFE53935),
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-            ),
+            leadingIcon: widget.isEditing
+                ? Icons.edit_outlined
+                : Icons.cloud_upload_outlined,
+            isLoading: _isSaving,
+            loadingLabel: _isSaving
+                ? (widget.isEditing ? 'جارٍ الحفظ...' : 'جارٍ النشر...')
+                : null,
+            size: AppButtonSize.large,
+            isExpanded: true,
           ),
         ),
       ),

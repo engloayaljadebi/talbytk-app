@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'package:talbytk/core/theme/app_radius.dart';
+import 'package:talbytk/core/theme/app_shadows.dart';
+
 Color ordersCanvasColor(ColorScheme colors) => colors.surfaceContainer;
 
 class OrderCardSurface extends StatelessWidget {
@@ -11,20 +14,14 @@ class OrderCardSurface extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final isDark = colors.brightness == Brightness.dark;
-    final radius = BorderRadius.circular(22);
+    final radius = BorderRadius.circular(AppRadius.card);
     final base = isDark ? colors.surfaceContainerHigh : colors.surface;
     final tint = Color.lerp(base, colors.primary, isDark ? 0.12 : 0.055)!;
 
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: radius,
-        boxShadow: [
-          BoxShadow(
-            color: colors.shadow.withValues(alpha: isDark ? 0.25 : 0.08),
-            offset: const Offset(0, 4),
-            blurRadius: 14,
-          ),
-        ],
+        boxShadow: AppShadows.card,
       ),
       child: Material(
         type: MaterialType.transparency,
