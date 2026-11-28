@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:talbytk/core/theme/app_spacing.dart';
+import 'package:talbytk/core/theme/app_text_styles.dart';
+import 'package:talbytk/core/theme/app_radius.dart';
+import 'package:talbytk/core/theme/app_colors.dart';
 
 import '../state/products_state.dart';
 
@@ -83,7 +87,12 @@ class _ProductFilterSheetState extends State<ProductFilterSheet> {
       child: SafeArea(
         top: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.section,
+            AppSpacing.md,
+            AppSpacing.section,
+            AppSpacing.xl,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -92,15 +101,18 @@ class _ProductFilterSheetState extends State<ProductFilterSheet> {
                   width: 44,
                   height: 5,
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
-                    borderRadius: BorderRadius.circular(20),
+                    color: AppColors.sheetHandle,
+                    borderRadius: BorderRadius.circular(AppRadius.dialog),
                   ),
                 ),
               ),
               const SizedBox(height: 18),
               const Text(
                 'فلترة المنتجات',
-                style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800),
+                style: TextStyle(
+                  fontSize: AppFontSizes.headingPlus,
+                  fontWeight: AppFontWeights.extraBold,
+                ),
               ),
               const SizedBox(height: 20),
               DropdownButtonFormField<String>(
@@ -116,7 +128,11 @@ class _ProductFilterSheetState extends State<ProductFilterSheet> {
                   ...widget.categories.map(
                     (category) => DropdownMenuItem(
                       value: category,
-                      child: Text(category),
+                      child: Text(
+                        category,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ),
                 ],
@@ -138,8 +154,14 @@ class _ProductFilterSheetState extends State<ProductFilterSheet> {
                 items: [
                   const DropdownMenuItem(value: '', child: Text('كل الشركات')),
                   ...widget.brands.map(
-                    (brand) =>
-                        DropdownMenuItem(value: brand, child: Text(brand)),
+                    (brand) => DropdownMenuItem(
+                      value: brand,
+                      child: Text(
+                        brand,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                   ),
                 ],
                 onChanged: (value) {
@@ -151,12 +173,15 @@ class _ProductFilterSheetState extends State<ProductFilterSheet> {
               const SizedBox(height: 22),
               const Text(
                 'حالة التوفر',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                style: TextStyle(
+                  fontSize: AppFontSizes.bodyLarge,
+                  fontWeight: AppFontWeights.bold,
+                ),
               ),
               const SizedBox(height: 10),
               Wrap(
-                spacing: 8,
-                runSpacing: 8,
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
                 children: [
                   _availabilityChip(
                     label: 'الكل',
@@ -175,22 +200,30 @@ class _ProductFilterSheetState extends State<ProductFilterSheet> {
               const SizedBox(height: 22),
               const Text(
                 'نطاق السعر',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                style: TextStyle(
+                  fontSize: AppFontSizes.bodyLarge,
+                  fontWeight: AppFontWeights.bold,
+                ),
               ),
               const SizedBox(height: 10),
-              Row(
-                children: [
-                  Text('${_formatPrice(_priceRange.start)} ر.ي'),
-                  const Spacer(),
-                  Text('${_formatPrice(_priceRange.end)} ر.ي'),
-                ],
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.xs,
+                  children: [
+                    Text('${_formatPrice(_priceRange.start)} ر.ي'),
+                    Text('${_formatPrice(_priceRange.end)} ر.ي'),
+                  ],
+                ),
               ),
               if (canChangePrice)
                 RangeSlider(
                   values: _priceRange,
                   min: widget.minimumPrice,
                   max: widget.maximumPrice,
-                  activeColor: const Color(0xFFE53935),
+                  activeColor: AppColors.primary,
                   labels: RangeLabels(
                     _formatPrice(_priceRange.start),
                     _formatPrice(_priceRange.end),
@@ -215,7 +248,7 @@ class _ProductFilterSheetState extends State<ProductFilterSheet> {
                     child: FilledButton(
                       onPressed: _applyFilters,
                       style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFFE53935),
+                        backgroundColor: AppColors.primary,
                         foregroundColor: Colors.white,
                       ),
                       child: const Text('عرض النتائج'),
@@ -237,7 +270,7 @@ class _ProductFilterSheetState extends State<ProductFilterSheet> {
     return ChoiceChip(
       label: Text(label),
       selected: _availability == value,
-      selectedColor: const Color(0xFFFFCDD2),
+      selectedColor: AppColors.primaryLight,
       onSelected: (_) {
         setState(() {
           _availability = value;

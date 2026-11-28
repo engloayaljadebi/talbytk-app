@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:talbytk/core/theme/app_text_styles.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:talbytk/features/cart/presentation/providers/cart_provider.dart';
 import '../utils/product_cart_action.dart';
 import 'package:talbytk/features/products/presentation/widgets/add_to_cart_button.dart';
+import 'package:talbytk/core/theme/app_colors.dart';
+import 'package:talbytk/core/theme/app_spacing.dart';
+import 'package:talbytk/core/widgets/app_card.dart';
+import 'package:talbytk/core/widgets/app_status_badge.dart';
 import '../../../supplier_follow/presentation/providers/supplier_follow_provider.dart';
 import '../../domain/entities/products_entity.dart';
 import '../providers/products_provider.dart';
@@ -54,12 +59,10 @@ class _ProductDetailsPageState extends ConsumerState<ProductDetailsPage> {
       cartProvider.select((cart) => cart.quantityOf(_product.id)),
     );
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F7F8),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text('تفاصيل المنتج'),
         centerTitle: true,
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
         actions: [
           if (_canManageProduct)
             PopupMenuButton<_ProductAction>(
@@ -75,7 +78,7 @@ class _ProductDetailsPageState extends ConsumerState<ProductDetailsPage> {
                 }
               },
               itemBuilder: (context) {
-                return const [
+                return [
                   PopupMenuItem(
                     value: _ProductAction.edit,
                     child: Row(
@@ -90,9 +93,17 @@ class _ProductDetailsPageState extends ConsumerState<ProductDetailsPage> {
                     value: _ProductAction.delete,
                     child: Row(
                       children: [
-                        Icon(Icons.delete_outline, color: Colors.red),
+                        Icon(
+                          Icons.delete_outline,
+                          color: Theme.of(context).colorScheme.error,
+                        ),
                         SizedBox(width: 10),
-                        Text('حذف المنتج', style: TextStyle(color: Colors.red)),
+                        Text(
+                          'حذف المنتج',
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -108,15 +119,20 @@ class _ProductDetailsPageState extends ConsumerState<ProductDetailsPage> {
               height: (MediaQuery.sizeOf(context).height * 0.30)
                   .clamp(156.0, 290.0)
                   .toDouble(),
-              color: Theme.of(context).colorScheme.surface,
-              padding: const EdgeInsets.all(24),
+              color: AppColors.surface,
+              padding: const EdgeInsets.all(AppSpacing.xl),
 
               // يعرض الصورة المحلية أولًا ثم السحابية.
               child: ProductImage(imageUrl: _product.displayImagePath),
             ),
           ),
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.lg,
+              AppSpacing.lg,
+              28,
+            ),
             sliver: SliverList.list(
               children: [
                 _ProductHeader(product: _product),
@@ -211,7 +227,9 @@ class _ProductDetailsPageState extends ConsumerState<ProductDetailsPage> {
                   onPressed: () {
                     Navigator.of(dialogContext).pop(true);
                   },
-                  style: FilledButton.styleFrom(backgroundColor: Colors.red),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Theme.of(context).colorScheme.error,
+                  ),
                   child: const Text('حذف'),
                 ),
               ],
@@ -256,13 +274,8 @@ class _ProductHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.05)),
-      ),
+    return AppCard(
+      padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -273,9 +286,9 @@ class _ProductHeader extends StatelessWidget {
                 child: Text(
                   product.name,
                   style: const TextStyle(
-                    fontSize: 22,
+                    fontSize: AppFontSizes.headingLarge,
                     height: 1.35,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: AppFontWeights.extraBold,
                   ),
                 ),
               ),
@@ -287,9 +300,9 @@ class _ProductHeader extends StatelessWidget {
           Text(
             product.brand,
             style: TextStyle(
-              color: Colors.grey.shade600,
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
+              color: AppColors.textSecondary,
+              fontSize: AppFontSizes.body,
+              fontWeight: AppFontWeights.semiBold,
             ),
           ),
           const SizedBox(height: 14),
@@ -298,30 +311,17 @@ class _ProductHeader extends StatelessWidget {
               Text(
                 '${_formatPrice(product.price)} ر.ي',
                 style: const TextStyle(
-                  color: Color(0xFFE53935),
-                  fontSize: 24,
-                  fontWeight: FontWeight.w900,
+                  color: AppColors.primary,
+                  fontSize: AppFontSizes.display,
+                  fontWeight: AppFontWeights.black,
                 ),
               ),
               if (product.discount > 0) ...[
                 const SizedBox(width: 10),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 9,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFEBEE),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    'خصم ${product.discount.toStringAsFixed(0)}%',
-                    style: const TextStyle(
-                      color: Color(0xFFE53935),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+                AppStatusBadge(
+                  label: 'خصم ${product.discount.toStringAsFixed(0)}%',
+                  tone: AppStatusTone.primary,
+                  compact: true,
                 ),
               ],
             ],
@@ -339,22 +339,10 @@ class _AvailabilityBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = isAvailable ? Colors.green : Colors.grey;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        isAvailable ? 'متوفر' : 'غير متوفر',
-        style: TextStyle(
-          color: color.shade700,
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
+    return AppStatusBadge(
+      label: isAvailable ? 'متوفر' : 'غير متوفر',
+      tone: isAvailable ? AppStatusTone.success : AppStatusTone.neutral,
+      compact: true,
     );
   }
 }
@@ -366,12 +354,8 @@ class _ProductInformation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-      ),
+    return AppCard(
+      padding: const EdgeInsets.all(AppSpacing.lg),
       child: Row(
         children: [
           Expanded(
@@ -381,7 +365,7 @@ class _ProductInformation extends StatelessWidget {
               value: product.category.isEmpty ? 'غير محددة' : product.category,
             ),
           ),
-          Container(width: 1, height: 44, color: Colors.grey.shade200),
+          Container(width: 1, height: 44, color: AppColors.divider),
           Expanded(
             child: _InformationItem(
               icon: Icons.star_rounded,
@@ -392,7 +376,7 @@ class _ProductInformation extends StatelessWidget {
             ),
           ),
           if (product.quantity > 0) ...[
-            Container(width: 1, height: 44, color: Colors.grey.shade200),
+            Container(width: 1, height: 44, color: AppColors.divider),
             Expanded(
               child: _InformationItem(
                 icon: Icons.inventory_2_outlined,
@@ -417,19 +401,17 @@ class _ProductIdentityCard extends StatelessWidget {
     final supplierName = product.supplierName.trim();
     final supplierId = product.supplierId.trim();
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-      ),
+    return AppCard(
+      padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
             'المورد',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+            style: TextStyle(
+              fontSize: AppFontSizes.titleSmall,
+              fontWeight: AppFontWeights.extraBold,
+            ),
           ),
           const SizedBox(height: 14),
 
@@ -463,26 +445,24 @@ class _SupplierFollowCard extends ConsumerWidget {
     final isFollowing = controller.isFollowing;
     final errorMessage = controller.errorMessage;
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-      ),
+    return AppCard(
+      padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
             'متابعة المورد',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+            style: TextStyle(
+              fontSize: AppFontSizes.titleSmall,
+              fontWeight: AppFontWeights.extraBold,
+            ),
           ),
           const SizedBox(height: 6),
           Text(
             'تابع المورد للاحتفاظ بعلاقة متابعة مباشرة معه داخل طلبيتك.',
             style: TextStyle(
-              color: Colors.grey.shade600,
-              fontSize: 13,
+              color: AppColors.textSecondary,
+              fontSize: AppFontSizes.smallPlus,
               height: 1.5,
             ),
           ),
@@ -535,10 +515,10 @@ class _SupplierFollowCard extends ConsumerWidget {
             const SizedBox(height: 10),
             Text(
               errorMessage,
-              style: const TextStyle(
-                color: Colors.red,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.error,
+                fontSize: AppFontSizes.small,
+                fontWeight: AppFontWeights.semiBold,
               ),
             ),
             TextButton.icon(
@@ -577,9 +557,9 @@ class _IdentityRow extends StatelessWidget {
           child: Text(
             label,
             style: TextStyle(
-              color: Colors.grey.shade600,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
+              color: AppColors.textSecondary,
+              fontSize: AppFontSizes.small,
+              fontWeight: AppFontWeights.semiBold,
             ),
           ),
         ),
@@ -587,7 +567,10 @@ class _IdentityRow extends StatelessWidget {
         Expanded(
           child: SelectableText(
             value,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+            style: const TextStyle(
+              fontSize: AppFontSizes.smallPlus,
+              fontWeight: AppFontWeights.bold,
+            ),
           ),
         ),
       ],
@@ -610,18 +593,24 @@ class _InformationItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Icon(icon, size: 21, color: const Color(0xFFE53935)),
+        Icon(icon, size: 21, color: AppColors.primary),
         const SizedBox(height: 5),
         Text(
           label,
-          style: TextStyle(color: Colors.grey.shade600, fontSize: 11),
+          style: TextStyle(
+            color: AppColors.textSecondary,
+            fontSize: AppFontSizes.caption,
+          ),
         ),
         const SizedBox(height: 3),
         Text(
           value,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+          style: const TextStyle(
+            fontSize: AppFontSizes.smallPlus,
+            fontWeight: AppFontWeights.bold,
+          ),
         ),
       ],
     );
@@ -635,19 +624,17 @@ class _DescriptionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-      ),
+    return AppCard(
+      padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
             'وصف المنتج',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+            style: TextStyle(
+              fontSize: AppFontSizes.titleSmall,
+              fontWeight: AppFontWeights.extraBold,
+            ),
           ),
           const SizedBox(height: 10),
           Text(
@@ -655,9 +642,9 @@ class _DescriptionCard extends StatelessWidget {
                 ? 'لا توجد تفاصيل إضافية لهذا المنتج حاليًا.'
                 : description,
             style: TextStyle(
-              color: Colors.grey.shade700,
+              color: AppColors.textMuted,
               height: 1.6,
-              fontSize: 14,
+              fontSize: AppFontSizes.body,
             ),
           ),
         ],
@@ -673,29 +660,27 @@ class _ColorsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-      ),
+    return AppCard(
+      padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
             'الألوان المتوفرة',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+            style: TextStyle(
+              fontSize: AppFontSizes.titleSmall,
+              fontWeight: AppFontWeights.extraBold,
+            ),
           ),
           const SizedBox(height: 12),
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
             children: colors
                 .map((color) {
                   return Chip(
                     label: Text(color),
-                    backgroundColor: const Color(0xFFF4F4F6),
+                    backgroundColor: AppColors.surfaceMuted,
                     side: BorderSide.none,
                   );
                 })

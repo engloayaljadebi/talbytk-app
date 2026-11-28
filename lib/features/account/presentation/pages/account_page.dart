@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:talbytk/core/theme/app_spacing.dart';
+import 'package:talbytk/core/theme/app_text_styles.dart';
+import 'package:talbytk/core/theme/app_radius.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_widgets.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../business/domain/entities/business_entity.dart';
 import '../../../business/presentation/pages/business_profile_edit_page.dart';
@@ -149,15 +153,15 @@ class _AccountPageState extends ConsumerState<AccountPage> {
     final colors = Theme.of(context).colorScheme;
 
     return Scaffold(
-      backgroundColor: colors.surface,
+      backgroundColor: colors.surfaceContainer,
       appBar: AppBar(
         title: Text(
           'حسابي',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: Theme.of(
-            context,
-          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+            fontWeight: AppFontWeights.extraBold,
+          ),
         ),
         centerTitle: false,
         titleSpacing: 18,
@@ -210,18 +214,19 @@ class _AccountPageState extends ConsumerState<AccountPage> {
       ),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.md,
+            AppSpacing.lg,
+            AppSpacing.xxl,
+          ),
           children: [
             if (businesses.length > 1)
-              Container(
-                margin: const EdgeInsets.only(bottom: 12),
+              AppCard(
+                margin: const EdgeInsets.only(bottom: AppSpacing.md),
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(14),
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.compact,
                 ),
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<String>(
@@ -516,7 +521,10 @@ class _ProfileCard extends StatelessWidget {
     // Compact identity row: avatar, name + business, icon-only edit action.
     // The account type is shown once, in the account-data section below.
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.xs,
+        vertical: AppSpacing.compact,
+      ),
       child: Row(
         children: [
           _ProfileAvatar(initial: initial, diameter: 56),
@@ -530,7 +538,7 @@ class _ProfileCard extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
+                    fontWeight: AppFontWeights.extraBold,
                   ),
                 ),
                 const SizedBox(height: 3),
@@ -574,7 +582,7 @@ class _ProfileAvatar extends StatelessWidget {
         ),
       ),
       child: Container(
-        padding: const EdgeInsets.all(4),
+        padding: const EdgeInsets.all(AppSpacing.xs),
         decoration: BoxDecoration(
           color: colors.surface,
           shape: BoxShape.circle,
@@ -589,7 +597,7 @@ class _ProfileAvatar extends StatelessWidget {
             initial,
             style: Theme.of(context).textTheme.headlineMedium?.copyWith(
               color: colors.onPrimaryContainer,
-              fontWeight: FontWeight.w800,
+              fontWeight: AppFontWeights.extraBold,
             ),
           ),
         ),
@@ -625,7 +633,10 @@ class _SupplierProfileHeader extends StatelessWidget {
     final initial = normalized.isEmpty ? 'م' : normalized.characters.first;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.xs,
+        vertical: AppSpacing.compact,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -637,8 +648,8 @@ class _SupplierProfileHeader extends StatelessWidget {
               Expanded(
                 child: Wrap(
                   alignment: WrapAlignment.spaceEvenly,
-                  spacing: 12,
-                  runSpacing: 4,
+                  spacing: AppSpacing.md,
+                  runSpacing: AppSpacing.xs,
                   children: [
                     _ProfileStatTile(label: 'المنتجات', value: '$productCount'),
                     _ProfileStatTile(
@@ -661,7 +672,7 @@ class _SupplierProfileHeader extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
+                    fontWeight: AppFontWeights.extraBold,
                     color: colors.onSurface,
                   ),
                 ),
@@ -720,7 +731,7 @@ class _ProfileStatTile extends StatelessWidget {
           value,
           maxLines: 1,
           style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w800,
+            fontWeight: AppFontWeights.extraBold,
             color: colors.onSurface,
           ),
         ),
@@ -731,7 +742,7 @@ class _ProfileStatTile extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: theme.textTheme.labelSmall?.copyWith(
             color: colors.onSurfaceVariant,
-            fontWeight: FontWeight.w600,
+            fontWeight: AppFontWeights.semiBold,
           ),
         ),
       ],
@@ -865,7 +876,7 @@ class _OrdersTab extends StatelessWidget {
         onRefresh: onRefresh,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(AppSpacing.xl),
           children: const [
             SizedBox(height: 24),
             Icon(
@@ -889,7 +900,7 @@ class _OrdersTab extends StatelessWidget {
       onRefresh: onRefresh,
       child: ListView.separated(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(AppSpacing.md),
         itemCount: orders.length,
         separatorBuilder: (_, _) => const SizedBox(height: 12),
         itemBuilder: (context, index) {
@@ -922,12 +933,8 @@ class _OrderSummaryCard extends StatelessWidget {
     final statusLabel = _orderFulfillmentLabel(order);
     final nextStatusLabel = _nextFulfillmentLabel(order);
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
-      ),
+    return AppCard(
+      padding: const EdgeInsets.all(AppSpacing.mdPlus),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -940,27 +947,11 @@ class _OrderSummaryCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
                     color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: AppFontWeights.extraBold,
                   ),
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.primaryLight,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  statusLabel,
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
+              AppStatusBadge(label: statusLabel, tone: AppStatusTone.primary),
             ],
           ),
           if (order.createdAt != null) ...[
@@ -1098,7 +1089,7 @@ class _ManagedGrid extends StatelessWidget {
       return RefreshIndicator(
         onRefresh: () => onRefresh(),
         child: ListView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(AppSpacing.xl),
           children: [
             const Icon(
               Icons.inventory_2_outlined,
@@ -1129,11 +1120,16 @@ class _ManagedGrid extends StatelessWidget {
     return RefreshIndicator(
       onRefresh: () => onRefresh(),
       child: GridView.builder(
-        padding: const EdgeInsets.fromLTRB(0, 10, 0, 12),
+        padding: const EdgeInsets.fromLTRB(
+          0,
+          AppSpacing.smPlus,
+          0,
+          AppSpacing.md,
+        ),
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 3,
-          crossAxisSpacing: 4,
-          mainAxisSpacing: 4,
+          crossAxisSpacing: AppSpacing.xs,
+          mainAxisSpacing: AppSpacing.xs,
           childAspectRatio: 0.9,
         ),
         itemCount: products.length,
@@ -1168,7 +1164,7 @@ class _ProductShowcase extends StatelessWidget {
       return RefreshIndicator(
         onRefresh: () => onRefresh(),
         child: ListView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(AppSpacing.xl),
           children: [
             const Icon(
               Icons.view_agenda_rounded,
@@ -1196,7 +1192,7 @@ class _ProductShowcase extends StatelessWidget {
     return RefreshIndicator(
       onRefresh: () => onRefresh(),
       child: ListView.separated(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(AppSpacing.md),
         itemCount: products.length,
         separatorBuilder: (_, _) => const SizedBox(height: 12),
         itemBuilder: (context, index) {
@@ -1225,7 +1221,7 @@ class _ProductGridTile extends StatelessWidget {
       label: '${product.name}، ${product.price.toStringAsFixed(0)} ريال يمني',
       child: Material(
         color: colors.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
@@ -1265,7 +1261,7 @@ class _ProductGridTile extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
                         color: Colors.white,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: AppFontWeights.extraBold,
                       ),
                     ),
                     const SizedBox(height: 3),
@@ -1275,7 +1271,7 @@ class _ProductGridTile extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
                         color: Colors.white,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: AppFontWeights.bold,
                       ),
                     ),
                   ],
@@ -1321,101 +1317,97 @@ class _ShowcaseCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasDiscount = product.discount > 0;
 
-    return InkWell(
+    return AppCard(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(18),
-      child: Container(
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(14),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              height: 200,
-              width: double.infinity,
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: ProductImage(imageUrl: product.displayImagePath),
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            height: 200,
+            width: double.infinity,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: ProductImage(imageUrl: product.displayImagePath),
+                ),
+                if (!product.isAvailable)
+                  PositionedDirectional(
+                    start: 12,
+                    top: 12,
+                    child: _StatusBadge(
+                      label: 'غير متاح',
+                      color: AppColors.background,
+                      textColor: AppColors.textPrimary,
+                    ),
                   ),
-                  if (!product.isAvailable)
-                    PositionedDirectional(
-                      start: 12,
-                      top: 12,
-                      child: _StatusBadge(
-                        label: 'غير متاح',
-                        color: AppColors.background,
-                        textColor: AppColors.textPrimary,
-                      ),
+                if (product.needsSync)
+                  PositionedDirectional(
+                    end: 12,
+                    top: 12,
+                    child: _StatusBadge(
+                      label: _syncLabel(product),
+                      color: product.syncStatus == ProductSyncStatus.failed
+                          ? AppColors.error
+                          : AppColors.warning,
+                      textColor: Colors.white,
                     ),
-                  if (product.needsSync)
-                    PositionedDirectional(
-                      end: 12,
-                      top: 12,
-                      child: _StatusBadge(
-                        label: _syncLabel(product),
-                        color: product.syncStatus == ProductSyncStatus.failed
-                            ? AppColors.error
-                            : AppColors.warning,
-                        textColor: Colors.white,
-                      ),
-                    ),
-                ],
-              ),
+                  ),
+              ],
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    product.name,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: AppColors.textPrimary,
-                      fontWeight: FontWeight.w800,
-                    ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.md,
+              AppSpacing.lg,
+              AppSpacing.lg,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  product.name,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: AppColors.textPrimary,
+                    fontWeight: AppFontWeights.extraBold,
                   ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Text(
+                      '${product.price.toStringAsFixed(0)} ر.ي',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: AppColors.primary,
+                        fontWeight: AppFontWeights.extraBold,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    if (hasDiscount)
                       Text(
-                        '${product.price.toStringAsFixed(0)} ر.ي',
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(
-                              color: AppColors.primary,
-                              fontWeight: FontWeight.w800,
-                            ),
-                      ),
-                      const SizedBox(width: 8),
-                      if (hasDiscount)
-                        Text(
-                          '${product.discount.toStringAsFixed(0)}٪ خصم',
-                          style: Theme.of(context).textTheme.labelLarge
-                              ?.copyWith(
-                                color: AppColors.primary,
-                                fontWeight: FontWeight.w700,
-                              ),
+                        '${product.discount.toStringAsFixed(0)}٪ خصم',
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                          color: AppColors.primary,
+                          fontWeight: AppFontWeights.bold,
                         ),
-                    ],
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  product.isAvailable ? 'متاح الآن' : 'غير متاح حاليًا',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: product.isAvailable
+                        ? AppColors.primary
+                        : AppColors.textSecondary,
+                    fontWeight: AppFontWeights.bold,
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    product.isAvailable ? 'متاح الآن' : 'غير متاح حاليًا',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: product.isAvailable
-                          ? AppColors.primary
-                          : AppColors.textSecondary,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -1434,19 +1426,11 @@ class _StatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          color: textColor,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
+    return AppStatusBadge(
+      label: label,
+      foregroundColor: textColor,
+      backgroundColor: color,
+      compact: true,
     );
   }
 }
@@ -1481,18 +1465,15 @@ class _AccountSection extends StatelessWidget {
           child: Text(
             title,
             style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w700,
+              fontWeight: AppFontWeights.bold,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
         ),
         const SizedBox(height: 8),
-        Container(
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surfaceContainerLow,
-            borderRadius: BorderRadius.circular(16),
-          ),
+        AppCard(
+          padding: EdgeInsets.zero,
+          color: Theme.of(context).colorScheme.surface,
           child: Column(
             children: [
               for (var i = 0; i < children.length; i++) ...[
@@ -1535,7 +1516,10 @@ class _AccountOptionTile extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.mdPlus,
+          vertical: 9,
+        ),
         child: Row(
           children: [
             Container(
@@ -1559,7 +1543,7 @@ class _AccountOptionTile extends StatelessWidget {
                   Text(
                     title,
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
+                      fontWeight: AppFontWeights.bold,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -1640,7 +1624,12 @@ class _PublicStoreAccountView extends ConsumerWidget {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.md,
+                AppSpacing.lg,
+                AppSpacing.md,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -1694,7 +1683,7 @@ class _PublicStoreAccountView extends ConsumerWidget {
                   Text(
                     'منتجات المتجر',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
+                      fontWeight: AppFontWeights.bold,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -1713,7 +1702,7 @@ class _PublicStoreAccountView extends ConsumerWidget {
                   : products.isEmpty
                   ? Center(
                       child: Padding(
-                        padding: const EdgeInsets.all(24),
+                        padding: const EdgeInsets.all(AppSpacing.xl),
                         child: Text(
                           discovery.state.errorMessage != null
                               ? 'تعذر تحميل منتجات الكتالوج.'

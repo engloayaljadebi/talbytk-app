@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/app_widgets.dart';
 import '../../../products/presentation/pages/add_product_page.dart';
 import '../../../products/presentation/pages/my_products_page.dart';
 import '../../domain/entities/business_entity.dart';
@@ -43,14 +45,14 @@ final class _BusinessWorkspacePageState extends State<BusinessWorkspacePage> {
     return Scaffold(
       appBar: AppBar(title: const Text('مساحة الأعمال'), centerTitle: true),
       body: ListView.separated(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         itemCount: _businesses.length,
         separatorBuilder: (_, _) => const SizedBox(height: 10),
         itemBuilder: (context, index) {
           final business = _businesses[index];
 
-          return Card(
-            clipBehavior: Clip.antiAlias,
+          return AppCard(
+            padding: EdgeInsets.zero,
             child: Column(
               children: [
                 ListTile(
@@ -75,7 +77,7 @@ final class _BusinessWorkspacePageState extends State<BusinessWorkspacePage> {
                     }
                   },
                 ),
-                const Divider(height: 1),
+                const SizedBox(height: AppSpacing.xs),
                 ListTile(
                   key: ValueKey<String>('manage-products-${business.id}'),
                   leading: const Icon(Icons.inventory_2_outlined),
@@ -98,7 +100,7 @@ final class _BusinessWorkspacePageState extends State<BusinessWorkspacePage> {
                     );
                   },
                 ),
-                const Divider(height: 1),
+                const SizedBox(height: AppSpacing.xs),
                 ListTile(
                   key: ValueKey<String>('publish-product-${business.id}'),
                   leading: const Icon(Icons.add_box_outlined),

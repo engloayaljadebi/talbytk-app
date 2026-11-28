@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:talbytk/core/theme/app_spacing.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -287,7 +288,7 @@ class _MainPageState extends ConsumerState<MainPage>
       // ولا يُرسم فوق محتوى الصفحات مثل Checkout في CartPage.
       bottomNavigationBar: SafeArea(
         top: false,
-        minimum: const EdgeInsets.fromLTRB(15, 0, 15, 8),
+        minimum: const EdgeInsets.fromLTRB(15, 0, 15, AppSpacing.sm),
         child: HomeBottomNavigation(
           currentIndex: _currentIndex,
           ordersBadgeCount: ordersActionCount,

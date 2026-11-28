@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:talbytk/core/theme/app_text_styles.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../providers/notifications_provider.dart';
 import '../widgets/notifications_widget.dart';
 
@@ -33,22 +33,25 @@ final class _NotificationsPageState extends ConsumerState<NotificationsPage> {
   @override
   Widget build(BuildContext context) {
     final controller = ref.watch(notificationsProvider(widget.userId));
-
     final state = controller.state;
+    final colors = Theme.of(context).colorScheme;
 
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         appBar: AppBar(
           elevation: 0,
+          scrolledUnderElevation: 0,
           centerTitle: true,
-          backgroundColor: AppColors.surface,
-          surfaceTintColor: AppColors.surface,
-          foregroundColor: AppColors.textPrimary,
-          title: const Text(
+          backgroundColor: colors.surface,
+          surfaceTintColor: colors.surface,
+          foregroundColor: colors.onSurface,
+          title: Text(
             'الإشعارات',
-            style: TextStyle(fontWeight: FontWeight.w700),
+            style: Theme.of(
+              context,
+            ).textTheme.titleLarge?.copyWith(fontWeight: AppFontWeights.bold),
           ),
           actions: [
             if (state.hasUnread)

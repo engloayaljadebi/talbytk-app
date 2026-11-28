@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:talbytk/core/theme/app_spacing.dart';
+import 'package:talbytk/core/theme/app_text_styles.dart';
+import 'package:talbytk/core/theme/app_radius.dart';
 
 import '../providers/account_business_approvals_provider.dart';
 
@@ -45,7 +48,11 @@ class ReviewStatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final (IconData icon, Color background, Color foreground) = switch (status) {
+    final (
+      IconData icon,
+      Color background,
+      Color foreground,
+    ) = switch (status) {
       'pending' => (
         Icons.hourglass_top_rounded,
         colors.tertiaryContainer,
@@ -74,10 +81,13 @@ class ReviewStatusChip extends StatelessWidget {
       label: text,
       excludeSemantics: true,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.smPlus,
+          vertical: AppSpacing.compact,
+        ),
         decoration: BoxDecoration(
           color: background,
-          borderRadius: BorderRadius.circular(999),
+          borderRadius: BorderRadius.circular(AppRadius.full),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -89,7 +99,7 @@ class ReviewStatusChip extends StatelessWidget {
                 text,
                 style: Theme.of(context).textTheme.labelMedium?.copyWith(
                   color: foreground,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: AppFontWeights.bold,
                 ),
               ),
             ),
@@ -139,7 +149,11 @@ class ReviewStatusBar extends StatelessWidget {
 
     final Widget content;
     if (chips.isNotEmpty) {
-      content = Wrap(spacing: 8, runSpacing: 6, children: chips);
+      content = Wrap(
+        spacing: AppSpacing.sm,
+        runSpacing: AppSpacing.compact,
+        children: chips,
+      );
     } else if (isLoading) {
       content = Text(
         'جار جلب حالة النشاط من الخادم',
@@ -163,7 +177,7 @@ class ReviewStatusBar extends StatelessWidget {
       padding: const EdgeInsetsDirectional.only(start: 12, end: 4),
       decoration: BoxDecoration(
         color: colors.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.tab),
       ),
       child: Row(
         children: [
@@ -171,7 +185,7 @@ class ReviewStatusBar extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.smPlus),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
@@ -180,7 +194,7 @@ class ReviewStatusBar extends StatelessWidget {
                     'حالة المراجعة',
                     style: theme.textTheme.labelMedium?.copyWith(
                       color: colors.onSurfaceVariant,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: AppFontWeights.semiBold,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -221,7 +235,10 @@ class ReviewStatusBar extends StatelessWidget {
                 : IconButton(
                     key: const ValueKey<String>('account-review-refresh'),
                     tooltip: refreshLabel,
-                    constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+                    constraints: const BoxConstraints.tightFor(
+                      width: 48,
+                      height: 48,
+                    ),
                     onPressed: onRefresh,
                     // Server query, not a local/remote sync: Refresh icon.
                     icon: const Icon(Icons.refresh_rounded),

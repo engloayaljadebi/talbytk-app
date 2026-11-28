@@ -1,9 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:talbytk/core/theme/app_spacing.dart';
+import 'package:talbytk/core/theme/app_text_styles.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_radius.dart';
+import '../../../../core/theme/app_shadows.dart';
+import '../../../../core/widgets/app_widgets.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../cart/presentation/providers/cart_provider.dart';
 import '../../../notifications/presentation/providers/notifications_provider.dart';
@@ -62,96 +67,101 @@ class _HomePageState extends ConsumerState<HomePage> {
       _ensureNotificationsLoaded(userId);
     }
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF8F8F8),
-      appBar: AppBar(
-        toolbarHeight: 56,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        centerTitle: true,
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
-        title: const Text(
-          'طلبيتك',
-          style: TextStyle(
-            color: Color(0xFF181818),
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        leading: PopupMenuButton<_HomeMenuAction>(
-          key: const ValueKey<String>('home-menu-action'),
-          tooltip: 'القائمة',
-          icon: const Icon(
-            Icons.menu_rounded,
-            color: Color(0xFF181818),
-            size: 24,
-          ),
-          onSelected: _handleMenuAction,
-          itemBuilder: (context) => const [
-            PopupMenuItem(
-              value: _HomeMenuAction.products,
-              child: Text('المنتجات'),
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        appBar: AppBar(
+          toolbarHeight: 56,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          centerTitle: true,
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          surfaceTintColor: Colors.transparent,
+          title: Text(
+            'طلبيتك',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              color: Theme.of(context).colorScheme.onSurface,
+              fontSize: AppFontSizes.title,
+              fontWeight: AppFontWeights.extraBold,
             ),
-            PopupMenuItem(value: _HomeMenuAction.cart, child: Text('السلة')),
-            PopupMenuItem(
-              value: _HomeMenuAction.account,
-              child: Text('الحساب'),
+          ),
+          leading: PopupMenuButton<_HomeMenuAction>(
+            key: const ValueKey<String>('home-menu-action'),
+            tooltip: 'القائمة',
+            icon: Icon(
+              Icons.menu_rounded,
+              color: Theme.of(context).colorScheme.onSurface,
+              size: 24,
             ),
+            onSelected: _handleMenuAction,
+            itemBuilder: (context) => const [
+              PopupMenuItem(
+                value: _HomeMenuAction.products,
+                child: Text('المنتجات'),
+              ),
+              PopupMenuItem(value: _HomeMenuAction.cart, child: Text('السلة')),
+              PopupMenuItem(
+                value: _HomeMenuAction.account,
+                child: Text('الحساب'),
+              ),
+            ],
+          ),
+          actions: [
+            _HomeTopAction(
+              key: const ValueKey<String>('home-notifications-action'),
+              icon: Icons.notifications_none_rounded,
+              tooltip: 'الإشعارات',
+              count: unreadNotifications,
+              onPressed: userId.isEmpty ? null : widget.onOpenNotifications,
+            ),
+            _HomeTopAction(
+              key: const ValueKey<String>('home-account-action'),
+              icon: Icons.person_outline_rounded,
+              tooltip: 'الحساب',
+              count: 0,
+              onPressed: widget.onOpenAccount,
+            ),
+            const SizedBox(width: 5),
           ],
         ),
-        actions: [
-          _HomeTopAction(
-            key: const ValueKey<String>('home-notifications-action'),
-            icon: Icons.notifications_none_rounded,
-            tooltip: 'الإشعارات',
-            count: unreadNotifications,
-            onPressed: userId.isEmpty ? null : widget.onOpenNotifications,
-          ),
-          _HomeTopAction(
-            key: const ValueKey<String>('home-account-action'),
-            icon: Icons.person_outline_rounded,
-            tooltip: 'الحساب',
-            count: 0,
-            onPressed: widget.onOpenAccount,
-          ),
-          const SizedBox(width: 5),
-        ],
-      ),
-      body: SafeArea(
-        top: false,
-        child: CustomScrollView(
-          physics: const BouncingScrollPhysics(),
-          slivers: [
-            SliverToBoxAdapter(
-              child: _HomeSearchBar(
-                controller: _searchController,
-                onSubmitted: _submitProductSearch,
-                onOpenFilters: widget.onViewProducts,
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: BannerSlider(onExploreProducts: widget.onViewProducts),
-            ),
-            if (categories.isNotEmpty)
+        body: SafeArea(
+          top: false,
+          child: CustomScrollView(
+            physics: const BouncingScrollPhysics(),
+            slivers: [
               SliverToBoxAdapter(
-                child: _HomeCategoriesSection(
-                  categories: categories,
-                  selectedCategory: selectedCategory,
-                  onSelected: _openCategory,
+                child: _HomeSearchBar(
+                  controller: _searchController,
+                  onSubmitted: _submitProductSearch,
+                  onOpenFilters: widget.onViewProducts,
                 ),
               ),
-            SliverToBoxAdapter(
-              child: LatestProductsSection(onViewAll: widget.onViewProducts),
-            ),
-            SliverToBoxAdapter(
-              child: _HomeCartStrip(
-                quantity: cartQuantity,
-                onPressed: widget.onOpenCart,
+              SliverToBoxAdapter(
+                child: BannerSlider(onExploreProducts: widget.onViewProducts),
               ),
-            ),
-            const SliverPadding(padding: EdgeInsets.only(bottom: 14)),
-          ],
+              if (categories.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: _HomeCategoriesSection(
+                    categories: categories,
+                    selectedCategory: selectedCategory,
+                    onSelected: _openCategory,
+                  ),
+                ),
+              SliverToBoxAdapter(
+                child: LatestProductsSection(onViewAll: widget.onViewProducts),
+              ),
+              SliverToBoxAdapter(
+                child: _HomeCartStrip(
+                  quantity: cartQuantity,
+                  onPressed: widget.onOpenCart,
+                ),
+              ),
+              const SliverPadding(
+                padding: EdgeInsets.only(bottom: AppSpacing.mdPlus),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -228,67 +238,78 @@ class _HomeSearchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 54,
-      margin: const EdgeInsets.fromLTRB(12, 12, 12, 6),
-      padding: const EdgeInsetsDirectional.only(start: 13, end: 6),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(17),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.07),
-            blurRadius: 16,
-            offset: const Offset(0, 5),
-          ),
-        ],
+    final textTheme = Theme.of(context).textTheme;
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return AppCard(
+      margin: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.compact,
       ),
-      child: Row(
-        textDirection: TextDirection.rtl,
-        children: [
-          const Icon(Icons.search_rounded, color: Color(0xFF202124), size: 23),
-          const SizedBox(width: 8),
-          Expanded(
-            child: TextField(
-              key: const ValueKey<String>('home-product-search'),
-              controller: controller,
-              textInputAction: TextInputAction.search,
-              textAlign: TextAlign.start,
-              onSubmitted: onSubmitted,
-              decoration: const InputDecoration(
-                hintText: 'ابحث عن منتج أو شركة...',
-                hintStyle: TextStyle(color: Color(0xFFB7B7B7), fontSize: 12),
-                border: InputBorder.none,
-                isDense: true,
+      padding: EdgeInsets.zero,
+      radius: AppRadius.card,
+      shadows: AppShadows.card,
+      child: SizedBox(
+        height: 54,
+        child: Padding(
+          padding: const EdgeInsetsDirectional.only(start: 13, end: 6),
+          child: Row(
+            textDirection: TextDirection.rtl,
+            children: [
+              const Icon(
+                Icons.search_rounded,
+                color: AppColors.textPrimary,
+                size: 23,
               ),
-            ),
-          ),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 8),
-            child: Icon(
-              Icons.mic_none_rounded,
-              size: 21,
-              color: Color(0xFF898989),
-            ),
-          ),
-          SizedBox(
-            width: 39,
-            height: 39,
-            child: Material(
-              color: AppColors.primary,
-              borderRadius: BorderRadius.circular(12),
-              child: InkWell(
-                onTap: onOpenFilters,
-                borderRadius: BorderRadius.circular(12),
-                child: const Icon(
-                  Icons.tune_rounded,
-                  color: Colors.white,
-                  size: 20,
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextField(
+                  key: const ValueKey<String>('home-product-search'),
+                  controller: controller,
+                  textDirection: TextDirection.rtl,
+                  textInputAction: TextInputAction.search,
+                  textAlign: TextAlign.start,
+                  onSubmitted: onSubmitted,
+                  decoration: InputDecoration(
+                    hintText: 'ابحث عن منتج أو شركة...',
+                    hintStyle: textTheme.bodySmall?.copyWith(
+                      color: AppColors.textHint,
+                    ),
+                    border: InputBorder.none,
+                    isDense: true,
+                  ),
                 ),
               ),
-            ),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+                child: Icon(
+                  Icons.mic_none_rounded,
+                  size: 21,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+              SizedBox(
+                width: 39,
+                height: 39,
+                child: Material(
+                  color: colorScheme.primary,
+                  borderRadius: BorderRadius.circular(AppRadius.button),
+                  child: InkWell(
+                    onTap: onOpenFilters,
+                    borderRadius: BorderRadius.circular(AppRadius.button),
+                    child: const Icon(
+                      Icons.tune_rounded,
+                      color: AppColors.onPrimary,
+                      size: 20,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -308,7 +329,12 @@ class _HomeCategoriesSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 18, 12, 4),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.lgPlus,
+        AppSpacing.md,
+        AppSpacing.xs,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -316,9 +342,9 @@ class _HomeCategoriesSection extends StatelessWidget {
             'الأقسام',
             textAlign: TextAlign.start,
             style: TextStyle(
-              color: Color(0xFF1D1D1D),
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
+              color: AppColors.textPrimary,
+              fontSize: AppFontSizes.bodyLarge,
+              fontWeight: AppFontWeights.extraBold,
             ),
           ),
           const SizedBox(height: 13),
@@ -411,12 +437,7 @@ class _HomeCategoryItem extends StatelessWidget {
                     ? AppColors.primary.withValues(alpha: 0.16)
                     : AppColors.primary.withValues(alpha: 0.08),
                 shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.primary.withValues(alpha: 0.06),
-                    blurRadius: 12,
-                  ),
-                ],
+                boxShadow: AppShadows.categoryAccent(AppColors.primary),
               ),
               alignment: Alignment.center,
               child: Icon(icon, size: 23, color: AppColors.primary),
@@ -428,9 +449,9 @@ class _HomeCategoryItem extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 10,
+                fontSize: AppFontSizes.tiny,
                 height: 1.15,
-                color: selected ? AppColors.primary : const Color(0xFF393939),
+                color: selected ? AppColors.primary : AppColors.textPrimary,
                 fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
               ),
             ),
@@ -449,71 +470,74 @@ class _HomeCartStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 2),
-      child: Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(17),
-        elevation: 1,
-        shadowColor: Colors.black.withValues(alpha: 0.12),
-        child: InkWell(
-          key: const ValueKey<String>('home-cart-action'),
-          onTap: onPressed,
-          borderRadius: BorderRadius.circular(17),
-          child: SizedBox(
-            height: 58,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              child: Row(
-                children: [
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.micro,
+      ),
+      child: AppCard(
+        key: const ValueKey<String>('home-cart-action'),
+        padding: EdgeInsets.zero,
+        radius: AppRadius.card,
+        shadows: AppShadows.card,
+        onTap: onPressed,
+        child: SizedBox(
+          height: 58,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.mdPlus),
+            child: Row(
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withValues(alpha: 0.09),
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: const Icon(
+                    Icons.shopping_cart_outlined,
+                    color: AppColors.primary,
+                    size: 21,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'سلة التسوق',
+                    textAlign: TextAlign.start,
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: AppColors.textPrimary,
+                      fontSize: AppFontSizes.body,
+                      fontWeight: AppFontWeights.extraBold,
+                    ),
+                  ),
+                ),
+                if (quantity > 0)
                   Container(
-                    width: 38,
-                    height: 38,
+                    constraints: const BoxConstraints(
+                      minWidth: 27,
+                      minHeight: 27,
+                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 7),
+                    alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.09),
-                      borderRadius: BorderRadius.circular(11),
-                    ),
-                    child: const Icon(
-                      Icons.shopping_cart_outlined,
                       color: AppColors.primary,
-                      size: 21,
+                      borderRadius: BorderRadius.circular(10),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  const Expanded(
                     child: Text(
-                      'سلة التسوق',
-                      textAlign: TextAlign.start,
-                      style: TextStyle(
-                        color: Color(0xFF1C1C1C),
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
+                      quantity > 99 ? '99+' : '$quantity',
+                      style: const TextStyle(
+                        color: AppColors.onPrimary,
+                        fontSize: AppFontSizes.caption,
+                        fontWeight: AppFontWeights.extraBold,
                       ),
                     ),
                   ),
-                  if (quantity > 0)
-                    Container(
-                      constraints: const BoxConstraints(
-                        minWidth: 27,
-                        minHeight: 27,
-                      ),
-                      padding: const EdgeInsets.symmetric(horizontal: 7),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: AppColors.primary,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        quantity > 99 ? '99+' : '$quantity',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
+              ],
             ),
           ),
         ),
@@ -552,8 +576,8 @@ class _HomeTopAction extends StatelessWidget {
                 icon,
                 size: 21,
                 color: onPressed == null
-                    ? const Color(0xFFB5B5B5)
-                    : const Color(0xFF7D7D7D),
+                    ? AppColors.textHint
+                    : AppColors.textSecondary,
               ),
             ),
             if (count > 0)
@@ -569,16 +593,16 @@ class _HomeTopAction extends StatelessWidget {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: AppColors.primary,
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(AppRadius.dialog),
                     border: Border.all(color: Colors.white, width: 1.2),
                   ),
                   child: Text(
                     count > 99 ? '99+' : '$count',
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 8,
+                      fontSize: AppFontSizes.micro,
                       height: 1,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: AppFontWeights.extraBold,
                     ),
                   ),
                 ),

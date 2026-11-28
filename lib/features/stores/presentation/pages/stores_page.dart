@@ -1,5 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:talbytk/core/theme/app_text_styles.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:talbytk/core/theme/app_colors.dart';
+import 'package:talbytk/core/theme/app_radius.dart';
+import 'package:talbytk/core/theme/app_spacing.dart';
+import 'package:talbytk/core/widgets/app_card.dart';
+import 'package:talbytk/core/widgets/app_empty_state.dart';
+import 'package:talbytk/core/widgets/app_loading_state.dart';
+import 'package:talbytk/core/widgets/app_text_field.dart';
 
 import '../../../supplier_discovery/domain/entities/supplier_candidate_entity.dart';
 import '../../../supplier_discovery/presentation/providers/supplier_discovery_provider.dart';
@@ -44,15 +52,20 @@ class _StoresPageState extends ConsumerState<StoresPage> {
 
     return Column(
       children: [
-        Container(
-          color: Colors.white,
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-          child: TextField(
-            key: const ValueKey<String>('stores-search'),
-            controller: _query,
-            onChanged: (_) => setState(() {}),
-            textInputAction: TextInputAction.search,
-            decoration: InputDecoration(
+        ColoredBox(
+          color: AppColors.surface,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.smPlus,
+              AppSpacing.lg,
+              AppSpacing.md,
+            ),
+            child: AppTextField(
+              key: const ValueKey<String>('stores-search'),
+              controller: _query,
+              onChanged: (_) => setState(() {}),
+              textInputAction: TextInputAction.search,
               hintText: 'ابحث عن متجر بالاسم',
               prefixIcon: const Icon(Icons.search_rounded),
               suffixIcon: _query.text.isEmpty
@@ -65,18 +78,18 @@ class _StoresPageState extends ConsumerState<StoresPage> {
                         setState(() {});
                       },
                     ),
-              filled: true,
-              fillColor: const Color(0xFFF4F4F6),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide.none,
-              ),
+              fillColor: AppColors.surfaceMuted,
             ),
           ),
         ),
         if (state.isFromCache)
           const Padding(
-            padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.sm,
+              AppSpacing.lg,
+              0,
+            ),
             child: Row(
               children: [
                 Icon(Icons.offline_bolt_outlined, size: 17),
@@ -89,7 +102,7 @@ class _StoresPageState extends ConsumerState<StoresPage> {
           ),
         Expanded(
           child: state.isLoading && state.suppliers.isEmpty
-              ? const Center(child: CircularProgressIndicator())
+              ? const AppLoadingState()
               : state.errorMessage != null
               ? _StoresFeedback(
                   message: state.errorMessage!,
@@ -109,10 +122,15 @@ class _StoresPageState extends ConsumerState<StoresPage> {
                   child: ListView.separated(
                     key: const ValueKey<String>('stores-list'),
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.lg,
+                      AppSpacing.mdPlus,
+                      AppSpacing.lg,
+                      28,
+                    ),
                     itemCount: stores.length,
                     separatorBuilder: (context, index) =>
-                        const SizedBox(height: 10),
+                        const SizedBox(height: AppSpacing.sm),
                     itemBuilder: (context, index) =>
                         _StoreTile(store: stores[index]),
                   ),
@@ -125,64 +143,63 @@ class _StoresPageState extends ConsumerState<StoresPage> {
 
 class _StoreTile extends StatelessWidget {
   const _StoreTile({required this.store});
+
   final SupplierCandidateEntity store;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
-        key: ValueKey<String>('store-${store.id}'),
-        borderRadius: BorderRadius.circular(18),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => AccountPage(viewedStore: store),
-          ),
+    return AppCard(
+      key: ValueKey<String>('store-${store.id}'),
+      radius: AppRadius.card,
+      padding: const EdgeInsets.all(AppSpacing.md),
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => AccountPage(viewedStore: store),
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            children: [
-              Container(
-                height: 54,
-                width: 54,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE53935).withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(15),
-                ),
-                child: const Icon(
-                  Icons.storefront_rounded,
-                  color: Color(0xFFE53935),
-                  size: 28,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      store.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    const Text(
-                      'عرض الملف التجاري والمنتجات',
-                      style: TextStyle(fontSize: 12, color: Color(0xFF71717A)),
-                    ),
-                  ],
-                ),
-              ),
-              const Icon(Icons.chevron_left_rounded, color: Color(0xFF71717A)),
-            ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            height: 54,
+            width: 54,
+            decoration: BoxDecoration(
+              color: AppColors.primary.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(AppRadius.md),
+            ),
+            child: const Icon(
+              Icons.storefront_rounded,
+              color: AppColors.primary,
+              size: 28,
+            ),
           ),
-        ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  store.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    fontWeight: AppFontWeights.bold,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  'عرض الملف التجاري والمنتجات',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Icon(
+            Icons.chevron_left_rounded,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ],
       ),
     );
   }
@@ -190,36 +207,21 @@ class _StoreTile extends StatelessWidget {
 
 class _StoresFeedback extends StatelessWidget {
   const _StoresFeedback({required this.message, this.onRetry});
+
   final String message;
   final Future<bool> Function()? onRetry;
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.store_mall_directory_outlined,
-              size: 52,
-              color: Color(0xFF9CA3AF),
-            ),
-            const SizedBox(height: 12),
-            Text(message, textAlign: TextAlign.center),
-            if (onRetry != null) ...[
-              const SizedBox(height: 12),
-              OutlinedButton(
-                onPressed: () {
-                  onRetry!();
-                },
-                child: const Text('إعادة المحاولة'),
-              ),
-            ],
-          ],
-        ),
-      ),
+    return AppEmptyState(
+      title: message,
+      icon: Icons.store_mall_directory_outlined,
+      actionLabel: onRetry == null ? null : 'إعادة المحاولة',
+      onAction: onRetry == null
+          ? null
+          : () {
+              onRetry!();
+            },
     );
   }
 }

@@ -1,5 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:talbytk/core/theme/app_spacing.dart';
+import 'package:talbytk/core/theme/app_text_styles.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/theme/app_radius.dart';
+import '../../../../core/theme/app_shadows.dart';
+import '../../../../core/widgets/app_card.dart';
 
 import '../../../cart/presentation/providers/cart_provider.dart';
 import '../../domain/entities/products_entity.dart';
@@ -39,10 +45,11 @@ class _ProductCardState extends ConsumerState<ProductCard> {
       cartProvider.select((cart) => cart.quantityOf(product.id)),
     );
 
-    return Card(
-      elevation: 2,
+    return AppCard(
+      padding: EdgeInsets.zero,
+      radius: AppRadius.card,
+      shadows: AppShadows.card,
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: LayoutBuilder(
         builder: (context, constraints) {
           // Grid يعطي ارتفاعًا bounded، بينما ListView يعطي ارتفاعًا unbounded.
@@ -67,7 +74,12 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                       child: ProductImage(imageUrl: product.displayImagePath),
                     ),
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(10, 10, 10, 6),
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.smPlus,
+                        AppSpacing.smPlus,
+                        AppSpacing.smPlus,
+                        AppSpacing.compact,
+                      ),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -76,20 +88,20 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                             product.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                            ),
+                            style: Theme.of(context).textTheme.titleSmall
+                                ?.copyWith(fontWeight: AppFontWeights.bold),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             product.brand,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.blueGrey,
-                              fontSize: 12,
-                            ),
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
+                                ),
                           ),
                           const SizedBox(height: 6),
                           ProductPrice(price: product.price),
@@ -105,7 +117,12 @@ class _ProductCardState extends ConsumerState<ProductCard> {
               if (hasBoundedHeight) const Spacer(),
 
               Padding(
-                padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.smPlus,
+                  0,
+                  AppSpacing.smPlus,
+                  AppSpacing.smPlus,
+                ),
                 child: AddToCartButton(
                   quantity: cartQuantity,
                   isProcessing: _isProcessingCartAction,

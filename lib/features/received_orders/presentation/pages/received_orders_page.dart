@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:talbytk/core/theme/app_spacing.dart';
+import 'package:talbytk/core/theme/app_text_styles.dart';
+import 'package:talbytk/core/theme/app_radius.dart';
+import 'package:talbytk/core/theme/app_shadows.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/widgets/app_widgets.dart';
 import '../../../orders/presentation/widgets/order_card_surface.dart';
 import '../../domain/entities/received_order_entity.dart';
 import '../controllers/received_orders_controller.dart';
@@ -10,24 +15,6 @@ const double _pageMaxWidth = 680;
 const double _pagePadding = 16;
 const double _innerRadius = 14;
 const double _controlHeight = 52;
-
-// Soft, theme-aware card shadow that works in both light and dark mode.
-List<BoxShadow> _cardShadow(BuildContext context) {
-  final theme = Theme.of(context);
-  final isDark = theme.brightness == Brightness.dark;
-  return [
-    BoxShadow(
-      color: theme.colorScheme.shadow.withValues(alpha: isDark ? 0.45 : 0.09),
-      blurRadius: 28,
-      offset: const Offset(0, 10),
-    ),
-    BoxShadow(
-      color: theme.colorScheme.shadow.withValues(alpha: isDark ? 0.3 : 0.04),
-      blurRadius: 8,
-      offset: const Offset(0, 2),
-    ),
-  ];
-}
 
 final class ReceivedOrdersPage extends ConsumerWidget {
   const ReceivedOrdersPage({
@@ -75,7 +62,7 @@ final class ReceivedOrdersPage extends ConsumerWidget {
           'الطلبات',
           style: Theme.of(context).textTheme.titleLarge?.copyWith(
             color: Theme.of(context).colorScheme.onSurface,
-            fontWeight: FontWeight.w700,
+            fontWeight: AppFontWeights.bold,
             letterSpacing: -0.2,
           ),
         ),
@@ -130,7 +117,12 @@ final class ReceivedOrdersPage extends ConsumerWidget {
       onRefresh: controller.loadReceivedOrders,
       child: ListView.separated(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(_pagePadding, 8, _pagePadding, 24),
+        padding: const EdgeInsets.fromLTRB(
+          _pagePadding,
+          AppSpacing.sm,
+          _pagePadding,
+          AppSpacing.xl,
+        ),
         itemCount: state.orders.length + 1,
         separatorBuilder: (_, _) => const SizedBox(height: 8),
         itemBuilder: (context, index) {
@@ -185,7 +177,7 @@ final class ReceivedOrdersPage extends ConsumerWidget {
           content: const Text('تم تحديث حالة الطلب.'),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadius.md),
           ),
         ),
       );
@@ -235,7 +227,7 @@ final class ReceivedOrdersPage extends ConsumerWidget {
           content: const Text('تم إرسال الرد بنجاح.'),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadius.md),
           ),
         ),
       );
@@ -252,7 +244,7 @@ final class _PageHeading extends StatelessWidget {
       'الطلبات المستلمة',
       style: Theme.of(
         context,
-      ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+      ).textTheme.titleLarge?.copyWith(fontWeight: AppFontWeights.bold),
     );
   }
 }
@@ -279,12 +271,22 @@ final class _ReceivedOrderCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.lg,
+              AppSpacing.lg,
+              AppSpacing.sm,
+            ),
             child: _OrderHeader(order: order),
           ),
           _OrderItemsSection(order: order),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.xs,
+              AppSpacing.lg,
+              AppSpacing.lg,
+            ),
             child: _OrderActions(
               order: order,
               isSubmitting: isSubmitting,
@@ -315,14 +317,14 @@ final class _OrderHeader extends StatelessWidget {
         Text(
           'طلب #${_shortOrderId(order.orderId)}',
           style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w700,
+            fontWeight: AppFontWeights.bold,
           ),
         ),
         const SizedBox(height: 8),
         Wrap(
           crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 12,
-          runSpacing: 8,
+          spacing: AppSpacing.md,
+          runSpacing: AppSpacing.sm,
           children: [
             _ResponseStatus(
               label:
@@ -358,25 +360,10 @@ final class _ResponseStatus extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: hasResponse
-            ? colors.primaryContainer
-            : colors.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        label,
-        style: theme.textTheme.labelMedium?.copyWith(
-          color: hasResponse
-              ? colors.onPrimaryContainer
-              : colors.onSurfaceVariant,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
+    return AppStatusBadge(
+      label: label,
+      tone: hasResponse ? AppStatusTone.primary : AppStatusTone.neutral,
+      compact: true,
     );
   }
 }
@@ -394,7 +381,7 @@ final class _FulfillmentProgress extends StatelessWidget {
     final currentStep = status.progressStep;
 
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(AppSpacing.mdPlus),
       decoration: BoxDecoration(
         color: colors.surfaceContainerLow,
         borderRadius: BorderRadius.circular(_innerRadius),
@@ -409,21 +396,24 @@ final class _FulfillmentProgress extends StatelessWidget {
                   status.displayLabel,
                   style: theme.textTheme.titleSmall?.copyWith(
                     color: colors.onSurface,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: AppFontWeights.bold,
                   ),
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 9,
+                  vertical: AppSpacing.xs,
+                ),
                 decoration: BoxDecoration(
                   color: colors.primary.withValues(alpha: 0.09),
-                  borderRadius: BorderRadius.circular(999),
+                  borderRadius: BorderRadius.circular(AppRadius.full),
                 ),
                 child: Text(
                   '${currentStep + 1} من 5',
                   style: theme.textTheme.labelMedium?.copyWith(
                     color: colors.primary,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: AppFontWeights.bold,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
@@ -438,7 +428,9 @@ final class _FulfillmentProgress extends StatelessWidget {
                 if (index < 4)
                   Expanded(
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.xs,
+                      ),
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 240),
                         curve: Curves.easeOutCubic,
@@ -489,21 +481,9 @@ final class _StepDot extends StatelessWidget {
       height: isCurrent ? 28 : 24,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: passed ? colors.primary : colors.surface,
+        color: passed ? colors.primary : colors.surfaceContainerHigh,
         shape: BoxShape.circle,
-        border: Border.all(
-          color: passed ? colors.primary : colors.outlineVariant,
-          width: 1.4,
-        ),
-        boxShadow: isCurrent
-            ? [
-                BoxShadow(
-                  color: colors.primary.withValues(alpha: 0.3),
-                  blurRadius: 10,
-                  offset: const Offset(0, 3),
-                ),
-              ]
-            : null,
+        boxShadow: isCurrent ? AppShadows.progressAccent(colors.primary) : null,
       ),
       child: passed
           ? (index < currentStep
@@ -511,16 +491,16 @@ final class _StepDot extends StatelessWidget {
                 : Text(
                     '${index + 1}',
                     style: theme.textTheme.labelMedium?.copyWith(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
+                      fontSize: AppFontSizes.small,
+                      fontWeight: AppFontWeights.extraBold,
                       color: colors.onPrimary,
                     ),
                   ))
           : Text(
               '${index + 1}',
               style: theme.textTheme.labelMedium?.copyWith(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
+                fontSize: AppFontSizes.small,
+                fontWeight: AppFontWeights.semiBold,
                 color: colors.onSurfaceVariant,
               ),
             ),
@@ -586,13 +566,18 @@ final class _OrderItemsSection extends StatelessWidget {
     }
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 6, 18, 12),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lgPlus,
+        AppSpacing.compact,
+        AppSpacing.lgPlus,
+        AppSpacing.md,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Wrap(
-            spacing: 12,
-            runSpacing: 4,
+            spacing: AppSpacing.md,
+            runSpacing: AppSpacing.xs,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
@@ -606,7 +591,7 @@ final class _OrderItemsSection extends StatelessWidget {
                     ? 'الإجمالي غير مكتمل'
                     : '${selected ? 'الإجمالي' : 'تقديري'}: ${_formatReceivedOrderAmount(calculatedAmount)}',
                 style: theme.textTheme.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
+                  fontWeight: AppFontWeights.bold,
                 ),
               ),
             ],
@@ -620,13 +605,13 @@ final class _OrderItemsSection extends StatelessWidget {
               'عرض التفاصيل',
               style: theme.textTheme.labelLarge?.copyWith(
                 color: colors.primary,
-                fontWeight: FontWeight.w700,
+                fontWeight: AppFontWeights.bold,
               ),
             ),
             children: [
               if (order.fulfillmentStatus != null)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.only(bottom: AppSpacing.md),
                   child: _FulfillmentProgress(status: order.fulfillmentStatus!),
                 ),
               Text(
@@ -714,10 +699,10 @@ final class _OrderItemRow extends StatelessWidget {
 
     return Container(
       width: 296,
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
         color: colors.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -734,7 +719,7 @@ final class _OrderItemRow extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: colors.onSurface,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: AppFontWeights.extraBold,
                     height: 1.25,
                   ),
                 ),
@@ -759,7 +744,7 @@ final class _OrderItemRow extends StatelessWidget {
                 const SizedBox(height: 7),
                 Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
+                    horizontal: AppSpacing.sm,
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
@@ -771,7 +756,7 @@ final class _OrderItemRow extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.labelMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
+                      fontWeight: AppFontWeights.extraBold,
                       color: colors.primary,
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
@@ -806,7 +791,7 @@ final class _OrderProductThumbnail extends StatelessWidget {
     );
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppRadius.md),
       child: SizedBox(
         width: size,
         height: size,
@@ -836,9 +821,14 @@ final class _OrderNotes extends StatelessWidget {
     final colors = theme.colorScheme;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 0, 18, 14),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lgPlus,
+        0,
+        AppSpacing.lgPlus,
+        AppSpacing.mdPlus,
+      ),
       child: Container(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(AppSpacing.md),
         decoration: BoxDecoration(
           color: colors.tertiary.withValues(alpha: 0.07),
           borderRadius: BorderRadius.circular(_innerRadius),
@@ -923,45 +913,15 @@ final class _PrimaryActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
     return SizedBox(
       height: _controlHeight,
-      child: FilledButton(
+      child: AppButton(
+        label: label,
         onPressed: onPressed,
-        style:
-            FilledButton.styleFrom(
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-              textStyle: theme.textTheme.labelLarge?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ).copyWith(
-              overlayColor: WidgetStatePropertyAll(
-                colors.onPrimary.withValues(alpha: 0.12),
-              ),
-            ),
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 180),
-          child: loading
-              ? const SizedBox.square(
-                  key: ValueKey('loading'),
-                  dimension: 19,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Row(
-                  key: ValueKey(label),
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Flexible(child: Text(label, textAlign: TextAlign.center)),
-                    const SizedBox(width: 8),
-                    Icon(icon, size: 19),
-                  ],
-                ),
-        ),
+        trailingIcon: icon,
+        size: AppButtonSize.large,
+        isLoading: loading,
+        isExpanded: true,
       ),
     );
   }
@@ -1020,7 +980,12 @@ final class _InlineErrorBanner extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: _pageMaxWidth),
         child: Container(
-          margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          margin: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.sm,
+            AppSpacing.lg,
+            0,
+          ),
           padding: const EdgeInsetsDirectional.fromSTEB(13, 9, 8, 9),
           decoration: BoxDecoration(
             color: colors.errorContainer.withValues(alpha: 0.75),
@@ -1054,29 +1019,7 @@ final class _LoadingState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox.square(
-            dimension: 26,
-            child: CircularProgressIndicator.adaptive(
-              strokeWidth: 2.4,
-              backgroundColor: colors.surfaceContainerHigh,
-            ),
-          ),
-          const SizedBox(height: 14),
-          Text(
-            'جارٍ تحميل الطلبات',
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
-          ),
-        ],
-      ),
-    );
+    return const AppLoadingState(message: 'جارٍ تحميل الطلبات');
   }
 }
 
@@ -1147,8 +1090,13 @@ final class _ResponseDialog extends StatelessWidget {
     return Dialog(
       backgroundColor: colors.surface,
       surfaceTintColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      insetPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.xl,
+        vertical: 28,
+      ),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+      ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 620, maxHeight: 760),
         child: _ResponseEditor(order: order, desktop: true),
@@ -1235,10 +1183,10 @@ final class _ResponseEditorState extends State<_ResponseEditor> {
         ],
         Padding(
           padding: EdgeInsets.fromLTRB(
-            widget.desktop ? 24 : 20,
-            widget.desktop ? 22 : 18,
-            widget.desktop ? 24 : 20,
-            14,
+            widget.desktop ? AppSpacing.xl : AppSpacing.section,
+            widget.desktop ? 22 : AppSpacing.lgPlus,
+            widget.desktop ? AppSpacing.xl : AppSpacing.section,
+            AppSpacing.mdPlus,
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1265,7 +1213,7 @@ final class _ResponseEditorState extends State<_ResponseEditor> {
                       'رد المورد',
                       style: theme.textTheme.headlineSmall?.copyWith(
                         color: colors.onSurface,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: AppFontWeights.extraBold,
                         letterSpacing: -0.35,
                       ),
                     ),
@@ -1290,7 +1238,12 @@ final class _ResponseEditorState extends State<_ResponseEditor> {
         ),
         Flexible(
           child: ListView.separated(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.smPlus,
+              AppSpacing.lg,
+              AppSpacing.lg,
+            ),
             itemCount: widget.order.items.length,
             separatorBuilder: (_, _) => const SizedBox(height: 12),
             itemBuilder: (context, index) {
@@ -1332,10 +1285,10 @@ final class _ResponseEditorState extends State<_ResponseEditor> {
             ),
           ),
           padding: EdgeInsets.fromLTRB(
-            widget.desktop ? 24 : 18,
-            12,
-            widget.desktop ? 24 : 18,
-            widget.desktop ? 18 : 14,
+            widget.desktop ? AppSpacing.xl : AppSpacing.lgPlus,
+            AppSpacing.md,
+            widget.desktop ? AppSpacing.xl : AppSpacing.lgPlus,
+            widget.desktop ? AppSpacing.lgPlus : AppSpacing.mdPlus,
           ),
           child: Row(
             children: [
@@ -1349,15 +1302,10 @@ final class _ResponseEditorState extends State<_ResponseEditor> {
                 const Spacer(),
               SizedBox(
                 height: 48,
-                child: FilledButton(
+                child: AppButton(
+                  label: 'إرسال الرد',
                   onPressed: _submit,
-                  style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  child: const Text('إرسال الرد'),
+                  size: AppButtonSize.regular,
                 ),
               ),
             ],
@@ -1409,7 +1357,9 @@ final class _ResponseEditorState extends State<_ResponseEditor> {
       SnackBar(
         content: Text(message),
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+        ),
       ),
     );
   }
@@ -1435,12 +1385,10 @@ final class _ResponseItemEditor extends StatelessWidget {
     final quantityEditable =
         draft.availability == ReceivedOrderAvailability.partial;
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(18),
-      ),
+    return AppCard(
+      padding: const EdgeInsets.all(AppSpacing.mdPlus),
+      color: colors.surfaceContainerLow,
+      shadows: null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1459,18 +1407,18 @@ final class _ResponseItemEditor extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleSmall?.copyWith(
                         color: colors.onSurface,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: AppFontWeights.extraBold,
                       ),
                     ),
                     const SizedBox(height: 6),
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 9,
-                        vertical: 4,
+                        vertical: AppSpacing.xs,
                       ),
                       decoration: BoxDecoration(
                         color: colors.surface,
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
                       ),
                       child: Text(
                         'الكمية المطلوبة: ${item.requestedQuantity}',
@@ -1485,7 +1433,7 @@ final class _ResponseItemEditor extends StatelessWidget {
                         'سعر الوحدة: ${item.unitPrice.trim()}',
                         style: theme.textTheme.labelMedium?.copyWith(
                           color: colors.onSurface,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: AppFontWeights.semiBold,
                         ),
                       ),
                     ],
@@ -1631,24 +1579,9 @@ InputDecoration _fieldDecoration(
         : Icon(prefixIcon, size: 20, color: colors.onSurfaceVariant),
     filled: true,
     fillColor: colors.surface,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-    border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(13),
-      borderSide: BorderSide(color: colors.outlineVariant),
-    ),
-    enabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(13),
-      borderSide: BorderSide(color: colors.outlineVariant),
-    ),
-    focusedBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(13),
-      borderSide: BorderSide(color: colors.primary, width: 1.4),
-    ),
-    disabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(13),
-      borderSide: BorderSide(
-        color: colors.outlineVariant.withValues(alpha: 0.6),
-      ),
+    contentPadding: const EdgeInsets.symmetric(
+      horizontal: AppSpacing.mdPlus,
+      vertical: AppSpacing.mdPlus,
     ),
   );
 }
@@ -1679,68 +1612,13 @@ final class _Message extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 380),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 68,
-                height: 68,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: colors.surface,
-                  borderRadius: BorderRadius.circular(22),
-                  boxShadow: _cardShadow(context),
-                ),
-                child: Icon(icon, size: 30, color: colors.onSurfaceVariant),
-              ),
-              const SizedBox(height: 18),
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.titleLarge?.copyWith(
-                  color: colors.onSurface,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              if (description != null) ...[
-                const SizedBox(height: 7),
-                Text(
-                  description!,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colors.onSurfaceVariant,
-                    height: 1.5,
-                  ),
-                ),
-              ],
-              if (actionLabel != null && onPressed != null) ...[
-                const SizedBox(height: 18),
-                SizedBox(
-                  height: 46,
-                  child: FilledButton.tonal(
-                    onPressed: onPressed,
-                    style: FilledButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 18),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    child: Text(actionLabel!),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
+    return AppEmptyState(
+      icon: icon,
+      title: title,
+      message: description,
+      actionLabel: actionLabel,
+      onAction: onPressed,
+      actionVariant: AppButtonVariant.secondary,
     );
   }
 }

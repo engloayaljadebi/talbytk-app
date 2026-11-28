@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:talbytk/core/theme/app_spacing.dart';
+import 'package:talbytk/core/theme/app_text_styles.dart';
+import 'package:talbytk/core/theme/app_radius.dart';
 
 import '../providers/order_delivery_status_provider.dart';
 
@@ -30,10 +33,13 @@ class OrderDeliveryBadge extends StatelessWidget {
 
     return Container(
       key: ValueKey<String>('order-delivery-${status.name}'),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.smPlus,
+        vertical: 7,
+      ),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.tab),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -45,7 +51,7 @@ class OrderDeliveryBadge extends StatelessWidget {
               status.label,
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
                 color: color,
-                fontWeight: FontWeight.w700,
+                fontWeight: AppFontWeights.bold,
               ),
             ),
           ),

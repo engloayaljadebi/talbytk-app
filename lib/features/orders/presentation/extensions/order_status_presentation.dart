@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:talbytk/core/theme/app_colors.dart';
 
 import '../../domain/entities/orders_entity.dart';
 
@@ -28,21 +29,21 @@ extension OrderAggregateStatusPresentation on OrderAggregateStatus {
   Color get color {
     switch (this) {
       case OrderAggregateStatus.pendingResponses:
-        return Colors.orange;
+        return AppColors.orderPending;
       case OrderAggregateStatus.responsesReceived:
-        return Colors.blue;
+        return AppColors.orderResponses;
       case OrderAggregateStatus.suppliersSelected:
-        return Colors.teal;
+        return AppColors.orderSelected;
       case OrderAggregateStatus.inFulfillment:
-        return Colors.indigo;
+        return AppColors.orderFulfillment;
       case OrderAggregateStatus.partiallyCompleted:
-        return Colors.purple;
+        return AppColors.orderPartial;
       case OrderAggregateStatus.completed:
-        return Colors.green;
+        return AppColors.orderCompleted;
       case OrderAggregateStatus.cancelled:
-        return Colors.red;
+        return AppColors.orderCancelled;
       case OrderAggregateStatus.expired:
-        return Colors.grey;
+        return AppColors.orderExpired;
     }
   }
 

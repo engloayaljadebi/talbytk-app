@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:talbytk/core/theme/app_theme.dart';
+import 'package:talbytk/core/widgets/app_widgets.dart';
 import 'package:talbytk/features/orders/presentation/widgets/order_card_surface.dart';
 import 'package:talbytk/features/received_orders/domain/entities/received_order_entity.dart';
 import 'package:talbytk/features/received_orders/domain/repositories/received_orders_repository.dart';
@@ -123,6 +124,8 @@ void main() {
 
       expect(find.text('الطلبات'), findsOneWidget);
       expect(find.text('الطلبات المستلمة'), findsOneWidget);
+      expect(find.byType(AppStatusBadge), findsOneWidget);
+      expect(find.byType(AppButton), findsOneWidget);
     });
 
     testWidgets('renders in Dark Mode with dark theme colors', (tester) async {
@@ -262,6 +265,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('لا توجد طلبات الآن'), findsOneWidget);
+      expect(find.byType(AppEmptyState), findsOneWidget);
     });
   });
 }

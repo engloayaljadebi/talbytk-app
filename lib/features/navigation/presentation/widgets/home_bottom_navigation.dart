@@ -1,5 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_decoration.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_radius.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_text_styles.dart';
+
 class HomeBottomNavigation extends StatelessWidget {
   const HomeBottomNavigation({
     super.key,
@@ -12,9 +19,9 @@ class HomeBottomNavigation extends StatelessWidget {
   final ValueChanged<int> onDestinationSelected;
   final int ordersBadgeCount;
 
-  static const Color _selectedColor = Color(0xFFE53935);
-  static const Color _unselectedColor = Color(0xFF8E8E93);
-  static const Color _backgroundColor = Color(0xFFF7F7F8);
+  static const Key navigationContainerKey = ValueKey<String>(
+    'home-bottom-navigation-container',
+  );
 
   static const List<_NavigationItem> _items = [
     _NavigationItem(
@@ -47,23 +54,13 @@ class HomeBottomNavigation extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
+      key: navigationContainerKey,
+      // Keep the existing navigation geometry unchanged.
       height: 62,
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
-      decoration: BoxDecoration(
-        color: _backgroundColor,
-        borderRadius: BorderRadius.circular(25),
-        border: Border.all(
-          color: Colors.black.withValues(alpha: 0.05),
-          width: 0.8,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.12),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
+      // The shared decoration preserves the 25 px corners and removes the
+      // decorative outline in favor of a softer elevation layer.
+      decoration: AppDecoration.navigation,
       child: Row(
         children: List.generate(_items.length, (index) {
           final bool isSelected = currentIndex == index;
@@ -97,25 +94,24 @@ class _NavigationButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final selectedColor = AppColors.primary;
+    final unselectedColor = AppColors.navigationInactive;
+
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        splashColor: HomeBottomNavigation._selectedColor.withValues(
-          alpha: 0.10,
-        ),
-        highlightColor: HomeBottomNavigation._selectedColor.withValues(
-          alpha: 0.05,
-        ),
+        borderRadius: BorderRadius.circular(AppRadius.navigationItem),
+        splashColor: selectedColor.withValues(alpha: 0.10),
+        highlightColor: selectedColor.withValues(alpha: 0.05),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 220),
           curve: Curves.easeOutCubic,
           decoration: BoxDecoration(
             color: isSelected
-                ? HomeBottomNavigation._selectedColor.withValues(alpha: 0.10)
+                ? selectedColor.withValues(alpha: 0.10)
                 : Colors.transparent,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(AppRadius.navigationItem),
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -132,10 +128,10 @@ class _NavigationButton extends StatelessWidget {
                     children: [
                       Icon(
                         isSelected ? item.selectedIcon : item.icon,
-                        size: isSelected ? 23 : 21,
-                        color: isSelected
-                            ? HomeBottomNavigation._selectedColor
-                            : HomeBottomNavigation._unselectedColor,
+                        size: isSelected
+                            ? AppIcons.navigationSelected
+                            : AppIcons.navigationUnselected,
+                        color: isSelected ? selectedColor : unselectedColor,
                       ),
                       if (badgeCount > 0)
                         PositionedDirectional(
@@ -147,21 +143,20 @@ class _NavigationButton extends StatelessWidget {
                               minWidth: 16,
                               minHeight: 16,
                             ),
-                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.xs,
+                            ),
                             decoration: const BoxDecoration(
-                              color: HomeBottomNavigation._selectedColor,
+                              color: AppColors.primary,
                               borderRadius: BorderRadius.all(
-                                Radius.circular(999),
+                                Radius.circular(AppRadius.full),
                               ),
                             ),
                             alignment: Alignment.center,
                             child: Text(
                               badgeCount > 99 ? '99+' : '$badgeCount',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 8,
-                                height: 1,
-                                fontWeight: FontWeight.w800,
+                              style: AppTextStyles.badge.copyWith(
+                                color: AppColors.onPrimary,
                               ),
                             ),
                           ),
@@ -170,18 +165,22 @@ class _NavigationButton extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 2),
-              Text(
-                item.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  height: 1,
-                  fontSize: 10,
-                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                  color: isSelected
-                      ? HomeBottomNavigation._selectedColor
-                      : HomeBottomNavigation._unselectedColor,
+              const SizedBox(height: AppSpacing.micro),
+              // Keep the approved 62 px navigation geometry at large text scales.
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    item.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.navigationLabel.copyWith(
+                      fontWeight: isSelected
+                          ? FontWeight.w700
+                          : FontWeight.w500,
+                      color: isSelected ? selectedColor : unselectedColor,
+                    ),
+                  ),
                 ),
               ),
             ],

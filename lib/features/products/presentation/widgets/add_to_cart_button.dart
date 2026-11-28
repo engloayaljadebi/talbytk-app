@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:talbytk/core/theme/app_colors.dart';
 
 /// زر إضافة المنتج مع عرض حالته الحالية داخل السلة.
 class AddToCartButton extends StatelessWidget {
@@ -17,9 +20,13 @@ class AddToCartButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textScaleFactor = MediaQuery.textScalerOf(context).scale(1);
+    final buttonHeight = (38 + ((math.max(1.0, textScaleFactor) - 1) * 18))
+        .toDouble();
+
     return SizedBox(
       width: double.infinity,
-      height: 38,
+      height: buttonHeight,
       child: ElevatedButton.icon(
         onPressed: isProcessing ? null : onPressed,
         icon: isProcessing
@@ -28,7 +35,7 @@ class AddToCartButton extends StatelessWidget {
                 height: 17,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  color: Colors.white,
+                  color: AppColors.onPrimary,
                 ),
               )
             : Icon(
@@ -43,12 +50,15 @@ class AddToCartButton extends StatelessWidget {
               : _isInCart
               ? 'في السلة ($quantity)'
               : 'إضافة',
+          maxLines: 1,
+          softWrap: false,
+          overflow: TextOverflow.ellipsis,
         ),
         style: ElevatedButton.styleFrom(
           backgroundColor: _isInCart
-              ? Colors.green.shade700
-              : const Color(0xFFE53935),
-          foregroundColor: Colors.white,
+              ? AppColors.successStrong
+              : AppColors.primary,
+          foregroundColor: AppColors.onPrimary,
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),

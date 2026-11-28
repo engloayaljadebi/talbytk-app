@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/app_widgets.dart';
 import '../../domain/entities/business_entity.dart';
 import '../../domain/entities/business_profile_update.dart';
 import '../providers/business_profile_provider.dart';
@@ -169,76 +171,87 @@ final class _BusinessProfileEditPageState
           child: Form(
             key: _formKey,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.sm,
+                AppSpacing.lg,
+                AppSpacing.xl,
+              ),
               children: [
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(
-                    Icons.storefront_outlined,
-                    color: colors.primary,
-                  ),
-                  title: const Text('الهوية الأساسية'),
-                  subtitle: const Text('هذه البيانات تعرّف نشاطك داخل طلبيتك.'),
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  key: const ValueKey<String>('business-profile-name'),
-                  controller: _nameController,
-                  enabled: !state.isSaving,
-                  maxLength: 200,
-                  textInputAction: TextInputAction.next,
-                  validator: _validateName,
-                  decoration: const InputDecoration(
-                    labelText: 'اسم النشاط',
-                    hintText: 'مثال: مؤسسة طلبيتك التجارية',
-                    prefixIcon: Icon(Icons.store_outlined),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                TextFormField(
-                  key: const ValueKey<String>('business-profile-legal-name'),
-                  controller: _legalNameController,
-                  enabled: !state.isSaving,
-                  maxLength: 250,
-                  textInputAction: TextInputAction.next,
-                  validator: _validateLegalName,
-                  decoration: const InputDecoration(
-                    labelText: 'الاسم القانوني',
-                    hintText: 'اختياري — كما يظهر في السجل التجاري',
-                    prefixIcon: Icon(Icons.badge_outlined),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                TextFormField(
-                  key: const ValueKey<String>('business-profile-description'),
-                  controller: _descriptionController,
-                  enabled: !state.isSaving,
-                  maxLength: 5000,
-                  minLines: 2,
-                  maxLines: 8,
-                  validator: _validateDescription,
-                  decoration: const InputDecoration(
-                    labelText: 'وصف النشاط',
-                    hintText: 'عرّف العملاء بنشاطك ومنتجاتك وخدماتك',
-                    alignLabelWithHint: true,
-                    prefixIcon: Icon(Icons.notes_rounded),
+                AppCard(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(
+                          Icons.storefront_outlined,
+                          color: colors.primary,
+                        ),
+                        title: const Text('الهوية الأساسية'),
+                        subtitle: const Text(
+                          'هذه البيانات تعرّف نشاطك داخل طلبيتك.',
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      AppTextField(
+                        key: const ValueKey<String>('business-profile-name'),
+                        controller: _nameController,
+                        enabled: !state.isSaving,
+                        maxLength: 200,
+                        textInputAction: TextInputAction.next,
+                        validator: _validateName,
+                        labelText: 'اسم النشاط',
+                        hintText: 'مثال: مؤسسة طلبيتك التجارية',
+                        prefixIcon: const Icon(Icons.store_outlined),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      AppTextField(
+                        key: const ValueKey<String>(
+                          'business-profile-legal-name',
+                        ),
+                        controller: _legalNameController,
+                        enabled: !state.isSaving,
+                        maxLength: 250,
+                        textInputAction: TextInputAction.next,
+                        validator: _validateLegalName,
+                        labelText: 'الاسم القانوني',
+                        hintText: 'اختياري — كما يظهر في السجل التجاري',
+                        prefixIcon: const Icon(Icons.badge_outlined),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      AppTextField(
+                        key: const ValueKey<String>(
+                          'business-profile-description',
+                        ),
+                        controller: _descriptionController,
+                        enabled: !state.isSaving,
+                        maxLength: 5000,
+                        minLines: 2,
+                        maxLines: 8,
+                        validator: _validateDescription,
+                        labelText: 'وصف النشاط',
+                        hintText: 'عرّف العملاء بنشاطك ومنتجاتك وخدماتك',
+                        alignLabelWithHint: true,
+                        prefixIcon: const Icon(Icons.notes_rounded),
+                      ),
+                    ],
                   ),
                 ),
                 if (state.errorMessage != null) ...[
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: colors.errorContainer,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
+                  const SizedBox(height: AppSpacing.md),
+                  AppCard(
+                    color: colors.errorContainer,
+                    shadows: null,
+                    padding: const EdgeInsets.all(AppSpacing.md),
                     child: Row(
                       children: [
                         Icon(
                           Icons.error_outline_rounded,
                           color: colors.onErrorContainer,
                         ),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: AppSpacing.sm),
                         Expanded(
                           child: Text(
                             state.errorMessage!,
@@ -255,17 +268,20 @@ final class _BusinessProfileEditPageState
         ),
         bottomNavigationBar: SafeArea(
           top: false,
-          minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: FilledButton.icon(
+          minimum: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.sm,
+            AppSpacing.lg,
+            AppSpacing.md,
+          ),
+          child: AppButton(
             key: const ValueKey<String>('business-profile-save'),
+            label: 'حفظ التغييرات',
             onPressed: state.isSaving || !_hasChanges ? null : _save,
-            icon: state.isSaving
-                ? const SizedBox.square(
-                    dimension: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.check_rounded),
-            label: Text(state.isSaving ? 'جارٍ الحفظ...' : 'حفظ التغييرات'),
+            leadingIcon: Icons.check_rounded,
+            isLoading: state.isSaving,
+            loadingLabel: 'جارٍ الحفظ...',
+            isExpanded: true,
           ),
         ),
       ),

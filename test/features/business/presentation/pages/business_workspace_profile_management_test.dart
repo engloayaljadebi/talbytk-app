@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:talbytk/core/network/generated_api_client.dart';
+import 'package:talbytk/core/widgets/app_widgets.dart';
 import 'package:talbytk/core/network/network_providers.dart';
 import 'package:talbytk/features/business/domain/entities/business_entity.dart';
 import 'package:talbytk/features/business/presentation/pages/business_profile_edit_page.dart';
@@ -36,10 +37,17 @@ void main() {
     );
 
     expect(entry, findsOneWidget);
+    expect(find.byType(AppCard), findsOneWidget);
 
     await tester.tap(entry);
     await tester.pumpAndSettle();
 
     expect(find.byType(BusinessProfileEditPage), findsOneWidget);
+    expect(find.byType(AppCard), findsOneWidget);
+    expect(find.byType(AppTextField), findsNWidgets(3));
+    expect(
+      find.byKey(const ValueKey<String>('business-profile-save')),
+      findsOneWidget,
+    );
   });
 }
