@@ -205,7 +205,7 @@ final class AttendanceCalendarService
     {
         return DB::transaction(function () use ($actor, $business, $member, $id, $expectedVersion): int {
             $location = $this->context($actor, $business, $member);
-            $row = DB::table('employee_leaves')->where('id',$id)->where('business_membership_id',$member)->lockForUpdate()->first();
+            $row = DB::table('employee_leaves')->where('id', $id)->where('business_membership_id', $member)->lockForUpdate()->first();
             if (! $row) {
                 throw new AuthorizationException('Attendance access denied.');
             }
@@ -216,7 +216,7 @@ final class AttendanceCalendarService
                 throw new DomainException('Started leave requires historical correction workflow.');
             }
             $now = $this->stamp();
-            DB::table('employee_leaves')->where('id',$id)->update(['deleted_at' => $now, 'version' => $expectedVersion + 1, 'updated_at' => $now]);
+            DB::table('employee_leaves')->where('id', $id)->update(['deleted_at' => $now, 'version' => $expectedVersion + 1, 'updated_at' => $now]);
 
             return $expectedVersion + 1;
         });

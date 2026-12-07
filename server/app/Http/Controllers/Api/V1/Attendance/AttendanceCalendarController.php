@@ -115,11 +115,11 @@ final class AttendanceCalendarController
         } catch (InvalidArgumentException) {
             return $this->reply(['message' => 'Invalid calendar data.'], 422);
         } catch (DomainException) {
-            return $this->reply(['message' => 'Calendar conflict or operation not permitted.'],409);
+            return $this->reply(['message' => 'Calendar conflict or operation not permitted.'], 409);
         } catch (Throwable $e) {
-            Log::error('Attendance calendar operation failed.',['exception_type' => get_class($e)]);
+            Log::error('Attendance calendar operation failed.', ['exception_type' => get_class($e)]);
 
-            return $this->reply(['message' => 'Attendance calendar unavailable.'],503);
+            return $this->reply(['message' => 'Attendance calendar unavailable.'], 503);
         }
     }
 }

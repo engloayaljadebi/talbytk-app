@@ -187,7 +187,7 @@ final class AttendanceSyncService
             }
             DB::table('attendance_sync_receipts')->insert(['business_id' => $business, 'actor_user_id' => $actor, 'idempotency_key' => $e['idempotency_key'], 'client_attendance_id' => $e['client_attendance_id'], 'operation' => $e['operation'], 'payload_sha256' => $hash, 'attendance_record_id' => $id, 'accepted_version' => $version, 'accepted_at' => $stamp]);
 
-            return $this->result($this->receipt($actor,$business,$e['idempotency_key']),false);
+            return $this->result($this->receipt($actor, $business, $e['idempotency_key']), false);
         });
     }
 }

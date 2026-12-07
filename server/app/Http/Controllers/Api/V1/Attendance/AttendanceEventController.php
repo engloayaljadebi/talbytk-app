@@ -94,7 +94,7 @@ final class AttendanceEventController
         } catch (Throwable $e) {
             Log::error('Attendance event operation failed.', ['exception_type' => get_class($e)]);
 
-            return $this->reply(['code' => 'attendance_unavailable', 'message' => 'Attendance events unavailable.'],503);
+            return $this->reply(['code' => 'attendance_unavailable', 'message' => 'Attendance events unavailable.'], 503);
         }
     }
 }

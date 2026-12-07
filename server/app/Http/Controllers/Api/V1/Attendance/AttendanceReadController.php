@@ -84,7 +84,7 @@ final class AttendanceReadController
         } catch (Throwable $e) {
             Log::error('Attendance read failed.', ['exception_type' => get_class($e)]);
 
-            return $this->reply(['code' => 'attendance_unavailable', 'message' => 'Attendance reads unavailable.'],503);
+            return $this->reply(['code' => 'attendance_unavailable', 'message' => 'Attendance reads unavailable.'], 503);
         }
     }
 }
