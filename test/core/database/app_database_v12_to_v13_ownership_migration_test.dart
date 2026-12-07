@@ -4,6 +4,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite;
+import 'legacy_ownership_schema_fixture.dart';
 import 'package:talbytk/core/database/app_database.dart';
 
 void main() {
@@ -59,6 +60,7 @@ void main() {
       final raw = sqlite.sqlite3.open(file.path);
 
       try {
+        removeV18AttendanceSchemaFromLegacyFixture(raw);
         raw.execute('ALTER TABLE order_records DROP COLUMN owner_user_id;');
 
         raw.execute('ALTER TABLE sync_operations DROP COLUMN owner_user_id;');
@@ -91,7 +93,7 @@ void main() {
 
       final operations = await upgraded.select(upgraded.syncOperations).get();
 
-      expect(upgraded.schemaVersion, 17);
+      expect(upgraded.schemaVersion, 18);
 
       expect(orders, hasLength(1));
       expect(orders.single.id, 'legacy-order-A');

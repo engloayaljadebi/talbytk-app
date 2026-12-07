@@ -7,6 +7,102 @@ part of 'serializers.dart';
 // **************************************************************************
 
 Serializers _$serializers = (Serializers().toBuilder()
+      ..add(AttendanceCalendarScheduleCreate403Response.serializer)
+      ..add(AttendanceCalendarScheduleCreate403ResponseMessageEnum.serializer)
+      ..add(AttendanceCalendarScheduleCreate409Response.serializer)
+      ..add(AttendanceCalendarScheduleCreate409ResponseMessageEnum.serializer)
+      ..add(AttendanceCalendarScheduleCreate422Response.serializer)
+      ..add(AttendanceCalendarScheduleCreate422ResponseAnyOf.serializer)
+      ..add(AttendanceCalendarScheduleCreate422ResponseAnyOf1.serializer)
+      ..add(AttendanceCalendarScheduleCreate422ResponseAnyOf1MessageEnum
+          .serializer)
+      ..add(AttendanceCalendarScheduleCreate422ResponseAnyOfMessageEnum
+          .serializer)
+      ..add(AttendanceCalendarScheduleCreate503Response.serializer)
+      ..add(AttendanceCalendarScheduleCreate503ResponseMessageEnum.serializer)
+      ..add(AttendanceEventReceipt.serializer)
+      ..add(AttendanceEventReceiptOperationEnum.serializer)
+      ..add(AttendanceEventRequest.serializer)
+      ..add(AttendanceEventRequestOperationEnum.serializer)
+      ..add(AttendanceEventRequestSchemaVersionEnum.serializer)
+      ..add(AttendanceEventRequestSource_Enum.serializer)
+      ..add(AttendanceEventsSync403Response.serializer)
+      ..add(AttendanceEventsSync403ResponseCodeEnum.serializer)
+      ..add(AttendanceEventsSync403ResponseMessageEnum.serializer)
+      ..add(AttendanceEventsSync409Response.serializer)
+      ..add(AttendanceEventsSync409ResponseCodeEnum.serializer)
+      ..add(AttendanceEventsSync409ResponseMessageEnum.serializer)
+      ..add(AttendanceEventsSync422Response.serializer)
+      ..add(AttendanceEventsSync422ResponseCodeEnum.serializer)
+      ..add(AttendanceEventsSync422ResponseMessageEnum.serializer)
+      ..add(AttendanceEventsSync503Response.serializer)
+      ..add(AttendanceEventsSync503ResponseAnyOf.serializer)
+      ..add(AttendanceEventsSync503ResponseAnyOf1.serializer)
+      ..add(AttendanceEventsSync503ResponseAnyOf1CodeEnum.serializer)
+      ..add(AttendanceEventsSync503ResponseAnyOf1MessageEnum.serializer)
+      ..add(AttendanceEventsSync503ResponseAnyOfCodeEnum.serializer)
+      ..add(AttendanceEventsSync503ResponseAnyOfMessageEnum.serializer)
+      ..add(AttendanceHistory.serializer)
+      ..add(AttendanceHistoryReceipt.serializer)
+      ..add(AttendanceHistoryReceiptOperationEnum.serializer)
+      ..add(AttendanceHistoryRecord.serializer)
+      ..add(AttendanceHistoryRecordCheckInApprovalStatusEnum.serializer)
+      ..add(AttendanceHistoryRecordCheckInSourceEnum.serializer)
+      ..add(AttendanceHistoryRecordCheckOutApprovalStatusEnum.serializer)
+      ..add(AttendanceHistoryRecordCheckOutSourceEnum.serializer)
+      ..add(AttendanceHistorySchemaVersionEnum.serializer)
+      ..add(AttendanceLeaveCancelRequest.serializer)
+      ..add(AttendanceLeaveCreateRequest.serializer)
+      ..add(AttendanceLeaveCreateRequestTypeEnum.serializer)
+      ..add(AttendancePinMaterial.serializer)
+      ..add(AttendancePinMaterialIterationsEnum.serializer)
+      ..add(AttendancePinMaterialSchemaEnum.serializer)
+      ..add(AttendancePinRequest.serializer)
+      ..add(AttendancePinSet422Response.serializer)
+      ..add(AttendancePinSet422ResponseAnyOf.serializer)
+      ..add(AttendancePinSet422ResponseAnyOf1.serializer)
+      ..add(AttendancePinSet422ResponseAnyOf1MessageEnum.serializer)
+      ..add(AttendancePinSet422ResponseAnyOf2.serializer)
+      ..add(AttendancePinSet422ResponseAnyOf2MessageEnum.serializer)
+      ..add(AttendancePinSet422ResponseAnyOfMessageEnum.serializer)
+      ..add(AttendancePinSet503Response.serializer)
+      ..add(AttendancePinSet503ResponseMessageEnum.serializer)
+      ..add(AttendancePinVersion.serializer)
+      ..add(AttendanceReviewRequest.serializer)
+      ..add(AttendanceReviewRequestDecisionEnum.serializer)
+      ..add(AttendanceReviewRequestEventEnum.serializer)
+      ..add(AttendanceReviewResult.serializer)
+      ..add(AttendanceReviewResultCheckInApprovalStatusEnum.serializer)
+      ..add(AttendanceReviewResultCheckOutApprovalStatusEnum.serializer)
+      ..add(AttendanceScheduleCreateRequest.serializer)
+      ..add(AttendanceScheduleCreateRequestEndDayOffsetEnum.serializer)
+      ..add(AttendanceScheduleReviseRequest.serializer)
+      ..add(AttendanceScheduleReviseRequestEndDayOffsetEnum.serializer)
+      ..add(AttendanceScheduleRevision.serializer)
+      ..add(AttendanceScheduleRevisionVersionEnum.serializer)
+      ..add(AttendanceSnapshot.serializer)
+      ..add(AttendanceSnapshot409Response.serializer)
+      ..add(AttendanceSnapshot409ResponseCodeEnum.serializer)
+      ..add(AttendanceSnapshot409ResponseMessageEnum.serializer)
+      ..add(AttendanceSnapshot422Response.serializer)
+      ..add(AttendanceSnapshot422ResponseCodeEnum.serializer)
+      ..add(AttendanceSnapshot422ResponseMessageEnum.serializer)
+      ..add(AttendanceSnapshot503Response.serializer)
+      ..add(AttendanceSnapshot503ResponseAnyOf.serializer)
+      ..add(AttendanceSnapshot503ResponseAnyOf1.serializer)
+      ..add(AttendanceSnapshot503ResponseAnyOf1CodeEnum.serializer)
+      ..add(AttendanceSnapshot503ResponseAnyOf1MessageEnum.serializer)
+      ..add(AttendanceSnapshot503ResponseAnyOfCodeEnum.serializer)
+      ..add(AttendanceSnapshot503ResponseAnyOfMessageEnum.serializer)
+      ..add(AttendanceSnapshotLeave.serializer)
+      ..add(AttendanceSnapshotLeaveTypeEnum.serializer)
+      ..add(AttendanceSnapshotLocation.serializer)
+      ..add(AttendanceSnapshotMembership.serializer)
+      ..add(AttendanceSnapshotMembershipStatusEnum.serializer)
+      ..add(AttendanceSnapshotSchedule.serializer)
+      ..add(AttendanceSnapshotScheduleEndDayOffsetEnum.serializer)
+      ..add(AttendanceSnapshotSchemaVersionEnum.serializer)
+      ..add(AttendanceVersionedId.serializer)
       ..add(AuthBusinessApprovals200Response.serializer)
       ..add(AuthBusinessApprovals200ResponseDataInner.serializer)
       ..add(AuthLogin200Response.serializer)
@@ -123,6 +219,26 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(UserResource.serializer)
       ..add(UserResourceContactsInner.serializer)
       ..addBuilderFactory(
+          const FullType(
+              BuiltList, const [const FullType(AttendanceHistoryReceipt)]),
+          () => ListBuilder<AttendanceHistoryReceipt>())
+      ..addBuilderFactory(
+          const FullType(
+              BuiltList, const [const FullType(AttendanceHistoryRecord)]),
+          () => ListBuilder<AttendanceHistoryRecord>())
+      ..addBuilderFactory(
+          const FullType(
+              BuiltList, const [const FullType(AttendanceSnapshotMembership)]),
+          () => ListBuilder<AttendanceSnapshotMembership>())
+      ..addBuilderFactory(
+          const FullType(
+              BuiltList, const [const FullType(AttendanceSnapshotSchedule)]),
+          () => ListBuilder<AttendanceSnapshotSchedule>())
+      ..addBuilderFactory(
+          const FullType(
+              BuiltList, const [const FullType(AttendanceSnapshotLeave)]),
+          () => ListBuilder<AttendanceSnapshotLeave>())
+      ..addBuilderFactory(
           const FullType(BuiltList, const [
             const FullType(AuthBusinessApprovals200ResponseDataInner)
           ]),
@@ -185,6 +301,9 @@ Serializers _$serializers = (Serializers().toBuilder()
           ]),
           () =>
               ListBuilder<SelectOrderSupplierResponsesRequestSelectionsInner>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(String)]),
+          () => ListBuilder<String>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(String)]),
           () => ListBuilder<String>())

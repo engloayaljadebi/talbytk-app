@@ -7,7 +7,7 @@ import 'package:sqlite3/sqlite3.dart' as sqlite;
 import 'package:talbytk/core/database/app_database.dart';
 
 void main() {
-  test('fresh database uses ownership schema version 17', () async {
+  test('fresh database uses ownership schema version 18', () async {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
 
@@ -19,7 +19,7 @@ void main() {
         .customSelect("PRAGMA table_info('product_publish_attempt_records')")
         .get();
 
-    expect(db.schemaVersion, 17);
+    expect(db.schemaVersion, 18);
 
     expect(
       productColumns.any((row) => row.data['name'] == 'owner_user_id'),
@@ -95,7 +95,7 @@ void main() {
           )
           .get();
 
-      expect(db.schemaVersion, 17);
+      expect(db.schemaVersion, 18);
 
       expect(
         productOwners.single.data['owner_user_id'],
@@ -304,6 +304,23 @@ void _createV13Fixture(File file) {
         1790000000,
       ],
     );
+
+    // SyncOperations existed before v13 and already had owner_user_id.
+    raw.execute('''
+      CREATE TABLE sync_operations (
+        id TEXT NOT NULL PRIMARY KEY,
+        owner_user_id TEXT,
+        entity_type TEXT NOT NULL,
+        entity_id TEXT NOT NULL,
+        operation TEXT NOT NULL,
+        payload_json TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'pending',
+        attempts INTEGER NOT NULL DEFAULT 0,
+        last_error TEXT,
+        next_attempt_at INTEGER,
+        created_at INTEGER NOT NULL
+      );
+    ''');
 
     raw.execute('PRAGMA user_version = 13;');
   } finally {

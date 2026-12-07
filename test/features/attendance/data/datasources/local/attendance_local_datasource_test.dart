@@ -1,0 +1,279 @@
+import 'dart:convert';
+
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sqlite3/sqlite3.dart' as sqlite;
+import 'package:talbytk/core/database/app_database.dart';
+import 'package:talbytk/features/auth/domain/entities/auth_entity.dart';
+import 'package:talbytk/features/auth/domain/services/account_session_fence.dart';
+import 'package:talbytk/features/attendance/data/datasources/local/attendance_local_datasource.dart';
+
+AuthSessionEntity _session(String userId) {
+  return AuthSessionEntity(
+    user: AuthUserEntity(
+      id: userId,
+      username: 'test-user',
+      displayName: 'Test User',
+      status: 'active',
+      lastLoginAt: null,
+      contacts: const <AuthContactEntity>[],
+    ),
+  );
+}
+
+AuthSessionEntity makeSession(String userId) {
+  return _session(userId);
+}
+
+void main() {
+  late AppDatabase db;
+  late AttendanceLocalDataSource local;
+  late AuthSessionEntity? session;
+  late AccountSessionFence fence;
+
+  final checkIn = DateTime.utc(2026, 12, 4, 5);
+  final checkOut = DateTime.utc(2026, 12, 4, 13);
+
+  setUp(() {
+    db = AppDatabase.forTesting(NativeDatabase.memory());
+    local = AttendanceLocalDataSource(db);
+    session = makeSession('account-A');
+    fence = AccountSessionFence(() => session);
+  });
+
+  tearDown(() async {
+    await db.close();
+  });
+
+  Future<AttendanceRecord> saveCheckIn(
+    AccountSessionLease lease, {
+    String id = 'attendance-1',
+  }) {
+    return local.persistValidatedCheckIn(
+      lease: lease,
+      id: id,
+      membershipId: 'employee-1',
+      locationId: 'location-1',
+      timezone: 'Asia/Aden',
+      workDate: '2026-12-04',
+      reportedAt: checkIn,
+      requiresReview: true,
+    );
+  }
+
+  Future<int> countRows(String table) async {
+    final row = await db
+        .customSelect('SELECT COUNT(*) AS total FROM "$table";')
+        .getSingle();
+
+    return row.read<int>('total');
+  }
+
+  test('check-in and outbox event are saved together', () async {
+    final saved = await saveCheckIn(fence.capture());
+
+    expect(saved.ownerUserId, 'account-A');
+    expect(saved.checkInReportedAt?.toUtc(), checkIn);
+    expect(saved.checkInAt, isNull);
+    expect(saved.checkInReceivedAt, isNull);
+    expect(saved.checkInTimeTrusted, isFalse);
+    expect(saved.checkInApprovalStatus, 'pending');
+
+    final event = await db.select(db.syncOperations).getSingle();
+
+    expect(event.ownerUserId, 'account-A');
+    expect(event.entityType, 'attendance');
+    expect(event.operation, 'check_in');
+    expect(event.status, 'pending');
+
+    final payload = jsonDecode(event.payloadJson) as Map<String, dynamic>;
+
+    expect(payload['idempotency_key'], event.id);
+    expect(payload['client_attendance_id'], saved.id);
+    expect(payload['reported_at'], checkIn.toIso8601String());
+    expect(payload.containsKey('pin'), isFalse);
+
+    expect(await countRows('attendance_records'), 1);
+    expect(await countRows('sync_operations'), 1);
+  });
+
+  test('checkout updates the same record and queues another event', () async {
+    final lease = fence.capture();
+    final original = await saveCheckIn(lease);
+
+    final saved = await local.persistValidatedCheckOut(
+      lease: lease,
+      id: original.id,
+      reportedAt: checkOut,
+      requiresReview: false,
+    );
+
+    expect(saved.id, original.id);
+    expect(saved.checkInReportedAt?.toUtc(), checkIn);
+    expect(saved.checkOutReportedAt?.toUtc(), checkOut);
+    expect(saved.checkOutAt, isNull);
+    expect(saved.checkOutReceivedAt, isNull);
+    expect(saved.checkOutTimeTrusted, isFalse);
+    expect(saved.requiresReview, isTrue);
+
+    expect(await countRows('attendance_records'), 1);
+    expect(await countRows('sync_operations'), 2);
+  });
+
+  test('duplicate check-in and checkout are rejected', () async {
+    final lease = fence.capture();
+
+    await saveCheckIn(lease);
+
+    await expectLater(saveCheckIn(lease, id: 'attendance-2'), throwsStateError);
+
+    await local.persistValidatedCheckOut(
+      lease: lease,
+      id: 'attendance-1',
+      reportedAt: checkOut,
+      requiresReview: false,
+    );
+
+    await expectLater(
+      local.persistValidatedCheckOut(
+        lease: lease,
+        id: 'attendance-1',
+        reportedAt: checkOut.add(const Duration(hours: 1)),
+        requiresReview: false,
+      ),
+      throwsStateError,
+    );
+
+    expect(await countRows('attendance_records'), 1);
+    expect(await countRows('sync_operations'), 2);
+  });
+
+  test('account switch isolates records and rejects stale leases', () async {
+    final oldLease = fence.capture();
+
+    await saveCheckIn(oldLease);
+
+    session = makeSession('account-B');
+
+    await expectLater(
+      saveCheckIn(oldLease, id: 'attendance-stale'),
+      throwsStateError,
+    );
+
+    final newLease = fence.capture();
+
+    final foreign = await local.findForWorkDate(
+      lease: newLease,
+      membershipId: 'employee-1',
+      workDate: '2026-12-04',
+    );
+
+    expect(foreign, isNull);
+
+    await expectLater(
+      local.persistValidatedCheckOut(
+        lease: newLease,
+        id: 'attendance-1',
+        reportedAt: checkOut,
+        requiresReview: false,
+      ),
+      throwsStateError,
+    );
+
+    expect(await countRows('attendance_records'), 1);
+    expect(await countRows('sync_operations'), 1);
+  });
+
+  test('check-in is rolled back if outbox insertion fails', () async {
+    await db.customStatement('''
+      CREATE TRIGGER test_reject_attendance_outbox
+      BEFORE INSERT ON sync_operations
+      WHEN NEW.entity_type = 'attendance'
+      BEGIN
+        SELECT RAISE(ABORT, 'Forced outbox failure');
+      END;
+    ''');
+
+    await expectLater(
+      saveCheckIn(fence.capture()),
+      throwsA(
+        isA<sqlite.SqliteException>().having(
+          (error) => error.toString(),
+          'message',
+          contains('Forced outbox failure'),
+        ),
+      ),
+    );
+
+    expect(await countRows('attendance_records'), 0);
+    expect(await countRows('sync_operations'), 0);
+  });
+
+  test('checkout is rolled back if outbox insertion fails', () async {
+    final lease = fence.capture();
+
+    await saveCheckIn(lease);
+
+    await db.customStatement('''
+      CREATE TRIGGER test_reject_checkout_outbox
+      BEFORE INSERT ON sync_operations
+      WHEN NEW.entity_type = 'attendance'
+        AND NEW.operation = 'check_out'
+      BEGIN
+        SELECT RAISE(ABORT, 'Forced checkout failure');
+      END;
+    ''');
+
+    await expectLater(
+      local.persistValidatedCheckOut(
+        lease: lease,
+        id: 'attendance-1',
+        reportedAt: checkOut,
+        requiresReview: false,
+      ),
+      throwsA(
+        isA<sqlite.SqliteException>().having(
+          (error) => error.toString(),
+          'message',
+          contains('Forced checkout failure'),
+        ),
+      ),
+    );
+
+    final saved = await local.findForWorkDate(
+      lease: lease,
+      membershipId: 'employee-1',
+      workDate: '2026-12-04',
+    );
+
+    expect(saved, isNotNull);
+    expect(saved!.checkOutReportedAt, isNull);
+    expect(saved.checkOutSource, isNull);
+
+    expect(await countRows('attendance_records'), 1);
+    expect(await countRows('sync_operations'), 1);
+  });
+
+  test('checkout cannot precede or equal check-in', () async {
+    final lease = fence.capture();
+
+    await saveCheckIn(lease);
+
+    for (final time in [
+      checkIn,
+      checkIn.subtract(const Duration(seconds: 1)),
+    ]) {
+      await expectLater(
+        local.persistValidatedCheckOut(
+          lease: lease,
+          id: 'attendance-1',
+          reportedAt: time,
+          requiresReview: false,
+        ),
+        throwsStateError,
+      );
+    }
+
+    expect(await countRows('sync_operations'), 1);
+  });
+}

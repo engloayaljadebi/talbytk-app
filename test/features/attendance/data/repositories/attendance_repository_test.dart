@@ -1,0 +1,296 @@
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:talbytk/core/database/app_database.dart';
+import 'package:talbytk/features/attendance/data/repositories/attendance_repository.dart';
+import 'package:talbytk/features/auth/domain/entities/auth_entity.dart';
+import 'package:talbytk/features/auth/domain/services/account_session_fence.dart';
+
+import '../datasources/local/attendance_local_datasource_test.dart'
+    show makeSession;
+
+void main() {
+  late AppDatabase db;
+  late AttendanceRepository repository;
+  late AuthSessionEntity? session;
+  late AccountSessionFence fence;
+  late DateTime now;
+  late bool validPin;
+  late bool switchDuringPin;
+  late int pinCalls;
+
+  final base = DateTime.utc(2026, 12, 4, 19);
+  final epoch = base.millisecondsSinceEpoch ~/ 1000;
+
+  setUp(() {
+    db = AppDatabase.forTesting(NativeDatabase.memory());
+    session = makeSession('account-A');
+    fence = AccountSessionFence(() => session);
+
+    now = base;
+    validPin = true;
+    switchDuringPin = false;
+    pinCalls = 0;
+
+    repository = AttendanceRepository(
+      database: db,
+      clock: () => now,
+      newId: () => 'attendance-1',
+      verifyPin:
+          ({
+            required lease,
+            required businessId,
+            required membershipId,
+            required pin,
+          }) async {
+            pinCalls++;
+
+            if (switchDuringPin) {
+              session = makeSession('account-B');
+            }
+
+            return validPin && pin == '1234';
+          },
+    );
+  });
+
+  tearDown(() async {
+    await db.close();
+  });
+
+  Future<void> seed({
+    String actorRole = 'manager',
+    String timezone = 'Asia/Aden',
+    bool leave = false,
+    bool expired = false,
+    bool restDay = false,
+  }) async {
+    await db.customStatement(
+      '''
+      INSERT INTO business_membership_cache_records (
+        owner_user_id, business_membership_id, user_id,
+        business_id, status, role_codes_json,
+        joined_at, cache_expires_at, last_synced_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+      ''',
+      [
+        'account-A',
+        'actor-1',
+        'account-A',
+        'business-1',
+        'active',
+        '["$actorRole"]',
+        epoch - 86400,
+        expired ? epoch : epoch + 86400,
+        epoch - 60,
+      ],
+    );
+
+    await db.customStatement('''
+      INSERT INTO business_membership_cache_records (
+        owner_user_id, business_membership_id, user_id,
+        business_id, status, role_codes_json,
+        joined_at, cache_expires_at, last_synced_at
+      ) VALUES (
+        'account-A', 'employee-1', 'worker-1',
+        'business-1', 'active', '["staff"]',
+        ${epoch - 86400}, ${epoch + 86400}, ${epoch - 60}
+      );
+    ''');
+
+    await db.customStatement(
+      '''
+      INSERT INTO business_location_cache_records (
+        owner_user_id, business_id, location_id,
+        timezone, name, cache_expires_at, last_synced_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?);
+      ''',
+      [
+        'account-A',
+        'business-1',
+        'location-1',
+        timezone,
+        'Test shop',
+        epoch + 86400,
+        epoch - 60,
+      ],
+    );
+
+    await db.customStatement(
+      '''
+      INSERT INTO employee_work_schedule_records (
+        id, owner_user_id, business_membership_id,
+        business_location_id, day_of_week, is_rest_day,
+        starts_at, ends_at, end_day_offset,
+        effective_from, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+      ''',
+      [
+        'schedule-1',
+        'account-A',
+        'employee-1',
+        'location-1',
+        5,
+        restDay ? 1 : 0,
+        restDay ? null : '22:00:00',
+        restDay ? null : '06:00:00',
+        restDay ? 0 : 1,
+        '2026-12-01',
+        epoch,
+        epoch,
+      ],
+    );
+
+    if (leave) {
+      await db.customStatement('''
+        INSERT INTO employee_leave_records (
+          id, owner_user_id, business_membership_id,
+          type, starts_on, ends_on, created_at, updated_at
+        ) VALUES (
+          'leave-1', 'account-A', 'employee-1',
+          'annual', '2026-12-04', '2026-12-04',
+          $epoch, $epoch
+        );
+      ''');
+    }
+  }
+
+  Future<AttendanceRecord> checkIn() {
+    return repository.checkIn(
+      lease: fence.capture(),
+      businessId: 'business-1',
+      membershipId: 'employee-1',
+      pin: '1234',
+    );
+  }
+
+  Future<void> expectEmpty() async {
+    expect(await db.select(db.attendanceRecords).get(), isEmpty);
+
+    expect(await db.select(db.syncOperations).get(), isEmpty);
+  }
+
+  test('manager check-in uses business timezone', () async {
+    await seed();
+
+    final saved = await checkIn();
+
+    expect(saved.workDate, '2026-12-04');
+    expect(saved.timezoneAtEvent, 'Asia/Aden');
+    expect(saved.checkInReportedAt?.toUtc(), base);
+    expect(saved.requiresReview, isTrue);
+    expect(saved.checkInTimeTrusted, isFalse);
+    expect(pinCalls, 1);
+
+    expect(await db.select(db.syncOperations).get(), hasLength(1));
+  });
+
+  test('owner can record attendance', () async {
+    await seed(actorRole: 'owner');
+    expect((await checkIn()).id, 'attendance-1');
+  });
+
+  test('overnight check-in resolves previous work date', () async {
+    await seed();
+
+    now = base.add(const Duration(hours: 5));
+
+    final saved = await checkIn();
+
+    expect(saved.workDate, '2026-12-04');
+  });
+
+  test('checkout after midnight preserves original work date', () async {
+    await seed();
+
+    final first = await checkIn();
+
+    now = base.add(const Duration(hours: 8));
+
+    final saved = await repository.checkOut(
+      lease: fence.capture(),
+      businessId: 'business-1',
+      membershipId: 'employee-1',
+      workDate: first.workDate,
+      pin: '1234',
+    );
+
+    expect(saved.id, first.id);
+    expect(saved.workDate, '2026-12-04');
+    expect(saved.checkOutReportedAt?.toUtc(), now);
+    expect(saved.checkOutTimeTrusted, isFalse);
+
+    expect(await db.select(db.attendanceRecords).get(), hasLength(1));
+    expect(await db.select(db.syncOperations).get(), hasLength(2));
+  });
+
+  test('staff cannot operate manager kiosk', () async {
+    await seed(actorRole: 'staff');
+
+    await expectLater(checkIn(), throwsStateError);
+
+    expect(pinCalls, 0);
+    await expectEmpty();
+  });
+
+  test('invalid PIN creates no attendance or outbox event', () async {
+    await seed();
+    validPin = false;
+
+    await expectLater(checkIn(), throwsStateError);
+
+    expect(pinCalls, 1);
+    await expectEmpty();
+  });
+
+  test('expired authorization is rejected', () async {
+    await seed(expired: true);
+
+    await expectLater(checkIn(), throwsStateError);
+
+    expect(pinCalls, 0);
+    await expectEmpty();
+  });
+
+  test('full-day leave blocks normal check-in', () async {
+    await seed(leave: true);
+
+    await expectLater(checkIn(), throwsStateError);
+
+    await expectEmpty();
+  });
+
+  test('rest day blocks normal check-in', () async {
+    await seed(restDay: true);
+
+    await expectLater(checkIn(), throwsStateError);
+
+    await expectEmpty();
+  });
+
+  test('out-of-shift check-in is not guessed', () async {
+    await seed();
+
+    now = base.subtract(const Duration(hours: 1));
+
+    await expectLater(checkIn(), throwsStateError);
+
+    await expectEmpty();
+  });
+
+  test('unknown business timezone fails closed', () async {
+    await seed(timezone: 'Invalid/Timezone');
+
+    await expectLater(checkIn(), throwsException);
+
+    await expectEmpty();
+  });
+
+  test('account switch during PIN verification rolls back', () async {
+    await seed();
+    switchDuringPin = true;
+
+    await expectLater(checkIn(), throwsStateError);
+
+    await expectEmpty();
+  });
+}

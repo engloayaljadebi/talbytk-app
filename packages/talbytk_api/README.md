@@ -71,13 +71,17 @@ Please follow the [installation procedure](#installation--usage) and then run th
 import 'package:talbytk_api/talbytk_api.dart';
 
 
-final api = TalbytkApi().getAuthApi();
+final api = TalbytkApi().getAttendanceCalendarApi();
+final String business = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final String membership = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final String leave = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final AttendanceLeaveCancelRequest attendanceLeaveCancelRequest = ; // AttendanceLeaveCancelRequest | 
 
 try {
-    final response = await api.authBusinessApprovals();
+    final response = await api.attendanceCalendarLeaveCancel(business, membership, leave, attendanceLeaveCancelRequest);
     print(response);
 } on DioException catch (e) {
-    print("Exception when calling AuthApi->authBusinessApprovals: $e\n");
+    print("Exception when calling AttendanceCalendarApi->attendanceCalendarLeaveCancel: $e\n");
 }
 
 ```
@@ -88,6 +92,17 @@ All URIs are relative to *http://localhost/api/v1*
 
 Class | Method | HTTP request | Description
 ------------ | ------------- | ------------- | -------------
+[*AttendanceCalendarApi*](doc/AttendanceCalendarApi.md) | [**attendanceCalendarLeaveCancel**](doc/AttendanceCalendarApi.md#attendancecalendarleavecancel) | **POST** /businesses/{business}/attendance/memberships/{membership}/leaves/{leave}/cancel | 
+[*AttendanceCalendarApi*](doc/AttendanceCalendarApi.md) | [**attendanceCalendarLeaveCreate**](doc/AttendanceCalendarApi.md#attendancecalendarleavecreate) | **POST** /businesses/{business}/attendance/memberships/{membership}/leaves | 
+[*AttendanceCalendarApi*](doc/AttendanceCalendarApi.md) | [**attendanceCalendarScheduleCreate**](doc/AttendanceCalendarApi.md#attendancecalendarschedulecreate) | **POST** /businesses/{business}/attendance/memberships/{membership}/schedules | 
+[*AttendanceCalendarApi*](doc/AttendanceCalendarApi.md) | [**attendanceCalendarScheduleRevise**](doc/AttendanceCalendarApi.md#attendancecalendarschedulerevise) | **POST** /businesses/{business}/attendance/memberships/{membership}/schedules/{schedule}/revise | 
+[*AttendanceEventApi*](doc/AttendanceEventApi.md) | [**attendanceEventsReview**](doc/AttendanceEventApi.md#attendanceeventsreview) | **POST** /businesses/{business}/attendance/records/{record}/review | 
+[*AttendanceEventApi*](doc/AttendanceEventApi.md) | [**attendanceEventsSync**](doc/AttendanceEventApi.md#attendanceeventssync) | **POST** /businesses/{business}/attendance/events | 
+[*AttendancePinApi*](doc/AttendancePinApi.md) | [**attendancePinProvision**](doc/AttendancePinApi.md#attendancepinprovision) | **POST** /businesses/{business}/attendance/memberships/{membership}/pin/provision | 
+[*AttendancePinApi*](doc/AttendancePinApi.md) | [**attendancePinRevoke**](doc/AttendancePinApi.md#attendancepinrevoke) | **DELETE** /businesses/{business}/attendance/memberships/{membership}/pin | 
+[*AttendancePinApi*](doc/AttendancePinApi.md) | [**attendancePinSet**](doc/AttendancePinApi.md#attendancepinset) | **PUT** /businesses/{business}/attendance/memberships/{membership}/pin | 
+[*AttendanceReadApi*](doc/AttendanceReadApi.md) | [**attendanceHistory**](doc/AttendanceReadApi.md#attendancehistory) | **GET** /businesses/{business}/attendance/history | 
+[*AttendanceReadApi*](doc/AttendanceReadApi.md) | [**attendanceSnapshot**](doc/AttendanceReadApi.md#attendancesnapshot) | **GET** /businesses/{business}/attendance/snapshot | 
 [*AuthApi*](doc/AuthApi.md) | [**authBusinessApprovals**](doc/AuthApi.md#authbusinessapprovals) | **GET** /auth/business-approvals | Review status for active business memberships of the authenticated user. The user account itself remains active while its business is reviewed. This endpoint never exposes reviewers, private notes, or other users&#39; data
 [*AuthApi*](doc/AuthApi.md) | [**authLogin**](doc/AuthApi.md#authlogin) | **POST** /auth/login | تسجيل الدخول
 [*AuthApi*](doc/AuthApi.md) | [**authLogout**](doc/AuthApi.md#authlogout) | **POST** /auth/logout | تسجيل خروج الجهاز الحالي فقط
@@ -145,6 +160,49 @@ Class | Method | HTTP request | Description
 
 ## Documentation For Models
 
+ - [AttendanceCalendarScheduleCreate403Response](doc/AttendanceCalendarScheduleCreate403Response.md)
+ - [AttendanceCalendarScheduleCreate409Response](doc/AttendanceCalendarScheduleCreate409Response.md)
+ - [AttendanceCalendarScheduleCreate422Response](doc/AttendanceCalendarScheduleCreate422Response.md)
+ - [AttendanceCalendarScheduleCreate422ResponseAnyOf](doc/AttendanceCalendarScheduleCreate422ResponseAnyOf.md)
+ - [AttendanceCalendarScheduleCreate422ResponseAnyOf1](doc/AttendanceCalendarScheduleCreate422ResponseAnyOf1.md)
+ - [AttendanceCalendarScheduleCreate503Response](doc/AttendanceCalendarScheduleCreate503Response.md)
+ - [AttendanceEventReceipt](doc/AttendanceEventReceipt.md)
+ - [AttendanceEventRequest](doc/AttendanceEventRequest.md)
+ - [AttendanceEventsSync403Response](doc/AttendanceEventsSync403Response.md)
+ - [AttendanceEventsSync409Response](doc/AttendanceEventsSync409Response.md)
+ - [AttendanceEventsSync422Response](doc/AttendanceEventsSync422Response.md)
+ - [AttendanceEventsSync503Response](doc/AttendanceEventsSync503Response.md)
+ - [AttendanceEventsSync503ResponseAnyOf](doc/AttendanceEventsSync503ResponseAnyOf.md)
+ - [AttendanceEventsSync503ResponseAnyOf1](doc/AttendanceEventsSync503ResponseAnyOf1.md)
+ - [AttendanceHistory](doc/AttendanceHistory.md)
+ - [AttendanceHistoryReceipt](doc/AttendanceHistoryReceipt.md)
+ - [AttendanceHistoryRecord](doc/AttendanceHistoryRecord.md)
+ - [AttendanceLeaveCancelRequest](doc/AttendanceLeaveCancelRequest.md)
+ - [AttendanceLeaveCreateRequest](doc/AttendanceLeaveCreateRequest.md)
+ - [AttendancePinMaterial](doc/AttendancePinMaterial.md)
+ - [AttendancePinRequest](doc/AttendancePinRequest.md)
+ - [AttendancePinSet422Response](doc/AttendancePinSet422Response.md)
+ - [AttendancePinSet422ResponseAnyOf](doc/AttendancePinSet422ResponseAnyOf.md)
+ - [AttendancePinSet422ResponseAnyOf1](doc/AttendancePinSet422ResponseAnyOf1.md)
+ - [AttendancePinSet422ResponseAnyOf2](doc/AttendancePinSet422ResponseAnyOf2.md)
+ - [AttendancePinSet503Response](doc/AttendancePinSet503Response.md)
+ - [AttendancePinVersion](doc/AttendancePinVersion.md)
+ - [AttendanceReviewRequest](doc/AttendanceReviewRequest.md)
+ - [AttendanceReviewResult](doc/AttendanceReviewResult.md)
+ - [AttendanceScheduleCreateRequest](doc/AttendanceScheduleCreateRequest.md)
+ - [AttendanceScheduleReviseRequest](doc/AttendanceScheduleReviseRequest.md)
+ - [AttendanceScheduleRevision](doc/AttendanceScheduleRevision.md)
+ - [AttendanceSnapshot](doc/AttendanceSnapshot.md)
+ - [AttendanceSnapshot409Response](doc/AttendanceSnapshot409Response.md)
+ - [AttendanceSnapshot422Response](doc/AttendanceSnapshot422Response.md)
+ - [AttendanceSnapshot503Response](doc/AttendanceSnapshot503Response.md)
+ - [AttendanceSnapshot503ResponseAnyOf](doc/AttendanceSnapshot503ResponseAnyOf.md)
+ - [AttendanceSnapshot503ResponseAnyOf1](doc/AttendanceSnapshot503ResponseAnyOf1.md)
+ - [AttendanceSnapshotLeave](doc/AttendanceSnapshotLeave.md)
+ - [AttendanceSnapshotLocation](doc/AttendanceSnapshotLocation.md)
+ - [AttendanceSnapshotMembership](doc/AttendanceSnapshotMembership.md)
+ - [AttendanceSnapshotSchedule](doc/AttendanceSnapshotSchedule.md)
+ - [AttendanceVersionedId](doc/AttendanceVersionedId.md)
  - [AuthBusinessApprovals200Response](doc/AuthBusinessApprovals200Response.md)
  - [AuthBusinessApprovals200ResponseDataInner](doc/AuthBusinessApprovals200ResponseDataInner.md)
  - [AuthLogin200Response](doc/AuthLogin200Response.md)

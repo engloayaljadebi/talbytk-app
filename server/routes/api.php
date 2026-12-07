@@ -452,3 +452,15 @@ Route::prefix('v1')->group(function (): void {
         });
     });
 });
+
+// Attendance PIN API (disabled by default in configuration).
+require __DIR__.'/attendance.php';
+
+// Attendance calendar write API (disabled by default in configuration).
+require __DIR__.'/attendance_calendar.php';
+
+// Attendance events API (disabled by default in configuration).
+require __DIR__.'/attendance_events.php';
+
+// Attendance read API (disabled by default in configuration).
+require __DIR__.'/attendance_read.php';

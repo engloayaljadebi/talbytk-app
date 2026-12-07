@@ -2,7 +2,9 @@ import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sqlite3/sqlite3.dart' as sqlite;
 import 'package:talbytk/core/database/app_database.dart';
+import 'legacy_ownership_schema_fixture.dart';
 
 void main() {
   test('v16 to v17 keeps order items and allows manual order items', () async {
@@ -61,15 +63,34 @@ void main() {
         "'Supplier One', 'Old Product', 125.5, 3, 'image.png');",
       );
 
-      await original.customStatement('PRAGMA user_version = 16;');
+      // Historical boundary is restored below using raw SQLite.
     } finally {
       await original.close();
+    }
+
+    final raw = sqlite.sqlite3.open(file.path);
+
+    try {
+      expect(
+        raw.select('PRAGMA user_version;').single.values.single,
+        18,
+      );
+
+      removeV18AttendanceSchemaFromLegacyFixture(raw);
+      raw.execute('PRAGMA user_version = 16;');
+
+      expect(
+        raw.select('PRAGMA user_version;').single.values.single,
+        16,
+      );
+    } finally {
+      raw.close();
     }
 
     final upgraded = AppDatabase.forTesting(NativeDatabase(file));
 
     try {
-      expect(upgraded.schemaVersion, 17);
+      expect(upgraded.schemaVersion, 18);
 
       final oldRows = await upgraded
           .customSelect(
@@ -139,7 +160,7 @@ void main() {
           .customSelect('PRAGMA user_version;')
           .getSingle();
 
-      expect(version.read<int>('user_version'), 17);
+      expect(version.read<int>('user_version'), 18);
     } finally {
       await upgraded.close();
     }

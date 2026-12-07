@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/router/route_names.dart';
 import '../../../account/presentation/pages/account_page.dart';
 import '../../../account/presentation/providers/account_business_approvals_provider.dart';
+import '../../../attendance/presentation/providers/attendance_providers.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../business/presentation/providers/business_provider.dart';
 import '../../../cart/presentation/pages/cart_page.dart';
@@ -49,6 +50,9 @@ class _MainPageState extends ConsumerState<MainPage>
     _orderRetryTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       if (mounted) {
         unawaited(_syncPendingOrders(onlyIfDue: true));
+        unawaited(
+          ref.read(attendanceAutoSyncDriverProvider).onPeriodicTick(),
+        );
       }
     });
   }
@@ -65,10 +69,12 @@ class _MainPageState extends ConsumerState<MainPage>
     _startOrderRetryTimer();
 
     // نبدأ المزامنة بعد بناء الـ authenticated shell لأول مرة.
+    final attendanceAutoSync = ref.read(attendanceAutoSyncDriverProvider);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(_syncPendingOrders());
       unawaited(_syncPendingProducts());
       unawaited(_refreshReceivedOrders());
+      attendanceAutoSync.onShellOpened();
     });
   }
 
@@ -85,6 +91,7 @@ class _MainPageState extends ConsumerState<MainPage>
       unawaited(_syncPendingOrders());
       unawaited(_syncPendingProducts());
       unawaited(_refreshReceivedOrders());
+      ref.read(attendanceAutoSyncDriverProvider).onAppResumed();
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden ||
         state == AppLifecycleState.detached) {
