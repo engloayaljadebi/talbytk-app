@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\OpenApi\ApplyAttendanceContracts;
 use App\OpenApi\ApplyCommercialInputBounds;
 use Aws\CommandInterface;
 use Aws\Middleware;
@@ -70,7 +71,7 @@ class AppServiceProvider extends ServiceProvider
         );
 
         Scramble::afterOpenApiGenerated(
-            new \App\OpenApi\ApplyAttendanceContracts,
+            new ApplyAttendanceContracts,
         );
     }
 }

@@ -8,6 +8,7 @@ use App\Models\Business;
 use App\Models\BusinessLocation;
 use App\Models\BusinessMembership;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Database\Seeders\BusinessRoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -216,7 +217,7 @@ final class AttendanceApiIntegrationTest extends TestCase
 
         // Freeze time cleanly inside the middle of the UTC day so check-in,
         // check-out, and correction timestamps all fall on the same work date.
-        $this->travelTo(\Carbon\CarbonImmutable::parse('2026-12-06 12:00:00', 'UTC'));
+        $this->travelTo(CarbonImmutable::parse('2026-12-06 12:00:00', 'UTC'));
         $workDate = '2026-12-06';
         $dayOfWeek = (int) (new \DateTimeImmutable($workDate, new \DateTimeZone('UTC')))->format('N');
 

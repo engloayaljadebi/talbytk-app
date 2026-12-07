@@ -15,7 +15,9 @@ use stdClass;
 final class AttendancePinService
 {
     public const MAX_ATTEMPTS = 5;
+
     public const LOCK_MINUTES = 15;
+
     public const OFFLINE_TTL_HOURS = 24;
 
     public function __construct(private readonly AttendancePinCodec $codec) {}
@@ -27,26 +29,27 @@ final class AttendancePinService
             ->where('status', 'active')->whereNull('deleted_at')->lockForUpdate()->first(['id']);
         $actor = DB::table('business_memberships')->where('business_id', $businessId)
             ->where('user_id', $actorId)->where('status', 'active')->lockForUpdate()->first(['id']);
-        if (!$business || !$actor || !DB::table('users')->where('id', $actorId)->where('status', 'active')->exists()) {
+        if (! $business || ! $actor || ! DB::table('users')->where('id', $actorId)->where('status', 'active')->exists()) {
             throw new AuthorizationException('Attendance access denied.');
         }
         $roles = DB::table('membership_roles')->join('business_roles', 'business_roles.code', '=', 'membership_roles.role_code')
             ->where('membership_roles.membership_id', $actor->id)->where('business_roles.is_active', true)
             ->pluck('business_roles.code')->all();
         $owner = in_array('owner', $roles, true);
-        if (!$owner && !in_array('manager', $roles, true)) {
+        if (! $owner && ! in_array('manager', $roles, true)) {
             throw new AuthorizationException('Attendance access denied.');
         }
         $target = DB::table('business_memberships')->where('business_id', $businessId)
             ->where('id', $membershipId)->where('status', 'active')->lockForUpdate()->first();
-        if (!$target || !DB::table('users')->where('id', $target->user_id)->where('status', 'active')->exists()) {
+        if (! $target || ! DB::table('users')->where('id', $target->user_id)->where('status', 'active')->exists()) {
             throw new AuthorizationException('Attendance access denied.');
         }
         // Managers may not reset or revoke credentials of elevated memberships.
-        if ($changing && !$owner && DB::table('membership_roles')->where('membership_id', $target->id)
+        if ($changing && ! $owner && DB::table('membership_roles')->where('membership_id', $target->id)
             ->whereIn('role_code', ['owner', 'manager'])->exists()) {
             throw new AuthorizationException('Attendance access denied.');
         }
+
         return $target;
     }
 
@@ -59,9 +62,10 @@ final class AttendancePinService
 
     public function setPin(string $actorId, string $businessId, string $membershipId, #[SensitiveParameter] string $pin): int
     {
-        if (!AttendancePinCodec::validPin($pin)) {
+        if (! AttendancePinCodec::validPin($pin)) {
             throw new InvalidArgumentException('Invalid attendance PIN format.');
         }
+
         return DB::transaction(function () use ($actorId, $businessId, $membershipId, $pin): int {
             $target = $this->target($actorId, $businessId, $membershipId, true);
             $version = (int) $target->attendance_pin_version + 1;
@@ -72,6 +76,7 @@ final class AttendancePinService
                 'attendance_pin_failed_attempts' => 0,
                 'attendance_pin_locked_until' => null,
             ]);
+
             return $version;
         });
     }
@@ -88,6 +93,7 @@ final class AttendancePinService
                 'attendance_pin_failed_attempts' => 0,
                 'attendance_pin_locked_until' => null,
             ]);
+
             return $version;
         });
     }
@@ -98,7 +104,7 @@ final class AttendancePinService
         return DB::transaction(function () use ($actorId, $businessId, $membershipId, $pin): ?array {
             $target = $this->target($actorId, $businessId, $membershipId, false);
             $now = CarbonImmutable::now('UTC');
-            if ((int) $target->attendance_pin_version < 1 || !is_string($target->attendance_pin_hash)) {
+            if ((int) $target->attendance_pin_version < 1 || ! is_string($target->attendance_pin_hash)) {
                 return null; // Legacy hashes require explicit reenrollment.
             }
             $locked = $target->attendance_pin_locked_until !== null
@@ -110,13 +116,14 @@ final class AttendancePinService
             if ($attempts < 0 || $attempts >= self::MAX_ATTEMPTS) {
                 return null; // Inconsistent state: fail closed.
             }
-            if (!$this->codec->verifyServer($membershipId, $pin, $target->attendance_pin_hash)) {
+            if (! $this->codec->verifyServer($membershipId, $pin, $target->attendance_pin_hash)) {
                 $attempts++;
                 $this->update($membershipId, [
                     'attendance_pin_failed_attempts' => $attempts,
                     'attendance_pin_locked_until' => $attempts === self::MAX_ATTEMPTS
                         ? $now->addMinutes(self::LOCK_MINUTES)->toIso8601String() : null,
                 ]);
+
                 return null;
             }
             $material = $this->codec->newOfflineMaterial($pin);
@@ -125,6 +132,7 @@ final class AttendancePinService
                 'attendance_pin_failed_attempts' => 0,
                 'attendance_pin_locked_until' => null,
             ]);
+
             // Return only offline verifier material, never the server hash or PIN.
             // Client provisioning must validate scope/version and securely persist its own counters.
             return $material + [

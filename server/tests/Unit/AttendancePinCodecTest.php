@@ -9,6 +9,7 @@ use PHPUnit\Framework\TestCase;
 final class AttendancePinCodecTest extends TestCase
 {
     private const MEMBER = '00000000-0000-4000-8000-000000000001';
+
     private const OTHER = '00000000-0000-4000-8000-000000000002';
 
     private function codec(): AttendancePinCodec

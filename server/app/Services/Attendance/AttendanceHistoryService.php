@@ -17,9 +17,10 @@ final class AttendanceHistoryService
     private function date(string $value): DateTimeImmutable
     {
         $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value, new DateTimeZone('UTC'));
-        if (!$date || $date->format('Y') === '0000' || $date->format('Y-m-d') !== $value || !preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/D', $value)) {
+        if (! $date || $date->format('Y') === '0000' || $date->format('Y-m-d') !== $value || ! preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/D', $value)) {
             throw new InvalidArgumentException('Invalid work date.');
         }
+
         return $date;
     }
 
@@ -94,7 +95,7 @@ final class AttendanceHistoryService
                   ) ORDER BY a.work_date, a.id) FROM records a), '[]'::jsonb)
                   ELSE NULL END
               ) ELSE NULL END AS snapshot
-            SQL, [$actorId,$businessId,$from,$to], false);
+            SQL, [$actorId, $businessId, $from, $to], false);
         if ($result === null || $result->snapshot === null) {
             throw new AuthorizationException('Attendance access denied.');
         }
@@ -104,6 +105,7 @@ final class AttendanceHistoryService
         }
         $snapshot['from_work_date'] = $from;
         $snapshot['to_work_date'] = $to;
+
         return $snapshot;
     }
 }

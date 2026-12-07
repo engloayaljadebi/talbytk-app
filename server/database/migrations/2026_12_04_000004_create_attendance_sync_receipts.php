@@ -1,11 +1,16 @@
 <?php
+
 declare(strict_types=1);
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-return new class extends Migration {
-    public function up(): void {
-        if (DB::getDriverName() !== 'pgsql') throw new RuntimeException('PostgreSQL required.');
+return new class extends Migration
+{
+    public function up(): void
+    {
+        if (DB::getDriverName() !== 'pgsql') {
+            throw new RuntimeException('PostgreSQL required.');
+        }
         DB::statement(<<<'SQL'
             CREATE TABLE attendance_sync_receipts (
                 business_id uuid NOT NULL REFERENCES businesses(id) ON DELETE RESTRICT,
@@ -25,8 +30,12 @@ return new class extends Migration {
             )
             SQL);
     }
-    public function down(): void {
-        if (DB::getDriverName() !== 'pgsql') throw new RuntimeException('PostgreSQL required.');
+
+    public function down(): void
+    {
+        if (DB::getDriverName() !== 'pgsql') {
+            throw new RuntimeException('PostgreSQL required.');
+        }
         DB::statement('LOCK TABLE attendance_sync_receipts IN ACCESS EXCLUSIVE MODE');
         if (DB::table('attendance_sync_receipts')->exists()) {
             throw new RuntimeException('Rollback refused: accepted attendance receipts exist.');

@@ -1,14 +1,15 @@
 <?php
 
 declare(strict_types=1);
+
 namespace App\OpenApi;
 
 use Dedoc\Scramble\Support\Generator\OpenApi;
-use Dedoc\Scramble\Support\Generator\Schema;
-use Dedoc\Scramble\Support\Generator\Types\ObjectType;
+use Dedoc\Scramble\Support\Generator\Parameter;
 use Dedoc\Scramble\Support\Generator\RequestBodyObject;
 use Dedoc\Scramble\Support\Generator\Response;
-use Dedoc\Scramble\Support\Generator\Parameter;
+use Dedoc\Scramble\Support\Generator\Schema;
+use Dedoc\Scramble\Support\Generator\Types\ObjectType;
 use LogicException;
 
 /** Documentation only. The controller/service validations remain authoritative. */
@@ -25,50 +26,68 @@ JSON;
         foreach ($document->paths as $path) {
             foreach ($path->operations as $method => $operation) {
                 $id = $operation->operationId;
-                if (!is_string($id) || !str_starts_with($id, 'attendance.')) continue;
+                if (! is_string($id) || ! str_starts_with($id, 'attendance.')) {
+                    continue;
+                }
                 $definition = $manifest['operations'][$id] ?? null;
-                if (!$definition || isset($seen[$id]) || '/'.ltrim($path->path,'/') !== $definition['path'] || strtolower($method) !== $definition['method']) {
+                if (! $definition || isset($seen[$id]) || '/'.ltrim($path->path, '/') !== $definition['path'] || strtolower($method) !== $definition['method']) {
                     throw new LogicException('Unexpected attendance operation in OpenAPI.');
                 }
                 $seen[$id] = true;
                 foreach ($operation->parameters as $parameter) {
                     if ($parameter instanceof Parameter && $parameter->in === 'path') {
-                        $parameter->setSchema(new AttendanceContractSchema(['type'=>'string','format'=>'uuid']));
+                        $parameter->setSchema(new AttendanceContractSchema(['type' => 'string', 'format' => 'uuid']));
                     }
                 }
                 foreach ($definition['query'] as $query) {
-                    $operation->addParameters([Parameter::make($query['name'],'query')->required(true)->setSchema(new AttendanceContractSchema($query['schema']))]);
+                    $operation->addParameters([Parameter::make($query['name'], 'query')->required(true)->setSchema(new AttendanceContractSchema($query['schema']))]);
                 }
                 if ($definition['body'] !== null) {
                     $operation->addRequestBodyObject(RequestBodyObject::make()->required()->setContent('application/json', new AttendanceContractSchema($definition['body']['content']['application/json']['schema'])));
                 } else {
                     $operation->requestBodyObject = null;
                 }
-                if ($definition['description'] !== '') $operation->description($definition['description']);
+                if ($definition['description'] !== '') {
+                    $operation->description($definition['description']);
+                }
                 $responses = [];
                 $success = false;
                 foreach ($operation->responses ?? [] as $response) {
                     if ($response instanceof Response) {
-                        $status = (string)$response->code;
-                        if (in_array($status,['200','201','202','204'],true)) {
-                            if ($status !== $definition['status']) continue;
+                        $status = (string) $response->code;
+                        if (in_array($status, ['200', '201', '202', '204'], true)) {
+                            if ($status !== $definition['status']) {
+                                continue;
+                            }
                             $response->setContent('application/json', new AttendanceContractSchema($definition['response']));
-                            if ($response->description === '') $response->setDescription('Successful attendance operation.');
+                            if ($response->description === '') {
+                                $response->setDescription('Successful attendance operation.');
+                            }
                             $success = true;
                         }
-                        if ($status === '429') continue;
-                        if ($response->description === '') $response->setDescription('Attendance operation response.');
+                        if ($status === '429') {
+                            continue;
+                        }
+                        if ($response->description === '') {
+                            $response->setDescription('Attendance operation response.');
+                        }
                     }
                     $responses[] = $response;
                 }
-                if (!$success) throw new LogicException('Missing inferred attendance success response.');
+                if (! $success) {
+                    throw new LogicException('Missing inferred attendance success response.');
+                }
                 $responses[] = Response::make(429)->setDescription('Too many requests. Retry after the rate limit allows.');
                 $operation->responses = $responses;
             }
         }
-        if (count($seen) !== count($manifest['operations'])) throw new LogicException('Attendance operation coverage changed.');
+        if (count($seen) !== count($manifest['operations'])) {
+            throw new LogicException('Attendance operation coverage changed.');
+        }
         foreach ($manifest['schemas'] as $name => $schema) {
-            if (array_key_exists($name,$document->components->schemas)) throw new LogicException('Attendance schema name collision.');
+            if (array_key_exists($name, $document->components->schemas)) {
+                throw new LogicException('Attendance schema name collision.');
+            }
             // Public schema registry, as used by the installed commercial transformer.
             $document->components->schemas[$name] = new AttendanceContractSchema($schema);
         }

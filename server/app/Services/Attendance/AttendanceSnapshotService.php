@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services\Attendance;
 
+use DateTimeZone;
+use DomainException;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
-use DomainException;
-use DateTimeZone;
-use JsonException;
 
 /** Full, authoritative attendance context; no PIN material or punch history. */
 final class AttendanceSnapshotService
@@ -90,10 +89,11 @@ final class AttendanceSnapshotService
             throw new DomainException('Exactly one active primary attendance location required.');
         }
         $location = $snapshot['location'];
-        if (!is_string($location['name']) || trim($location['name']) === '' || !in_array($location['timezone'], DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true)) {
+        if (! is_string($location['name']) || trim($location['name']) === '' || ! in_array($location['timezone'], DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true)) {
             throw new DomainException('Invalid attendance location context.');
         }
         unset($snapshot['location_count']);
+
         // Never synthesize membership/location versions. Full replacement is required by the client.
         return $snapshot;
     }

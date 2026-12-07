@@ -25,22 +25,24 @@ final class AttendancePinController
     private function service(): ?AttendancePinService
     {
         $pepper = config('attendance.pin_pepper');
-        if (config('attendance.pin_api_enabled') !== true || !is_string($pepper) || strlen($pepper) < 32) {
+        if (config('attendance.pin_api_enabled') !== true || ! is_string($pepper) || strlen($pepper) < 32) {
             return null;
         }
+
         return new AttendancePinService(new AttendancePinCodec($pepper));
     }
 
     private function pin(Request $request): ?string
     {
         // Accept only a JSON body, never a PIN in URL/query parameters.
-        if (!$request->isJson() || $request->query->count() !== 0) {
+        if (! $request->isJson() || $request->query->count() !== 0) {
             return null;
         }
         $data = json_decode($request->getContent(), true, 8);
-        if (!is_array($data) || array_keys($data) !== ['pin'] || !is_string($data['pin']) || !AttendancePinCodec::validPin($data['pin'])) {
+        if (! is_array($data) || array_keys($data) !== ['pin'] || ! is_string($data['pin']) || ! AttendancePinCodec::validPin($data['pin'])) {
             return null;
         }
+
         return $data['pin'];
     }
 
@@ -76,6 +78,7 @@ final class AttendancePinController
                     return $this->response(['message' => 'Unexpected request data.'], 422);
                 }
                 $version = $service->revoke($actorId, $business, $membership);
+
                 return $this->response(['pin_version' => $version]);
             }
             $pin = $this->pin($request);
@@ -84,6 +87,7 @@ final class AttendancePinController
             }
             if ($operation === 'set') {
                 $version = $service->setPin($actorId, $business, $membership, $pin);
+
                 return $this->response(['pin_version' => $version]);
             }
             $material = $service->provision($actorId, $business, $membership, $pin);
@@ -91,12 +95,14 @@ final class AttendancePinController
                 // Same message for missing, wrong, locked and revoked PIN.
                 return $this->response(['message' => 'Attendance PIN verification denied.'], 422);
             }
+
             return $this->response($material);
         } catch (AuthorizationException) {
             return $this->response(['message' => 'Attendance access denied.'], 403);
         } catch (Throwable $error) {
             // Do not expose SQL bindings, request bodies, PINs, verifier or pepper.
             Log::error('Attendance PIN API operation failed.', ['exception_type' => get_class($error)]);
+
             return $this->response(['message' => 'Attendance PIN service unavailable.'], 503);
         }
     }
