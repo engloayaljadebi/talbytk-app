@@ -1,0 +1,252 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+enum AttendanceKioskStatus { notStarted, checkedIn, checkedOut }
+
+/// Presentation only. The callbacks must perform real repository validation.
+/// Recreate with a new key when changing employee or session.
+final class AttendanceKioskPage extends StatefulWidget {
+  const AttendanceKioskPage({
+    super.key,
+    required this.businessName,
+    required this.employeeName,
+    required this.checkIn,
+    required this.checkOut,
+    this.initialStatus = AttendanceKioskStatus.notStarted,
+    this.onFinish,
+    this.showAppBar = true,
+  });
+
+  final String businessName;
+  final String employeeName;
+  final Future<void> Function(String pin) checkIn;
+  final Future<void> Function(String pin) checkOut;
+  final AttendanceKioskStatus initialStatus;
+  final Future<void> Function()? onFinish;
+  final bool showAppBar;
+
+  @override
+  State<AttendanceKioskPage> createState() => _AttendanceKioskPageState();
+}
+
+class _AttendanceKioskPageState extends State<AttendanceKioskPage> {
+  final _pin = TextEditingController();
+  late AttendanceKioskStatus _status;
+  bool _busy = false;
+  bool _error = false;
+  String _message = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _status = widget.initialStatus;
+  }
+
+  @override
+  void dispose() {
+    _pin.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit({required bool checkout}) async {
+    if (_busy) return;
+    if (checkout
+        ? _status != AttendanceKioskStatus.checkedIn
+        : _status != AttendanceKioskStatus.notStarted) {
+      return;
+    }
+    final pin = _pin.text;
+    _pin.clear();
+    FocusScope.of(context).unfocus();
+    if (!RegExp(r'^[0-9]{4,8}$').hasMatch(pin)) {
+      setState(() {
+        _error = true;
+        _message = 'أدخل الرقم السري من 4 إلى 8 أرقام.';
+      });
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = false;
+      _message = '';
+    });
+    try {
+      await (checkout ? widget.checkOut(pin) : widget.checkIn(pin));
+      if (!mounted) return;
+      setState(() {
+        _status = checkout
+            ? AttendanceKioskStatus.checkedOut
+            : AttendanceKioskStatus.checkedIn;
+        _message = checkout
+            ? 'تم حفظ الانصراف محلياً.'
+            : 'تم حفظ الحضور محلياً.';
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = true;
+        _message = 'تعذر تسجيل العملية. تحقق من الرقم السري أو الصلاحية.';
+      });
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _finish() async {
+    if (_busy || widget.onFinish == null) return;
+    _pin.clear();
+    setState(() => _busy = true);
+    try {
+      await widget.onFinish!();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = true;
+        _message = 'تعذر إنهاء الجلسة التجريبية.';
+      });
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final status = switch (_status) {
+      AttendanceKioskStatus.notStarted => 'لم يسجل الحضور',
+      AttendanceKioskStatus.checkedIn => 'الحضور مسجل محلياً',
+      AttendanceKioskStatus.checkedOut => 'اكتمل الحضور والانصراف',
+    };
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        appBar: widget.showAppBar
+            ? AppBar(title: const Text('الحضور والانصراف'))
+            : null,
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 440),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Icon(Icons.badge_outlined, size: 52, color: colors.primary),
+                    const SizedBox(height: 12),
+                    Text(
+                      widget.businessName,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      widget.employeeName,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.headlineSmall,
+                    ),
+                    const SizedBox(height: 20),
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Row(
+                          children: [
+                            Icon(Icons.schedule, color: colors.primary),
+                            const SizedBox(width: 12),
+                            Expanded(child: Text(status)),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    TextField(
+                      key: const ValueKey('attendance-pin'),
+                      controller: _pin,
+                      enabled:
+                          !_busy && _status != AttendanceKioskStatus.checkedOut,
+                      obscureText: true,
+                      enableSuggestions: false,
+                      autocorrect: false,
+                      enableIMEPersonalizedLearning: false,
+                      keyboardType: TextInputType.number,
+                      textDirection: TextDirection.ltr,
+                      textAlign: TextAlign.center,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(8),
+                      ],
+                      decoration: const InputDecoration(
+                        labelText: 'الرقم السري PIN',
+                        border: OutlineInputBorder(),
+                        prefixIcon: Icon(Icons.lock_outline),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    FilledButton.icon(
+                      key: const ValueKey('attendance-check-in'),
+                      onPressed:
+                          !_busy && _status == AttendanceKioskStatus.notStarted
+                          ? () => _submit(checkout: false)
+                          : null,
+                      icon: const Icon(Icons.login),
+                      label: const Text('تسجيل الحضور'),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 52),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      key: const ValueKey('attendance-check-out'),
+                      onPressed:
+                          !_busy && _status == AttendanceKioskStatus.checkedIn
+                          ? () => _submit(checkout: true)
+                          : null,
+                      icon: const Icon(Icons.logout),
+                      label: const Text('تسجيل الانصراف'),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 52),
+                      ),
+                    ),
+                    if (_busy) ...[
+                      const SizedBox(height: 20),
+                      const LinearProgressIndicator(),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'جاري التحقق والحفظ...',
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                    if (_message.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          _message,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: _error ? colors.error : colors.primary,
+                          ),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 24),
+                    const Text(
+                      'الحفظ المحلي لا يعني اعتماد السجل من الخادم.',
+                      textAlign: TextAlign.center,
+                    ),
+                    if (widget.onFinish != null)
+                      TextButton(
+                        onPressed: _busy ? null : _finish,
+                        child: const Text('إنهاء التجربة وحذف بياناتها فقط'),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

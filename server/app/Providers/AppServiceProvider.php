@@ -68,5 +68,9 @@ class AppServiceProvider extends ServiceProvider
         Scramble::afterOpenApiGenerated(
             new ApplyCommercialInputBounds,
         );
+
+        Scramble::afterOpenApiGenerated(
+            new \App\OpenApi\ApplyAttendanceContracts,
+        );
     }
 }

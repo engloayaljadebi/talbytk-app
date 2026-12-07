@@ -1,0 +1,890 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart';
+import 'package:talbytk/core/database/app_database.dart';
+import 'package:talbytk/features/attendance/data/datasources/local/attendance_local_datasource.dart';
+import 'package:talbytk/features/attendance/data/datasources/local/attendance_snapshot_local_datasource.dart';
+import 'package:talbytk/features/attendance/data/datasources/remote/attendance_pin_remote_datasource.dart';
+import 'package:talbytk/features/attendance/data/datasources/remote/attendance_remote_datasource.dart';
+import 'package:talbytk/features/attendance/data/repositories/attendance_repository.dart';
+import 'package:talbytk/features/attendance/data/sync/attendance_auto_sync_driver.dart';
+import 'package:talbytk/features/attendance/domain/services/attendance_pin_credential_manager.dart';
+import 'package:talbytk/features/attendance/domain/services/attendance_work_calendar.dart';
+import 'package:talbytk/features/attendance/presentation/pages/attendance_kiosk_page.dart';
+import 'package:talbytk/features/auth/domain/entities/auth_entity.dart';
+import 'package:talbytk/features/auth/domain/services/account_session_fence.dart';
+import 'package:talbytk/features/business/domain/entities/business_entity.dart';
+import 'package:timezone/data/latest_all.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
+
+final class AttendanceKioskBusinessOption {
+  const AttendanceKioskBusinessOption({
+    required this.id,
+    required this.name,
+    this.locationName,
+    this.timezone,
+  });
+
+  final String id;
+  final String name;
+  final String? locationName;
+  final String? timezone;
+}
+
+final class AttendanceKioskEmployeeOption {
+  const AttendanceKioskEmployeeOption({
+    required this.membershipId,
+    required this.userId,
+    required this.displayName,
+    required this.roleCodes,
+    required this.pinStatus,
+    required this.kioskStatus,
+    required this.activeWorkDate,
+    required this.syncLabel,
+    required this.reviewLabel,
+    required this.hasConflict,
+    required this.isManagerOrOwner,
+  });
+
+  final String membershipId;
+  final String userId;
+  final String displayName;
+  final List<String> roleCodes;
+  final AttendancePinLocalStatus pinStatus;
+  final AttendanceKioskStatus kioskStatus;
+  final String? activeWorkDate;
+  final String syncLabel;
+  final String reviewLabel;
+  final bool hasConflict;
+  final bool isManagerOrOwner;
+}
+
+final class AttendanceKioskState {
+  const AttendanceKioskState({
+    this.isLoading = false,
+    this.isRefreshing = false,
+    this.businesses = const [],
+    this.selectedBusinessId,
+    this.locationName,
+    this.timezone,
+    this.cacheExpiresAt,
+    this.isCacheExpired = false,
+    this.isManagerAuthorized = false,
+    this.employees = const [],
+    this.selectedMembershipId,
+    this.bannerMessage,
+    this.isBannerError = false,
+  });
+
+  final bool isLoading;
+  final bool isRefreshing;
+  final List<AttendanceKioskBusinessOption> businesses;
+  final String? selectedBusinessId;
+  final String? locationName;
+  final String? timezone;
+  final DateTime? cacheExpiresAt;
+  final bool isCacheExpired;
+  final bool isManagerAuthorized;
+  final List<AttendanceKioskEmployeeOption> employees;
+  final String? selectedMembershipId;
+  final String? bannerMessage;
+  final bool isBannerError;
+
+  AttendanceKioskBusinessOption? get selectedBusiness {
+    if (selectedBusinessId == null) return null;
+    for (final item in businesses) {
+      if (item.id == selectedBusinessId) return item;
+    }
+    return null;
+  }
+
+  AttendanceKioskEmployeeOption? get selectedEmployee {
+    if (selectedMembershipId == null) return null;
+    for (final item in employees) {
+      if (item.membershipId == selectedMembershipId) return item;
+    }
+    return null;
+  }
+
+  AttendanceKioskState copyWith({
+    bool? isLoading,
+    bool? isRefreshing,
+    List<AttendanceKioskBusinessOption>? businesses,
+    String? selectedBusinessId,
+    String? locationName,
+    String? timezone,
+    DateTime? cacheExpiresAt,
+    bool? isCacheExpired,
+    bool? isManagerAuthorized,
+    List<AttendanceKioskEmployeeOption>? employees,
+    String? selectedMembershipId,
+    String? bannerMessage,
+    bool? isBannerError,
+    bool clearSelectedBusiness = false,
+    bool clearSelectedEmployee = false,
+    bool clearLocation = false,
+    bool clearBanner = false,
+  }) {
+    return AttendanceKioskState(
+      isLoading: isLoading ?? this.isLoading,
+      isRefreshing: isRefreshing ?? this.isRefreshing,
+      businesses: businesses ?? this.businesses,
+      selectedBusinessId: clearSelectedBusiness
+          ? null
+          : (selectedBusinessId ?? this.selectedBusinessId),
+      locationName: clearLocation
+          ? null
+          : (locationName ?? this.locationName),
+      timezone: clearLocation ? null : (timezone ?? this.timezone),
+      cacheExpiresAt: clearLocation
+          ? null
+          : (cacheExpiresAt ?? this.cacheExpiresAt),
+      isCacheExpired: isCacheExpired ?? this.isCacheExpired,
+      isManagerAuthorized: isManagerAuthorized ?? this.isManagerAuthorized,
+      employees: employees ?? this.employees,
+      selectedMembershipId: clearSelectedEmployee
+          ? null
+          : (selectedMembershipId ?? this.selectedMembershipId),
+      bannerMessage: clearBanner ? null : (bannerMessage ?? this.bannerMessage),
+      isBannerError: clearBanner
+          ? false
+          : (isBannerError ?? this.isBannerError),
+    );
+  }
+}
+
+final class AttendanceKioskController extends ChangeNotifier {
+  AttendanceKioskController({
+    required AppDatabase database,
+    required this._sessionFence,
+    required this._repository,
+    required AttendanceRemoteDataSource remoteDataSource,
+    required AttendanceSnapshotLocalDataSource snapshotLocalDataSource,
+    required AttendancePinRemoteDataSource pinRemoteDataSource,
+    required AttendancePinCredentialManager pinCredentialManager,
+    required AttendanceAutoSyncDriver autoSyncDriver,
+    required this._readCurrentUser,
+    required this._readLoadedBusinesses,
+    DateTime Function()? clock,
+  }) : _db = database,
+       _remote = remoteDataSource,
+       _snapshotLocal = snapshotLocalDataSource,
+       _pinRemote = pinRemoteDataSource,
+       _pinCredentials = pinCredentialManager,
+       _autoSync = autoSyncDriver,
+       _clock = clock ?? DateTime.now {
+    if (!_tzReady) {
+      tzdata.initializeTimeZones();
+      _tzReady = true;
+    }
+    _local = AttendanceLocalDataSource(_db);
+  }
+
+  static bool _tzReady = false;
+  static const _calendar = AttendanceWorkCalendar();
+
+  final AppDatabase _db;
+  late final AttendanceLocalDataSource _local;
+  final AccountSessionFence _sessionFence;
+  final AttendanceRepository _repository;
+  final AttendanceRemoteDataSource _remote;
+  final AttendanceSnapshotLocalDataSource _snapshotLocal;
+  final AttendancePinRemoteDataSource _pinRemote;
+  final AttendancePinCredentialManager _pinCredentials;
+  final AttendanceAutoSyncDriver _autoSync;
+  final AuthUserEntity? Function() _readCurrentUser;
+  final List<BusinessEntity> Function() _readLoadedBusinesses;
+  final DateTime Function() _clock;
+
+  AttendanceKioskState _state = const AttendanceKioskState();
+  AttendanceKioskState get state => _state;
+
+  bool _disposed = false;
+  int _generation = 0;
+
+  void _emit(AttendanceKioskState next) {
+    if (_disposed) return;
+    _state = next;
+    notifyListeners();
+  }
+
+  void resetOnAccountChange() {
+    _generation++;
+    _emit(const AttendanceKioskState());
+  }
+
+  Future<void> initialize({
+    String? initialBusinessId,
+    bool refreshFromServer = true,
+  }) async {
+    final opGen = ++_generation;
+    _emit(_state.copyWith(isLoading: true, clearBanner: true));
+
+    final AccountSessionLease lease;
+    try {
+      lease = _sessionFence.capture();
+    } on StateError {
+      _emit(
+        const AttendanceKioskState(
+          isLoading: false,
+          bannerMessage: 'يجب تسجيل الدخول بحساب مدير مخول أولاً.',
+          isBannerError: true,
+        ),
+      );
+      return;
+    }
+
+    final businesses = await _loadBusinessOptions(
+      lease,
+      fallbackBusinessId: initialBusinessId,
+    );
+    if (_disposed || opGen != _generation || !lease.isCurrent) return;
+
+    if (businesses.isEmpty) {
+      _emit(
+        const AttendanceKioskState(
+          isLoading: false,
+          businesses: [],
+          bannerMessage: 'لا توجد أنشطة تجارية مرتبطة بهذا الحساب.',
+          isBannerError: true,
+        ),
+      );
+      return;
+    }
+
+    final chosenId =
+        initialBusinessId != null &&
+            businesses.any((b) => b.id == initialBusinessId)
+        ? initialBusinessId
+        : businesses.first.id;
+
+    _emit(
+      _state.copyWith(
+        businesses: businesses,
+        selectedBusinessId: chosenId,
+        isLoading: false,
+      ),
+    );
+
+    await selectBusiness(chosenId, refreshFromServer: refreshFromServer);
+  }
+
+  Future<List<AttendanceKioskBusinessOption>> _loadBusinessOptions(
+    AccountSessionLease lease, {
+    String? fallbackBusinessId,
+  }) async {
+    final byId = <String, AttendanceKioskBusinessOption>{};
+    for (final b in _readLoadedBusinesses()) {
+      byId[b.id] = AttendanceKioskBusinessOption(
+        id: b.id,
+        name: b.name,
+        locationName: b.location,
+      );
+    }
+
+    final cachedLocations =
+        await (_db.select(_db.businessLocationCacheRecords)
+              ..where((t) => t.ownerUserId.equals(lease.ownerUserId)))
+            .get();
+    lease.ensureCurrent();
+
+    for (final loc in cachedLocations) {
+      final existing = byId[loc.businessId];
+      byId[loc.businessId] = AttendanceKioskBusinessOption(
+        id: loc.businessId,
+        name: existing?.name ?? loc.name,
+        locationName: loc.name,
+        timezone: loc.timezone,
+      );
+    }
+
+    if (fallbackBusinessId != null &&
+        fallbackBusinessId.trim().isNotEmpty &&
+        !byId.containsKey(fallbackBusinessId)) {
+      byId[fallbackBusinessId] = AttendanceKioskBusinessOption(
+        id: fallbackBusinessId,
+        name: 'النشاط المحدد',
+      );
+    }
+
+    return List<AttendanceKioskBusinessOption>.unmodifiable(byId.values);
+  }
+
+  Future<void> selectBusiness(
+    String businessId, {
+    bool refreshFromServer = true,
+  }) async {
+    final opGen = ++_generation;
+    _emit(
+      _state.copyWith(
+        selectedBusinessId: businessId,
+        isLoading: true,
+        clearSelectedEmployee: true,
+        clearBanner: true,
+      ),
+    );
+
+    await _loadLocalBusinessContext(businessId, opGen);
+
+    if (refreshFromServer && !_disposed && opGen == _generation) {
+      await refreshBusinessFromServer(businessId: businessId);
+    }
+  }
+
+  void selectEmployee(String membershipId) {
+    if (_disposed) return;
+    _emit(
+      _state.copyWith(selectedMembershipId: membershipId, clearBanner: true),
+    );
+  }
+
+  Future<void> refreshBusinessFromServer({String? businessId}) async {
+    final targetBusinessId = businessId ?? _state.selectedBusinessId;
+    if (targetBusinessId == null) return;
+
+    final opGen = _generation;
+    final AccountSessionLease lease;
+    try {
+      lease = _sessionFence.capture();
+    } on StateError {
+      return;
+    }
+
+    _emit(_state.copyWith(isRefreshing: true, clearBanner: true));
+
+    String? infoMessage;
+    var isError = false;
+
+    try {
+      final snapshot = await _remote.fetchSnapshot(
+        lease: lease,
+        businessId: targetBusinessId,
+      );
+      if (_disposed || opGen != _generation || !lease.isCurrent) return;
+
+      try {
+        await _snapshotLocal.replaceSnapshot(
+          lease: lease,
+          businessId: targetBusinessId,
+          snapshot: snapshot,
+        );
+      } on StateError {
+        // Same-second snapshot refresh can be safely ignored if local cache
+        // already holds the same generation timestamp.
+      }
+      if (_disposed || opGen != _generation || !lease.isCurrent) return;
+
+      await _pinCredentials.reconcileWithSnapshot(
+        lease: lease,
+        businessId: targetBusinessId,
+        memberships: snapshot.memberships.map(
+          (m) => (
+            membershipId: m.businessMembershipId,
+            pinEnrolled: m.pinEnrolled,
+            pinVersion: m.attendancePinVersion,
+          ),
+        ),
+      );
+      if (_disposed || opGen != _generation || !lease.isCurrent) return;
+
+      await _autoSync.triggerNow(
+        businessId: targetBusinessId,
+        onlyIfDue: false,
+        refreshSnapshot: false,
+      );
+      if (_disposed || opGen != _generation || !lease.isCurrent) return;
+
+      infoMessage = 'تم تحديث بيانات الكشك ومزامنة السجلات.';
+    } on AttendanceReadFailure catch (error) {
+      if (error.statusCode == 403) {
+        infoMessage = 'هذا الحساب غير مخوّل لإدارة الحضور في هذا النشاط.';
+        isError = true;
+      } else if (error.statusCode == 503) {
+        infoMessage =
+            'خدمة الحضور غير مفعلة على الخادم حالياً — يعمل الكشك محلياً.';
+      } else {
+        infoMessage =
+            'تعذر الاتصال بالخادم — يعمل الكشك بالبيانات المحلية المحفوظة.';
+      }
+    } on StateError {
+      if (!_disposed && opGen == _generation && lease.isCurrent) {
+        infoMessage = 'تعذر تحديث لقطة الحضور — يتم الاعتماد على النسخة المحلية.';
+      }
+    } catch (_) {
+      infoMessage =
+          'تعذر الاتصال بالخادم — يعمل الكشك بالبيانات المحلية المحفوظة.';
+    }
+
+    if (_disposed || opGen != _generation || !lease.isCurrent) return;
+
+    final updatedBusinesses = await _loadBusinessOptions(
+      lease,
+      fallbackBusinessId: targetBusinessId,
+    );
+    if (_disposed || opGen != _generation || !lease.isCurrent) return;
+
+    await _loadLocalBusinessContext(targetBusinessId, opGen);
+    if (_disposed || opGen != _generation || !lease.isCurrent) return;
+
+    _emit(
+      _state.copyWith(
+        isRefreshing: false,
+        businesses: updatedBusinesses,
+        bannerMessage: infoMessage,
+        isBannerError: isError,
+      ),
+    );
+  }
+
+  Future<void> _loadLocalBusinessContext(String businessId, int opGen) async {
+    final AccountSessionLease lease;
+    try {
+      lease = _sessionFence.capture();
+    } on StateError {
+      _emit(_state.copyWith(isLoading: false, isManagerAuthorized: false));
+      return;
+    }
+
+    final now = _clock().toUtc();
+    final location =
+        await (_db.select(_db.businessLocationCacheRecords)..where(
+              (t) =>
+                  t.ownerUserId.equals(lease.ownerUserId) &
+                  t.businessId.equals(businessId),
+            ))
+            .getSingleOrNull();
+    lease.ensureCurrent();
+
+    final members =
+        await (_db.select(_db.businessMembershipCacheRecords)
+              ..where(
+                (t) =>
+                    t.ownerUserId.equals(lease.ownerUserId) &
+                    t.businessId.equals(businessId) &
+                    t.status.equals('active'),
+              )
+              ..orderBy([(t) => OrderingTerm.asc(t.joinedAt)]))
+            .get();
+    lease.ensureCurrent();
+
+    if (_disposed || opGen != _generation) return;
+
+    if (location == null || members.isEmpty) {
+      _emit(
+        _state.copyWith(
+          isLoading: false,
+          clearLocation: true,
+          isCacheExpired: true,
+          isManagerAuthorized: false,
+          employees: const [],
+          clearSelectedEmployee: true,
+          bannerMessage:
+              _state.bannerMessage ??
+              'لا توجد بيانات كشك محلية بعد. حدّث عند توفر الإنترنت.',
+        ),
+      );
+      return;
+    }
+
+    final cacheExpired =
+        !location.cacheExpiresAt.isAfter(now) ||
+        members.any((m) => !m.cacheExpiresAt.isAfter(now));
+
+    var managerAuthorized = false;
+    final currentUser = _readCurrentUser();
+    final options = <AttendanceKioskEmployeeOption>[];
+
+    for (final member in members) {
+      final roles = _decodeRoles(member.roleCodesJson);
+      final isMgr = roles.contains('owner') || roles.contains('manager');
+      if (member.userId == lease.ownerUserId && isMgr) {
+        managerAuthorized = true;
+      }
+
+      final pinStatus = await _pinCredentials.inspectStatus(
+        lease: lease,
+        businessId: businessId,
+        membershipId: member.businessMembershipId,
+      );
+      lease.ensureCurrent();
+
+      final statusInfo = await _resolveEmployeeAttendanceStatus(
+        lease: lease,
+        membershipId: member.businessMembershipId,
+        timezone: location.timezone,
+        now: now,
+      );
+      lease.ensureCurrent();
+
+      final displayName = _formatMemberDisplayName(
+        member: member,
+        roles: roles,
+        currentUser: currentUser,
+      );
+
+      options.add(
+        AttendanceKioskEmployeeOption(
+          membershipId: member.businessMembershipId,
+          userId: member.userId,
+          displayName: displayName,
+          roleCodes: roles,
+          pinStatus: pinStatus,
+          kioskStatus: statusInfo.status,
+          activeWorkDate: statusInfo.workDate,
+          syncLabel: statusInfo.syncLabel,
+          reviewLabel: statusInfo.reviewLabel,
+          hasConflict: statusInfo.hasConflict,
+          isManagerOrOwner: isMgr,
+        ),
+      );
+    }
+
+    if (_disposed || opGen != _generation) return;
+
+    final previousSelected = _state.selectedMembershipId;
+    final selectedMembershipId =
+        previousSelected != null &&
+            options.any((e) => e.membershipId == previousSelected)
+        ? previousSelected
+        : (options.isNotEmpty ? options.first.membershipId : null);
+
+    _emit(
+      _state.copyWith(
+        isLoading: false,
+        locationName: location.name,
+        timezone: location.timezone,
+        cacheExpiresAt: location.cacheExpiresAt,
+        isCacheExpired: cacheExpired,
+        isManagerAuthorized: managerAuthorized,
+        employees: List<AttendanceKioskEmployeeOption>.unmodifiable(options),
+        selectedMembershipId: selectedMembershipId,
+      ),
+    );
+  }
+
+  List<String> _decodeRoles(String raw) {
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is List) {
+        return decoded.whereType<String>().toList(growable: false);
+      }
+    } catch (_) {}
+    return const [];
+  }
+
+  String _formatMemberDisplayName({
+    required BusinessMembershipCacheRecord member,
+    required List<String> roles,
+    required AuthUserEntity? currentUser,
+  }) {
+    final roleLabel = roles.contains('owner')
+        ? 'مالك'
+        : roles.contains('manager')
+        ? 'مدير'
+        : 'موظف';
+    if (currentUser != null &&
+        member.userId == currentUser.id &&
+        currentUser.displayName.trim().isNotEmpty) {
+      return '${currentUser.displayName.trim()} ($roleLabel)';
+    }
+    final id = member.businessMembershipId.trim();
+    // UUIDv7 shares its leading timestamp prefix across coworkers; tail hex differentiates rows.
+    final shortId = id.length > 6 ? id.substring(id.length - 6) : id;
+    return '$roleLabel #$shortId';
+  }
+
+  Future<
+    ({
+      AttendanceKioskStatus status,
+      String? workDate,
+      String syncLabel,
+      String reviewLabel,
+      bool hasConflict,
+    })
+  >
+  _resolveEmployeeAttendanceStatus({
+    required AccountSessionLease lease,
+    required String membershipId,
+    required String timezone,
+    required DateTime now,
+  }) async {
+    final wallTime = tz.TZDateTime.from(now.toUtc(), tz.getLocation(timezone));
+    final candidates = _calendar.candidateWorkDates(wallTime);
+
+    AttendanceRecord? openRecord;
+    AttendanceRecord? completedToday;
+    final todayStr = AttendanceWorkCalendar.formatDate(wallTime);
+
+    for (final date in candidates) {
+      final record = await _local.findForWorkDate(
+        lease: lease,
+        membershipId: membershipId,
+        workDate: date,
+      );
+      if (record == null) continue;
+      if (record.checkOutReportedAt == null && record.checkOutAt == null) {
+        openRecord = record;
+        break;
+      }
+      if (date == todayStr) {
+        completedToday = record;
+      }
+    }
+
+    final target = openRecord ?? completedToday;
+    if (target == null) {
+      return (
+        status: AttendanceKioskStatus.notStarted,
+        workDate: todayStr,
+        syncLabel: 'لا توجد بصمة اليوم',
+        reviewLabel: '—',
+        hasConflict: false,
+      );
+    }
+
+    final status = openRecord != null
+        ? AttendanceKioskStatus.checkedIn
+        : AttendanceKioskStatus.checkedOut;
+
+    final outboxRows =
+        await (_db.select(_db.syncOperations)..where(
+              (t) =>
+                  t.ownerUserId.equals(lease.ownerUserId) &
+                  t.entityType.equals('attendance') &
+                  t.entityId.equals(target.id),
+            ))
+            .get();
+
+    final hasConflict = outboxRows.any(
+      (r) =>
+          r.status == SyncOperationStatuses.permanentFailure ||
+          r.status == 'blocked',
+    );
+
+    final String syncLabel;
+    if (hasConflict) {
+      syncLabel = 'تعارض — يحتاج مراجعة أو تسوية';
+    } else if (outboxRows.any((r) => r.attempts > 0)) {
+      syncLabel = 'بانتظار إعادة المحاولة للمزامنة';
+    } else if (outboxRows.isNotEmpty) {
+      syncLabel = 'محفوظ محلياً — بانتظار المزامنة';
+    } else if (target.serverAttendanceId != null) {
+      syncLabel = 'تم الاستلام في الخادم';
+    } else {
+      syncLabel = 'محفوظ محلياً';
+    }
+
+    final approvalStatus = status == AttendanceKioskStatus.checkedOut
+        ? target.checkOutApprovalStatus
+        : target.checkInApprovalStatus;
+    final reviewLabel = switch (approvalStatus) {
+      AttendanceApprovalStatuses.approved => 'معتمد من الإدارة',
+      AttendanceApprovalStatuses.rejected => 'مرفوض إدارياً',
+      _ =>
+        target.requiresReview
+            ? 'قيد مراجعة الإدارة (غير موثق تلقائياً)'
+            : 'قيد المراجعة',
+    };
+
+    return (
+      status: status,
+      workDate: target.workDate,
+      syncLabel: syncLabel,
+      reviewLabel: reviewLabel,
+      hasConflict: hasConflict,
+    );
+  }
+
+  Future<void> checkInWithPin(String pin) async {
+    final businessId = _state.selectedBusinessId;
+    final employee = _state.selectedEmployee;
+    if (businessId == null || employee == null) {
+      throw StateError('اختر النشاط والموظف أولاً.');
+    }
+
+    final lease = _sessionFence.capture();
+    await _ensurePinProvisionedIfNeeded(
+      lease: lease,
+      businessId: businessId,
+      membershipId: employee.membershipId,
+      pin: pin,
+    );
+
+    await _repository.checkIn(
+      lease: lease,
+      businessId: businessId,
+      membershipId: employee.membershipId,
+      pin: pin,
+    );
+
+    await _loadLocalBusinessContext(businessId, _generation);
+  }
+
+  Future<void> checkOutWithPin(String pin) async {
+    final businessId = _state.selectedBusinessId;
+    final employee = _state.selectedEmployee;
+    final workDate = employee?.activeWorkDate;
+    if (businessId == null || employee == null || workDate == null) {
+      throw StateError('لا يوجد سجل حضور مفتوح للانصراف.');
+    }
+
+    final lease = _sessionFence.capture();
+    await _ensurePinProvisionedIfNeeded(
+      lease: lease,
+      businessId: businessId,
+      membershipId: employee.membershipId,
+      pin: pin,
+    );
+
+    await _repository.checkOut(
+      lease: lease,
+      businessId: businessId,
+      membershipId: employee.membershipId,
+      workDate: workDate,
+      pin: pin,
+    );
+
+    await _loadLocalBusinessContext(businessId, _generation);
+  }
+
+  Future<void> _ensurePinProvisionedIfNeeded({
+    required AccountSessionLease lease,
+    required String businessId,
+    required String membershipId,
+    required String pin,
+  }) async {
+    final pinStatus = await _pinCredentials.inspectStatus(
+      lease: lease,
+      businessId: businessId,
+      membershipId: membershipId,
+    );
+
+    if (pinStatus.state == AttendancePinCredentialState.active ||
+        pinStatus.state == AttendancePinCredentialState.locked) {
+      return;
+    }
+
+    // Missing, expired, or version-mismatched local PIN verifier requires online
+    // provisioning against Laravel before local PBKDF2 verification can proceed.
+    final material = await _pinRemote.provisionPin(
+      lease: lease,
+      businessId: businessId,
+      membershipId: membershipId,
+      pin: pin,
+    );
+    await _pinCredentials.saveProvisionedMaterial(
+      lease: lease,
+      businessId: businessId,
+      membershipId: membershipId,
+      material: material,
+    );
+  }
+
+  Future<void> provisionSelectedEmployeePin(String pin) async {
+    final businessId = _state.selectedBusinessId;
+    final employee = _state.selectedEmployee;
+    if (businessId == null || employee == null) {
+      throw StateError('اختر النشاط والموظف أولاً.');
+    }
+
+    final lease = _sessionFence.capture();
+    final material = await _pinRemote.provisionPin(
+      lease: lease,
+      businessId: businessId,
+      membershipId: employee.membershipId,
+      pin: pin,
+    );
+    await _pinCredentials.saveProvisionedMaterial(
+      lease: lease,
+      businessId: businessId,
+      membershipId: employee.membershipId,
+      material: material,
+    );
+
+    await _loadLocalBusinessContext(businessId, _generation);
+    _emit(
+      _state.copyWith(
+        bannerMessage: 'تم تفعيل الرقم السري على هذا الجهاز بنجاح.',
+        isBannerError: false,
+      ),
+    );
+  }
+
+  Future<void> setSelectedEmployeePin(String pin) async {
+    final businessId = _state.selectedBusinessId;
+    final employee = _state.selectedEmployee;
+    if (businessId == null || employee == null) {
+      throw StateError('اختر النشاط والموظف أولاً.');
+    }
+
+    final lease = _sessionFence.capture();
+    await _pinRemote.setPin(
+      lease: lease,
+      businessId: businessId,
+      membershipId: employee.membershipId,
+      pin: pin,
+    );
+    await _pinCredentials.invalidate(
+      lease: lease,
+      businessId: businessId,
+      membershipId: employee.membershipId,
+    );
+    final material = await _pinRemote.provisionPin(
+      lease: lease,
+      businessId: businessId,
+      membershipId: employee.membershipId,
+      pin: pin,
+    );
+    await _pinCredentials.saveProvisionedMaterial(
+      lease: lease,
+      businessId: businessId,
+      membershipId: employee.membershipId,
+      material: material,
+    );
+
+    await _loadLocalBusinessContext(businessId, _generation);
+    _emit(
+      _state.copyWith(
+        bannerMessage: 'تم تحديث الرقم السري وتفعيله محلياً.',
+        isBannerError: false,
+      ),
+    );
+  }
+
+  Future<void> revokeSelectedEmployeePin() async {
+    final businessId = _state.selectedBusinessId;
+    final employee = _state.selectedEmployee;
+    if (businessId == null || employee == null) {
+      throw StateError('اختر النشاط والموظف أولاً.');
+    }
+
+    final lease = _sessionFence.capture();
+    await _pinRemote.revokePin(
+      lease: lease,
+      businessId: businessId,
+      membershipId: employee.membershipId,
+    );
+    await _pinCredentials.invalidate(
+      lease: lease,
+      businessId: businessId,
+      membershipId: employee.membershipId,
+    );
+
+    await _loadLocalBusinessContext(businessId, _generation);
+    _emit(
+      _state.copyWith(
+        bannerMessage: 'تم إلغاء الرقم السري لهذا الموظف.',
+        isBannerError: false,
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _generation++;
+    super.dispose();
+  }
+}

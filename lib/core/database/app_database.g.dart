@@ -7964,6 +7964,4945 @@ class SyncOperationsCompanion extends UpdateCompanion<SyncOperation> {
   }
 }
 
+class $EmployeeWorkScheduleRecordsTable extends EmployeeWorkScheduleRecords
+    with
+        TableInfo<
+          $EmployeeWorkScheduleRecordsTable,
+          EmployeeWorkScheduleRecord
+        > {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $EmployeeWorkScheduleRecordsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 36,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _ownerUserIdMeta = const VerificationMeta(
+    'ownerUserId',
+  );
+  @override
+  late final GeneratedColumn<String> ownerUserId = GeneratedColumn<String>(
+    'owner_user_id',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 36,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _businessMembershipIdMeta =
+      const VerificationMeta('businessMembershipId');
+  @override
+  late final GeneratedColumn<String> businessMembershipId =
+      GeneratedColumn<String>(
+        'business_membership_id',
+        aliasedName,
+        false,
+        additionalChecks: GeneratedColumn.checkTextLength(
+          minTextLength: 1,
+          maxTextLength: 36,
+        ),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _businessLocationIdMeta =
+      const VerificationMeta('businessLocationId');
+  @override
+  late final GeneratedColumn<String> businessLocationId =
+      GeneratedColumn<String>(
+        'business_location_id',
+        aliasedName,
+        false,
+        additionalChecks: GeneratedColumn.checkTextLength(
+          minTextLength: 1,
+          maxTextLength: 36,
+        ),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _dayOfWeekMeta = const VerificationMeta(
+    'dayOfWeek',
+  );
+  @override
+  late final GeneratedColumn<int> dayOfWeek = GeneratedColumn<int>(
+    'day_of_week',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _isRestDayMeta = const VerificationMeta(
+    'isRestDay',
+  );
+  @override
+  late final GeneratedColumn<bool> isRestDay = GeneratedColumn<bool>(
+    'is_rest_day',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_rest_day" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _startsAtMeta = const VerificationMeta(
+    'startsAt',
+  );
+  @override
+  late final GeneratedColumn<String> startsAt = GeneratedColumn<String>(
+    'starts_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _endsAtMeta = const VerificationMeta('endsAt');
+  @override
+  late final GeneratedColumn<String> endsAt = GeneratedColumn<String>(
+    'ends_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _endDayOffsetMeta = const VerificationMeta(
+    'endDayOffset',
+  );
+  @override
+  late final GeneratedColumn<int> endDayOffset = GeneratedColumn<int>(
+    'end_day_offset',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _effectiveFromMeta = const VerificationMeta(
+    'effectiveFrom',
+  );
+  @override
+  late final GeneratedColumn<String> effectiveFrom = GeneratedColumn<String>(
+    'effective_from',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 10,
+      maxTextLength: 10,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _effectiveToMeta = const VerificationMeta(
+    'effectiveTo',
+  );
+  @override
+  late final GeneratedColumn<String> effectiveTo = GeneratedColumn<String>(
+    'effective_to',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _versionMeta = const VerificationMeta(
+    'version',
+  );
+  @override
+  late final GeneratedColumn<int> version = GeneratedColumn<int>(
+    'version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    ownerUserId,
+    businessMembershipId,
+    businessLocationId,
+    dayOfWeek,
+    isRestDay,
+    startsAt,
+    endsAt,
+    endDayOffset,
+    effectiveFrom,
+    effectiveTo,
+    version,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'employee_work_schedule_records';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<EmployeeWorkScheduleRecord> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('owner_user_id')) {
+      context.handle(
+        _ownerUserIdMeta,
+        ownerUserId.isAcceptableOrUnknown(
+          data['owner_user_id']!,
+          _ownerUserIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_ownerUserIdMeta);
+    }
+    if (data.containsKey('business_membership_id')) {
+      context.handle(
+        _businessMembershipIdMeta,
+        businessMembershipId.isAcceptableOrUnknown(
+          data['business_membership_id']!,
+          _businessMembershipIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_businessMembershipIdMeta);
+    }
+    if (data.containsKey('business_location_id')) {
+      context.handle(
+        _businessLocationIdMeta,
+        businessLocationId.isAcceptableOrUnknown(
+          data['business_location_id']!,
+          _businessLocationIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_businessLocationIdMeta);
+    }
+    if (data.containsKey('day_of_week')) {
+      context.handle(
+        _dayOfWeekMeta,
+        dayOfWeek.isAcceptableOrUnknown(data['day_of_week']!, _dayOfWeekMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dayOfWeekMeta);
+    }
+    if (data.containsKey('is_rest_day')) {
+      context.handle(
+        _isRestDayMeta,
+        isRestDay.isAcceptableOrUnknown(data['is_rest_day']!, _isRestDayMeta),
+      );
+    }
+    if (data.containsKey('starts_at')) {
+      context.handle(
+        _startsAtMeta,
+        startsAt.isAcceptableOrUnknown(data['starts_at']!, _startsAtMeta),
+      );
+    }
+    if (data.containsKey('ends_at')) {
+      context.handle(
+        _endsAtMeta,
+        endsAt.isAcceptableOrUnknown(data['ends_at']!, _endsAtMeta),
+      );
+    }
+    if (data.containsKey('end_day_offset')) {
+      context.handle(
+        _endDayOffsetMeta,
+        endDayOffset.isAcceptableOrUnknown(
+          data['end_day_offset']!,
+          _endDayOffsetMeta,
+        ),
+      );
+    }
+    if (data.containsKey('effective_from')) {
+      context.handle(
+        _effectiveFromMeta,
+        effectiveFrom.isAcceptableOrUnknown(
+          data['effective_from']!,
+          _effectiveFromMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_effectiveFromMeta);
+    }
+    if (data.containsKey('effective_to')) {
+      context.handle(
+        _effectiveToMeta,
+        effectiveTo.isAcceptableOrUnknown(
+          data['effective_to']!,
+          _effectiveToMeta,
+        ),
+      );
+    }
+    if (data.containsKey('version')) {
+      context.handle(
+        _versionMeta,
+        version.isAcceptableOrUnknown(data['version']!, _versionMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  EmployeeWorkScheduleRecord map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return EmployeeWorkScheduleRecord(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      ownerUserId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}owner_user_id'],
+      )!,
+      businessMembershipId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}business_membership_id'],
+      )!,
+      businessLocationId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}business_location_id'],
+      )!,
+      dayOfWeek: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}day_of_week'],
+      )!,
+      isRestDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_rest_day'],
+      )!,
+      startsAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}starts_at'],
+      ),
+      endsAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ends_at'],
+      ),
+      endDayOffset: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}end_day_offset'],
+      )!,
+      effectiveFrom: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}effective_from'],
+      )!,
+      effectiveTo: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}effective_to'],
+      ),
+      version: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}version'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $EmployeeWorkScheduleRecordsTable createAlias(String alias) {
+    return $EmployeeWorkScheduleRecordsTable(attachedDatabase, alias);
+  }
+}
+
+class EmployeeWorkScheduleRecord extends DataClass
+    implements Insertable<EmployeeWorkScheduleRecord> {
+  final String id;
+
+  /// Local account scope. Never inferred from a membership row.
+  final String ownerUserId;
+  final String businessMembershipId;
+  final String businessLocationId;
+
+  /// ISO weekday: 1 = Monday ... 7 = Sunday (matches Laravel).
+  final int dayOfWeek;
+  final bool isRestDay;
+
+  /// Local wall-clock time in HH:mm:ss format.
+  final String? startsAt;
+  final String? endsAt;
+
+  /// 0 = ends on the same day; 1 = ends on the following day.
+  final int endDayOffset;
+  final String effectiveFrom;
+  final String? effectiveTo;
+  final int version;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const EmployeeWorkScheduleRecord({
+    required this.id,
+    required this.ownerUserId,
+    required this.businessMembershipId,
+    required this.businessLocationId,
+    required this.dayOfWeek,
+    required this.isRestDay,
+    this.startsAt,
+    this.endsAt,
+    required this.endDayOffset,
+    required this.effectiveFrom,
+    this.effectiveTo,
+    required this.version,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['owner_user_id'] = Variable<String>(ownerUserId);
+    map['business_membership_id'] = Variable<String>(businessMembershipId);
+    map['business_location_id'] = Variable<String>(businessLocationId);
+    map['day_of_week'] = Variable<int>(dayOfWeek);
+    map['is_rest_day'] = Variable<bool>(isRestDay);
+    if (!nullToAbsent || startsAt != null) {
+      map['starts_at'] = Variable<String>(startsAt);
+    }
+    if (!nullToAbsent || endsAt != null) {
+      map['ends_at'] = Variable<String>(endsAt);
+    }
+    map['end_day_offset'] = Variable<int>(endDayOffset);
+    map['effective_from'] = Variable<String>(effectiveFrom);
+    if (!nullToAbsent || effectiveTo != null) {
+      map['effective_to'] = Variable<String>(effectiveTo);
+    }
+    map['version'] = Variable<int>(version);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  EmployeeWorkScheduleRecordsCompanion toCompanion(bool nullToAbsent) {
+    return EmployeeWorkScheduleRecordsCompanion(
+      id: Value(id),
+      ownerUserId: Value(ownerUserId),
+      businessMembershipId: Value(businessMembershipId),
+      businessLocationId: Value(businessLocationId),
+      dayOfWeek: Value(dayOfWeek),
+      isRestDay: Value(isRestDay),
+      startsAt: startsAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(startsAt),
+      endsAt: endsAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(endsAt),
+      endDayOffset: Value(endDayOffset),
+      effectiveFrom: Value(effectiveFrom),
+      effectiveTo: effectiveTo == null && nullToAbsent
+          ? const Value.absent()
+          : Value(effectiveTo),
+      version: Value(version),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory EmployeeWorkScheduleRecord.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return EmployeeWorkScheduleRecord(
+      id: serializer.fromJson<String>(json['id']),
+      ownerUserId: serializer.fromJson<String>(json['ownerUserId']),
+      businessMembershipId: serializer.fromJson<String>(
+        json['businessMembershipId'],
+      ),
+      businessLocationId: serializer.fromJson<String>(
+        json['businessLocationId'],
+      ),
+      dayOfWeek: serializer.fromJson<int>(json['dayOfWeek']),
+      isRestDay: serializer.fromJson<bool>(json['isRestDay']),
+      startsAt: serializer.fromJson<String?>(json['startsAt']),
+      endsAt: serializer.fromJson<String?>(json['endsAt']),
+      endDayOffset: serializer.fromJson<int>(json['endDayOffset']),
+      effectiveFrom: serializer.fromJson<String>(json['effectiveFrom']),
+      effectiveTo: serializer.fromJson<String?>(json['effectiveTo']),
+      version: serializer.fromJson<int>(json['version']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'ownerUserId': serializer.toJson<String>(ownerUserId),
+      'businessMembershipId': serializer.toJson<String>(businessMembershipId),
+      'businessLocationId': serializer.toJson<String>(businessLocationId),
+      'dayOfWeek': serializer.toJson<int>(dayOfWeek),
+      'isRestDay': serializer.toJson<bool>(isRestDay),
+      'startsAt': serializer.toJson<String?>(startsAt),
+      'endsAt': serializer.toJson<String?>(endsAt),
+      'endDayOffset': serializer.toJson<int>(endDayOffset),
+      'effectiveFrom': serializer.toJson<String>(effectiveFrom),
+      'effectiveTo': serializer.toJson<String?>(effectiveTo),
+      'version': serializer.toJson<int>(version),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  EmployeeWorkScheduleRecord copyWith({
+    String? id,
+    String? ownerUserId,
+    String? businessMembershipId,
+    String? businessLocationId,
+    int? dayOfWeek,
+    bool? isRestDay,
+    Value<String?> startsAt = const Value.absent(),
+    Value<String?> endsAt = const Value.absent(),
+    int? endDayOffset,
+    String? effectiveFrom,
+    Value<String?> effectiveTo = const Value.absent(),
+    int? version,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => EmployeeWorkScheduleRecord(
+    id: id ?? this.id,
+    ownerUserId: ownerUserId ?? this.ownerUserId,
+    businessMembershipId: businessMembershipId ?? this.businessMembershipId,
+    businessLocationId: businessLocationId ?? this.businessLocationId,
+    dayOfWeek: dayOfWeek ?? this.dayOfWeek,
+    isRestDay: isRestDay ?? this.isRestDay,
+    startsAt: startsAt.present ? startsAt.value : this.startsAt,
+    endsAt: endsAt.present ? endsAt.value : this.endsAt,
+    endDayOffset: endDayOffset ?? this.endDayOffset,
+    effectiveFrom: effectiveFrom ?? this.effectiveFrom,
+    effectiveTo: effectiveTo.present ? effectiveTo.value : this.effectiveTo,
+    version: version ?? this.version,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  EmployeeWorkScheduleRecord copyWithCompanion(
+    EmployeeWorkScheduleRecordsCompanion data,
+  ) {
+    return EmployeeWorkScheduleRecord(
+      id: data.id.present ? data.id.value : this.id,
+      ownerUserId: data.ownerUserId.present
+          ? data.ownerUserId.value
+          : this.ownerUserId,
+      businessMembershipId: data.businessMembershipId.present
+          ? data.businessMembershipId.value
+          : this.businessMembershipId,
+      businessLocationId: data.businessLocationId.present
+          ? data.businessLocationId.value
+          : this.businessLocationId,
+      dayOfWeek: data.dayOfWeek.present ? data.dayOfWeek.value : this.dayOfWeek,
+      isRestDay: data.isRestDay.present ? data.isRestDay.value : this.isRestDay,
+      startsAt: data.startsAt.present ? data.startsAt.value : this.startsAt,
+      endsAt: data.endsAt.present ? data.endsAt.value : this.endsAt,
+      endDayOffset: data.endDayOffset.present
+          ? data.endDayOffset.value
+          : this.endDayOffset,
+      effectiveFrom: data.effectiveFrom.present
+          ? data.effectiveFrom.value
+          : this.effectiveFrom,
+      effectiveTo: data.effectiveTo.present
+          ? data.effectiveTo.value
+          : this.effectiveTo,
+      version: data.version.present ? data.version.value : this.version,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EmployeeWorkScheduleRecord(')
+          ..write('id: $id, ')
+          ..write('ownerUserId: $ownerUserId, ')
+          ..write('businessMembershipId: $businessMembershipId, ')
+          ..write('businessLocationId: $businessLocationId, ')
+          ..write('dayOfWeek: $dayOfWeek, ')
+          ..write('isRestDay: $isRestDay, ')
+          ..write('startsAt: $startsAt, ')
+          ..write('endsAt: $endsAt, ')
+          ..write('endDayOffset: $endDayOffset, ')
+          ..write('effectiveFrom: $effectiveFrom, ')
+          ..write('effectiveTo: $effectiveTo, ')
+          ..write('version: $version, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    ownerUserId,
+    businessMembershipId,
+    businessLocationId,
+    dayOfWeek,
+    isRestDay,
+    startsAt,
+    endsAt,
+    endDayOffset,
+    effectiveFrom,
+    effectiveTo,
+    version,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is EmployeeWorkScheduleRecord &&
+          other.id == this.id &&
+          other.ownerUserId == this.ownerUserId &&
+          other.businessMembershipId == this.businessMembershipId &&
+          other.businessLocationId == this.businessLocationId &&
+          other.dayOfWeek == this.dayOfWeek &&
+          other.isRestDay == this.isRestDay &&
+          other.startsAt == this.startsAt &&
+          other.endsAt == this.endsAt &&
+          other.endDayOffset == this.endDayOffset &&
+          other.effectiveFrom == this.effectiveFrom &&
+          other.effectiveTo == this.effectiveTo &&
+          other.version == this.version &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class EmployeeWorkScheduleRecordsCompanion
+    extends UpdateCompanion<EmployeeWorkScheduleRecord> {
+  final Value<String> id;
+  final Value<String> ownerUserId;
+  final Value<String> businessMembershipId;
+  final Value<String> businessLocationId;
+  final Value<int> dayOfWeek;
+  final Value<bool> isRestDay;
+  final Value<String?> startsAt;
+  final Value<String?> endsAt;
+  final Value<int> endDayOffset;
+  final Value<String> effectiveFrom;
+  final Value<String?> effectiveTo;
+  final Value<int> version;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const EmployeeWorkScheduleRecordsCompanion({
+    this.id = const Value.absent(),
+    this.ownerUserId = const Value.absent(),
+    this.businessMembershipId = const Value.absent(),
+    this.businessLocationId = const Value.absent(),
+    this.dayOfWeek = const Value.absent(),
+    this.isRestDay = const Value.absent(),
+    this.startsAt = const Value.absent(),
+    this.endsAt = const Value.absent(),
+    this.endDayOffset = const Value.absent(),
+    this.effectiveFrom = const Value.absent(),
+    this.effectiveTo = const Value.absent(),
+    this.version = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  EmployeeWorkScheduleRecordsCompanion.insert({
+    required String id,
+    required String ownerUserId,
+    required String businessMembershipId,
+    required String businessLocationId,
+    required int dayOfWeek,
+    this.isRestDay = const Value.absent(),
+    this.startsAt = const Value.absent(),
+    this.endsAt = const Value.absent(),
+    this.endDayOffset = const Value.absent(),
+    required String effectiveFrom,
+    this.effectiveTo = const Value.absent(),
+    this.version = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       ownerUserId = Value(ownerUserId),
+       businessMembershipId = Value(businessMembershipId),
+       businessLocationId = Value(businessLocationId),
+       dayOfWeek = Value(dayOfWeek),
+       effectiveFrom = Value(effectiveFrom),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<EmployeeWorkScheduleRecord> custom({
+    Expression<String>? id,
+    Expression<String>? ownerUserId,
+    Expression<String>? businessMembershipId,
+    Expression<String>? businessLocationId,
+    Expression<int>? dayOfWeek,
+    Expression<bool>? isRestDay,
+    Expression<String>? startsAt,
+    Expression<String>? endsAt,
+    Expression<int>? endDayOffset,
+    Expression<String>? effectiveFrom,
+    Expression<String>? effectiveTo,
+    Expression<int>? version,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (ownerUserId != null) 'owner_user_id': ownerUserId,
+      if (businessMembershipId != null)
+        'business_membership_id': businessMembershipId,
+      if (businessLocationId != null)
+        'business_location_id': businessLocationId,
+      if (dayOfWeek != null) 'day_of_week': dayOfWeek,
+      if (isRestDay != null) 'is_rest_day': isRestDay,
+      if (startsAt != null) 'starts_at': startsAt,
+      if (endsAt != null) 'ends_at': endsAt,
+      if (endDayOffset != null) 'end_day_offset': endDayOffset,
+      if (effectiveFrom != null) 'effective_from': effectiveFrom,
+      if (effectiveTo != null) 'effective_to': effectiveTo,
+      if (version != null) 'version': version,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  EmployeeWorkScheduleRecordsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? ownerUserId,
+    Value<String>? businessMembershipId,
+    Value<String>? businessLocationId,
+    Value<int>? dayOfWeek,
+    Value<bool>? isRestDay,
+    Value<String?>? startsAt,
+    Value<String?>? endsAt,
+    Value<int>? endDayOffset,
+    Value<String>? effectiveFrom,
+    Value<String?>? effectiveTo,
+    Value<int>? version,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return EmployeeWorkScheduleRecordsCompanion(
+      id: id ?? this.id,
+      ownerUserId: ownerUserId ?? this.ownerUserId,
+      businessMembershipId: businessMembershipId ?? this.businessMembershipId,
+      businessLocationId: businessLocationId ?? this.businessLocationId,
+      dayOfWeek: dayOfWeek ?? this.dayOfWeek,
+      isRestDay: isRestDay ?? this.isRestDay,
+      startsAt: startsAt ?? this.startsAt,
+      endsAt: endsAt ?? this.endsAt,
+      endDayOffset: endDayOffset ?? this.endDayOffset,
+      effectiveFrom: effectiveFrom ?? this.effectiveFrom,
+      effectiveTo: effectiveTo ?? this.effectiveTo,
+      version: version ?? this.version,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (ownerUserId.present) {
+      map['owner_user_id'] = Variable<String>(ownerUserId.value);
+    }
+    if (businessMembershipId.present) {
+      map['business_membership_id'] = Variable<String>(
+        businessMembershipId.value,
+      );
+    }
+    if (businessLocationId.present) {
+      map['business_location_id'] = Variable<String>(businessLocationId.value);
+    }
+    if (dayOfWeek.present) {
+      map['day_of_week'] = Variable<int>(dayOfWeek.value);
+    }
+    if (isRestDay.present) {
+      map['is_rest_day'] = Variable<bool>(isRestDay.value);
+    }
+    if (startsAt.present) {
+      map['starts_at'] = Variable<String>(startsAt.value);
+    }
+    if (endsAt.present) {
+      map['ends_at'] = Variable<String>(endsAt.value);
+    }
+    if (endDayOffset.present) {
+      map['end_day_offset'] = Variable<int>(endDayOffset.value);
+    }
+    if (effectiveFrom.present) {
+      map['effective_from'] = Variable<String>(effectiveFrom.value);
+    }
+    if (effectiveTo.present) {
+      map['effective_to'] = Variable<String>(effectiveTo.value);
+    }
+    if (version.present) {
+      map['version'] = Variable<int>(version.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EmployeeWorkScheduleRecordsCompanion(')
+          ..write('id: $id, ')
+          ..write('ownerUserId: $ownerUserId, ')
+          ..write('businessMembershipId: $businessMembershipId, ')
+          ..write('businessLocationId: $businessLocationId, ')
+          ..write('dayOfWeek: $dayOfWeek, ')
+          ..write('isRestDay: $isRestDay, ')
+          ..write('startsAt: $startsAt, ')
+          ..write('endsAt: $endsAt, ')
+          ..write('endDayOffset: $endDayOffset, ')
+          ..write('effectiveFrom: $effectiveFrom, ')
+          ..write('effectiveTo: $effectiveTo, ')
+          ..write('version: $version, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $AttendanceRecordsTable extends AttendanceRecords
+    with TableInfo<$AttendanceRecordsTable, AttendanceRecord> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AttendanceRecordsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 36,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _ownerUserIdMeta = const VerificationMeta(
+    'ownerUserId',
+  );
+  @override
+  late final GeneratedColumn<String> ownerUserId = GeneratedColumn<String>(
+    'owner_user_id',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 36,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _serverAttendanceIdMeta =
+      const VerificationMeta('serverAttendanceId');
+  @override
+  late final GeneratedColumn<String> serverAttendanceId =
+      GeneratedColumn<String>(
+        'server_attendance_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _businessMembershipIdMeta =
+      const VerificationMeta('businessMembershipId');
+  @override
+  late final GeneratedColumn<String> businessMembershipId =
+      GeneratedColumn<String>(
+        'business_membership_id',
+        aliasedName,
+        false,
+        additionalChecks: GeneratedColumn.checkTextLength(
+          minTextLength: 1,
+          maxTextLength: 36,
+        ),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _businessLocationIdMeta =
+      const VerificationMeta('businessLocationId');
+  @override
+  late final GeneratedColumn<String> businessLocationId =
+      GeneratedColumn<String>(
+        'business_location_id',
+        aliasedName,
+        false,
+        additionalChecks: GeneratedColumn.checkTextLength(
+          minTextLength: 1,
+          maxTextLength: 36,
+        ),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _timezoneAtEventMeta = const VerificationMeta(
+    'timezoneAtEvent',
+  );
+  @override
+  late final GeneratedColumn<String> timezoneAtEvent = GeneratedColumn<String>(
+    'timezone_at_event',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 64,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _workDateMeta = const VerificationMeta(
+    'workDate',
+  );
+  @override
+  late final GeneratedColumn<String> workDate = GeneratedColumn<String>(
+    'work_date',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 10,
+      maxTextLength: 10,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _checkInReportedAtMeta = const VerificationMeta(
+    'checkInReportedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> checkInReportedAt =
+      GeneratedColumn<DateTime>(
+        'check_in_reported_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _checkInReceivedAtMeta = const VerificationMeta(
+    'checkInReceivedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> checkInReceivedAt =
+      GeneratedColumn<DateTime>(
+        'check_in_received_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _checkInAtMeta = const VerificationMeta(
+    'checkInAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> checkInAt = GeneratedColumn<DateTime>(
+    'check_in_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _checkInSourceMeta = const VerificationMeta(
+    'checkInSource',
+  );
+  @override
+  late final GeneratedColumn<String> checkInSource = GeneratedColumn<String>(
+    'check_in_source',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 20,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _checkInTimeTrustedMeta =
+      const VerificationMeta('checkInTimeTrusted');
+  @override
+  late final GeneratedColumn<bool> checkInTimeTrusted = GeneratedColumn<bool>(
+    'check_in_time_trusted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("check_in_time_trusted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _checkInApprovalStatusMeta =
+      const VerificationMeta('checkInApprovalStatus');
+  @override
+  late final GeneratedColumn<String> checkInApprovalStatus =
+      GeneratedColumn<String>(
+        'check_in_approval_status',
+        aliasedName,
+        false,
+        additionalChecks: GeneratedColumn.checkTextLength(
+          minTextLength: 1,
+          maxTextLength: 20,
+        ),
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant(AttendanceApprovalStatuses.pending),
+      );
+  static const VerificationMeta _checkInApprovedByUserIdMeta =
+      const VerificationMeta('checkInApprovedByUserId');
+  @override
+  late final GeneratedColumn<String> checkInApprovedByUserId =
+      GeneratedColumn<String>(
+        'check_in_approved_by_user_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _checkInApprovedAtMeta = const VerificationMeta(
+    'checkInApprovedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> checkInApprovedAt =
+      GeneratedColumn<DateTime>(
+        'check_in_approved_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _checkInApprovalReasonMeta =
+      const VerificationMeta('checkInApprovalReason');
+  @override
+  late final GeneratedColumn<String> checkInApprovalReason =
+      GeneratedColumn<String>(
+        'check_in_approval_reason',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _checkOutReportedAtMeta =
+      const VerificationMeta('checkOutReportedAt');
+  @override
+  late final GeneratedColumn<DateTime> checkOutReportedAt =
+      GeneratedColumn<DateTime>(
+        'check_out_reported_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _checkOutReceivedAtMeta =
+      const VerificationMeta('checkOutReceivedAt');
+  @override
+  late final GeneratedColumn<DateTime> checkOutReceivedAt =
+      GeneratedColumn<DateTime>(
+        'check_out_received_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _checkOutAtMeta = const VerificationMeta(
+    'checkOutAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> checkOutAt = GeneratedColumn<DateTime>(
+    'check_out_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _checkOutSourceMeta = const VerificationMeta(
+    'checkOutSource',
+  );
+  @override
+  late final GeneratedColumn<String> checkOutSource = GeneratedColumn<String>(
+    'check_out_source',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _checkOutTimeTrustedMeta =
+      const VerificationMeta('checkOutTimeTrusted');
+  @override
+  late final GeneratedColumn<bool> checkOutTimeTrusted = GeneratedColumn<bool>(
+    'check_out_time_trusted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("check_out_time_trusted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _checkOutApprovalStatusMeta =
+      const VerificationMeta('checkOutApprovalStatus');
+  @override
+  late final GeneratedColumn<String> checkOutApprovalStatus =
+      GeneratedColumn<String>(
+        'check_out_approval_status',
+        aliasedName,
+        false,
+        additionalChecks: GeneratedColumn.checkTextLength(
+          minTextLength: 1,
+          maxTextLength: 20,
+        ),
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant(AttendanceApprovalStatuses.pending),
+      );
+  static const VerificationMeta _checkOutApprovedByUserIdMeta =
+      const VerificationMeta('checkOutApprovedByUserId');
+  @override
+  late final GeneratedColumn<String> checkOutApprovedByUserId =
+      GeneratedColumn<String>(
+        'check_out_approved_by_user_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _checkOutApprovedAtMeta =
+      const VerificationMeta('checkOutApprovedAt');
+  @override
+  late final GeneratedColumn<DateTime> checkOutApprovedAt =
+      GeneratedColumn<DateTime>(
+        'check_out_approved_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _checkOutApprovalReasonMeta =
+      const VerificationMeta('checkOutApprovalReason');
+  @override
+  late final GeneratedColumn<String> checkOutApprovalReason =
+      GeneratedColumn<String>(
+        'check_out_approval_reason',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _recordedByUserIdMeta = const VerificationMeta(
+    'recordedByUserId',
+  );
+  @override
+  late final GeneratedColumn<String> recordedByUserId = GeneratedColumn<String>(
+    'recorded_by_user_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _correctedByUserIdMeta = const VerificationMeta(
+    'correctedByUserId',
+  );
+  @override
+  late final GeneratedColumn<String> correctedByUserId =
+      GeneratedColumn<String>(
+        'corrected_by_user_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _correctionReasonMeta = const VerificationMeta(
+    'correctionReason',
+  );
+  @override
+  late final GeneratedColumn<String> correctionReason = GeneratedColumn<String>(
+    'correction_reason',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _correctedAtMeta = const VerificationMeta(
+    'correctedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> correctedAt = GeneratedColumn<DateTime>(
+    'corrected_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _requiresReviewMeta = const VerificationMeta(
+    'requiresReview',
+  );
+  @override
+  late final GeneratedColumn<bool> requiresReview = GeneratedColumn<bool>(
+    'requires_review',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("requires_review" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _versionMeta = const VerificationMeta(
+    'version',
+  );
+  @override
+  late final GeneratedColumn<int> version = GeneratedColumn<int>(
+    'version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    ownerUserId,
+    serverAttendanceId,
+    businessMembershipId,
+    businessLocationId,
+    timezoneAtEvent,
+    workDate,
+    checkInReportedAt,
+    checkInReceivedAt,
+    checkInAt,
+    checkInSource,
+    checkInTimeTrusted,
+    checkInApprovalStatus,
+    checkInApprovedByUserId,
+    checkInApprovedAt,
+    checkInApprovalReason,
+    checkOutReportedAt,
+    checkOutReceivedAt,
+    checkOutAt,
+    checkOutSource,
+    checkOutTimeTrusted,
+    checkOutApprovalStatus,
+    checkOutApprovedByUserId,
+    checkOutApprovedAt,
+    checkOutApprovalReason,
+    recordedByUserId,
+    notes,
+    correctedByUserId,
+    correctionReason,
+    correctedAt,
+    requiresReview,
+    version,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'attendance_records';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AttendanceRecord> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('owner_user_id')) {
+      context.handle(
+        _ownerUserIdMeta,
+        ownerUserId.isAcceptableOrUnknown(
+          data['owner_user_id']!,
+          _ownerUserIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_ownerUserIdMeta);
+    }
+    if (data.containsKey('server_attendance_id')) {
+      context.handle(
+        _serverAttendanceIdMeta,
+        serverAttendanceId.isAcceptableOrUnknown(
+          data['server_attendance_id']!,
+          _serverAttendanceIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('business_membership_id')) {
+      context.handle(
+        _businessMembershipIdMeta,
+        businessMembershipId.isAcceptableOrUnknown(
+          data['business_membership_id']!,
+          _businessMembershipIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_businessMembershipIdMeta);
+    }
+    if (data.containsKey('business_location_id')) {
+      context.handle(
+        _businessLocationIdMeta,
+        businessLocationId.isAcceptableOrUnknown(
+          data['business_location_id']!,
+          _businessLocationIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_businessLocationIdMeta);
+    }
+    if (data.containsKey('timezone_at_event')) {
+      context.handle(
+        _timezoneAtEventMeta,
+        timezoneAtEvent.isAcceptableOrUnknown(
+          data['timezone_at_event']!,
+          _timezoneAtEventMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_timezoneAtEventMeta);
+    }
+    if (data.containsKey('work_date')) {
+      context.handle(
+        _workDateMeta,
+        workDate.isAcceptableOrUnknown(data['work_date']!, _workDateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_workDateMeta);
+    }
+    if (data.containsKey('check_in_reported_at')) {
+      context.handle(
+        _checkInReportedAtMeta,
+        checkInReportedAt.isAcceptableOrUnknown(
+          data['check_in_reported_at']!,
+          _checkInReportedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('check_in_received_at')) {
+      context.handle(
+        _checkInReceivedAtMeta,
+        checkInReceivedAt.isAcceptableOrUnknown(
+          data['check_in_received_at']!,
+          _checkInReceivedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('check_in_at')) {
+      context.handle(
+        _checkInAtMeta,
+        checkInAt.isAcceptableOrUnknown(data['check_in_at']!, _checkInAtMeta),
+      );
+    }
+    if (data.containsKey('check_in_source')) {
+      context.handle(
+        _checkInSourceMeta,
+        checkInSource.isAcceptableOrUnknown(
+          data['check_in_source']!,
+          _checkInSourceMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_checkInSourceMeta);
+    }
+    if (data.containsKey('check_in_time_trusted')) {
+      context.handle(
+        _checkInTimeTrustedMeta,
+        checkInTimeTrusted.isAcceptableOrUnknown(
+          data['check_in_time_trusted']!,
+          _checkInTimeTrustedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('check_in_approval_status')) {
+      context.handle(
+        _checkInApprovalStatusMeta,
+        checkInApprovalStatus.isAcceptableOrUnknown(
+          data['check_in_approval_status']!,
+          _checkInApprovalStatusMeta,
+        ),
+      );
+    }
+    if (data.containsKey('check_in_approved_by_user_id')) {
+      context.handle(
+        _checkInApprovedByUserIdMeta,
+        checkInApprovedByUserId.isAcceptableOrUnknown(
+          data['check_in_approved_by_user_id']!,
+          _checkInApprovedByUserIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('check_in_approved_at')) {
+      context.handle(
+        _checkInApprovedAtMeta,
+        checkInApprovedAt.isAcceptableOrUnknown(
+          data['check_in_approved_at']!,
+          _checkInApprovedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('check_in_approval_reason')) {
+      context.handle(
+        _checkInApprovalReasonMeta,
+        checkInApprovalReason.isAcceptableOrUnknown(
+          data['check_in_approval_reason']!,
+          _checkInApprovalReasonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('check_out_reported_at')) {
+      context.handle(
+        _checkOutReportedAtMeta,
+        checkOutReportedAt.isAcceptableOrUnknown(
+          data['check_out_reported_at']!,
+          _checkOutReportedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('check_out_received_at')) {
+      context.handle(
+        _checkOutReceivedAtMeta,
+        checkOutReceivedAt.isAcceptableOrUnknown(
+          data['check_out_received_at']!,
+          _checkOutReceivedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('check_out_at')) {
+      context.handle(
+        _checkOutAtMeta,
+        checkOutAt.isAcceptableOrUnknown(
+          data['check_out_at']!,
+          _checkOutAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('check_out_source')) {
+      context.handle(
+        _checkOutSourceMeta,
+        checkOutSource.isAcceptableOrUnknown(
+          data['check_out_source']!,
+          _checkOutSourceMeta,
+        ),
+      );
+    }
+    if (data.containsKey('check_out_time_trusted')) {
+      context.handle(
+        _checkOutTimeTrustedMeta,
+        checkOutTimeTrusted.isAcceptableOrUnknown(
+          data['check_out_time_trusted']!,
+          _checkOutTimeTrustedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('check_out_approval_status')) {
+      context.handle(
+        _checkOutApprovalStatusMeta,
+        checkOutApprovalStatus.isAcceptableOrUnknown(
+          data['check_out_approval_status']!,
+          _checkOutApprovalStatusMeta,
+        ),
+      );
+    }
+    if (data.containsKey('check_out_approved_by_user_id')) {
+      context.handle(
+        _checkOutApprovedByUserIdMeta,
+        checkOutApprovedByUserId.isAcceptableOrUnknown(
+          data['check_out_approved_by_user_id']!,
+          _checkOutApprovedByUserIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('check_out_approved_at')) {
+      context.handle(
+        _checkOutApprovedAtMeta,
+        checkOutApprovedAt.isAcceptableOrUnknown(
+          data['check_out_approved_at']!,
+          _checkOutApprovedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('check_out_approval_reason')) {
+      context.handle(
+        _checkOutApprovalReasonMeta,
+        checkOutApprovalReason.isAcceptableOrUnknown(
+          data['check_out_approval_reason']!,
+          _checkOutApprovalReasonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('recorded_by_user_id')) {
+      context.handle(
+        _recordedByUserIdMeta,
+        recordedByUserId.isAcceptableOrUnknown(
+          data['recorded_by_user_id']!,
+          _recordedByUserIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('corrected_by_user_id')) {
+      context.handle(
+        _correctedByUserIdMeta,
+        correctedByUserId.isAcceptableOrUnknown(
+          data['corrected_by_user_id']!,
+          _correctedByUserIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('correction_reason')) {
+      context.handle(
+        _correctionReasonMeta,
+        correctionReason.isAcceptableOrUnknown(
+          data['correction_reason']!,
+          _correctionReasonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('corrected_at')) {
+      context.handle(
+        _correctedAtMeta,
+        correctedAt.isAcceptableOrUnknown(
+          data['corrected_at']!,
+          _correctedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('requires_review')) {
+      context.handle(
+        _requiresReviewMeta,
+        requiresReview.isAcceptableOrUnknown(
+          data['requires_review']!,
+          _requiresReviewMeta,
+        ),
+      );
+    }
+    if (data.containsKey('version')) {
+      context.handle(
+        _versionMeta,
+        version.isAcceptableOrUnknown(data['version']!, _versionMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  AttendanceRecord map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AttendanceRecord(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      ownerUserId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}owner_user_id'],
+      )!,
+      serverAttendanceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}server_attendance_id'],
+      ),
+      businessMembershipId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}business_membership_id'],
+      )!,
+      businessLocationId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}business_location_id'],
+      )!,
+      timezoneAtEvent: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}timezone_at_event'],
+      )!,
+      workDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}work_date'],
+      )!,
+      checkInReportedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}check_in_reported_at'],
+      ),
+      checkInReceivedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}check_in_received_at'],
+      ),
+      checkInAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}check_in_at'],
+      ),
+      checkInSource: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}check_in_source'],
+      )!,
+      checkInTimeTrusted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}check_in_time_trusted'],
+      )!,
+      checkInApprovalStatus: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}check_in_approval_status'],
+      )!,
+      checkInApprovedByUserId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}check_in_approved_by_user_id'],
+      ),
+      checkInApprovedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}check_in_approved_at'],
+      ),
+      checkInApprovalReason: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}check_in_approval_reason'],
+      ),
+      checkOutReportedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}check_out_reported_at'],
+      ),
+      checkOutReceivedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}check_out_received_at'],
+      ),
+      checkOutAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}check_out_at'],
+      ),
+      checkOutSource: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}check_out_source'],
+      ),
+      checkOutTimeTrusted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}check_out_time_trusted'],
+      )!,
+      checkOutApprovalStatus: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}check_out_approval_status'],
+      )!,
+      checkOutApprovedByUserId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}check_out_approved_by_user_id'],
+      ),
+      checkOutApprovedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}check_out_approved_at'],
+      ),
+      checkOutApprovalReason: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}check_out_approval_reason'],
+      ),
+      recordedByUserId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}recorded_by_user_id'],
+      ),
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      ),
+      correctedByUserId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}corrected_by_user_id'],
+      ),
+      correctionReason: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}correction_reason'],
+      ),
+      correctedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}corrected_at'],
+      ),
+      requiresReview: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}requires_review'],
+      )!,
+      version: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}version'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $AttendanceRecordsTable createAlias(String alias) {
+    return $AttendanceRecordsTable(attachedDatabase, alias);
+  }
+}
+
+class AttendanceRecord extends DataClass
+    implements Insertable<AttendanceRecord> {
+  final String id;
+
+  /// Local account scope for safe account switching and Outbox ownership.
+  final String ownerUserId;
+
+  /// Set after the server accepts/reconciles this local record.
+  final String? serverAttendanceId;
+  final String businessMembershipId;
+  final String businessLocationId;
+
+  /// Immutable location timezone snapshot at the time of the punch.
+  final String timezoneAtEvent;
+  final String workDate;
+  final DateTime? checkInReportedAt;
+  final DateTime? checkInReceivedAt;
+  final DateTime? checkInAt;
+  final String checkInSource;
+  final bool checkInTimeTrusted;
+  final String checkInApprovalStatus;
+  final String? checkInApprovedByUserId;
+  final DateTime? checkInApprovedAt;
+  final String? checkInApprovalReason;
+  final DateTime? checkOutReportedAt;
+  final DateTime? checkOutReceivedAt;
+  final DateTime? checkOutAt;
+  final String? checkOutSource;
+  final bool checkOutTimeTrusted;
+  final String checkOutApprovalStatus;
+  final String? checkOutApprovedByUserId;
+  final DateTime? checkOutApprovedAt;
+  final String? checkOutApprovalReason;
+  final String? recordedByUserId;
+  final String? notes;
+  final String? correctedByUserId;
+  final String? correctionReason;
+  final DateTime? correctedAt;
+
+  /// Set when an offline grace-period rule requires central review.
+  final bool requiresReview;
+  final int version;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const AttendanceRecord({
+    required this.id,
+    required this.ownerUserId,
+    this.serverAttendanceId,
+    required this.businessMembershipId,
+    required this.businessLocationId,
+    required this.timezoneAtEvent,
+    required this.workDate,
+    this.checkInReportedAt,
+    this.checkInReceivedAt,
+    this.checkInAt,
+    required this.checkInSource,
+    required this.checkInTimeTrusted,
+    required this.checkInApprovalStatus,
+    this.checkInApprovedByUserId,
+    this.checkInApprovedAt,
+    this.checkInApprovalReason,
+    this.checkOutReportedAt,
+    this.checkOutReceivedAt,
+    this.checkOutAt,
+    this.checkOutSource,
+    required this.checkOutTimeTrusted,
+    required this.checkOutApprovalStatus,
+    this.checkOutApprovedByUserId,
+    this.checkOutApprovedAt,
+    this.checkOutApprovalReason,
+    this.recordedByUserId,
+    this.notes,
+    this.correctedByUserId,
+    this.correctionReason,
+    this.correctedAt,
+    required this.requiresReview,
+    required this.version,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['owner_user_id'] = Variable<String>(ownerUserId);
+    if (!nullToAbsent || serverAttendanceId != null) {
+      map['server_attendance_id'] = Variable<String>(serverAttendanceId);
+    }
+    map['business_membership_id'] = Variable<String>(businessMembershipId);
+    map['business_location_id'] = Variable<String>(businessLocationId);
+    map['timezone_at_event'] = Variable<String>(timezoneAtEvent);
+    map['work_date'] = Variable<String>(workDate);
+    if (!nullToAbsent || checkInReportedAt != null) {
+      map['check_in_reported_at'] = Variable<DateTime>(checkInReportedAt);
+    }
+    if (!nullToAbsent || checkInReceivedAt != null) {
+      map['check_in_received_at'] = Variable<DateTime>(checkInReceivedAt);
+    }
+    if (!nullToAbsent || checkInAt != null) {
+      map['check_in_at'] = Variable<DateTime>(checkInAt);
+    }
+    map['check_in_source'] = Variable<String>(checkInSource);
+    map['check_in_time_trusted'] = Variable<bool>(checkInTimeTrusted);
+    map['check_in_approval_status'] = Variable<String>(checkInApprovalStatus);
+    if (!nullToAbsent || checkInApprovedByUserId != null) {
+      map['check_in_approved_by_user_id'] = Variable<String>(
+        checkInApprovedByUserId,
+      );
+    }
+    if (!nullToAbsent || checkInApprovedAt != null) {
+      map['check_in_approved_at'] = Variable<DateTime>(checkInApprovedAt);
+    }
+    if (!nullToAbsent || checkInApprovalReason != null) {
+      map['check_in_approval_reason'] = Variable<String>(checkInApprovalReason);
+    }
+    if (!nullToAbsent || checkOutReportedAt != null) {
+      map['check_out_reported_at'] = Variable<DateTime>(checkOutReportedAt);
+    }
+    if (!nullToAbsent || checkOutReceivedAt != null) {
+      map['check_out_received_at'] = Variable<DateTime>(checkOutReceivedAt);
+    }
+    if (!nullToAbsent || checkOutAt != null) {
+      map['check_out_at'] = Variable<DateTime>(checkOutAt);
+    }
+    if (!nullToAbsent || checkOutSource != null) {
+      map['check_out_source'] = Variable<String>(checkOutSource);
+    }
+    map['check_out_time_trusted'] = Variable<bool>(checkOutTimeTrusted);
+    map['check_out_approval_status'] = Variable<String>(checkOutApprovalStatus);
+    if (!nullToAbsent || checkOutApprovedByUserId != null) {
+      map['check_out_approved_by_user_id'] = Variable<String>(
+        checkOutApprovedByUserId,
+      );
+    }
+    if (!nullToAbsent || checkOutApprovedAt != null) {
+      map['check_out_approved_at'] = Variable<DateTime>(checkOutApprovedAt);
+    }
+    if (!nullToAbsent || checkOutApprovalReason != null) {
+      map['check_out_approval_reason'] = Variable<String>(
+        checkOutApprovalReason,
+      );
+    }
+    if (!nullToAbsent || recordedByUserId != null) {
+      map['recorded_by_user_id'] = Variable<String>(recordedByUserId);
+    }
+    if (!nullToAbsent || notes != null) {
+      map['notes'] = Variable<String>(notes);
+    }
+    if (!nullToAbsent || correctedByUserId != null) {
+      map['corrected_by_user_id'] = Variable<String>(correctedByUserId);
+    }
+    if (!nullToAbsent || correctionReason != null) {
+      map['correction_reason'] = Variable<String>(correctionReason);
+    }
+    if (!nullToAbsent || correctedAt != null) {
+      map['corrected_at'] = Variable<DateTime>(correctedAt);
+    }
+    map['requires_review'] = Variable<bool>(requiresReview);
+    map['version'] = Variable<int>(version);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  AttendanceRecordsCompanion toCompanion(bool nullToAbsent) {
+    return AttendanceRecordsCompanion(
+      id: Value(id),
+      ownerUserId: Value(ownerUserId),
+      serverAttendanceId: serverAttendanceId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(serverAttendanceId),
+      businessMembershipId: Value(businessMembershipId),
+      businessLocationId: Value(businessLocationId),
+      timezoneAtEvent: Value(timezoneAtEvent),
+      workDate: Value(workDate),
+      checkInReportedAt: checkInReportedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(checkInReportedAt),
+      checkInReceivedAt: checkInReceivedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(checkInReceivedAt),
+      checkInAt: checkInAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(checkInAt),
+      checkInSource: Value(checkInSource),
+      checkInTimeTrusted: Value(checkInTimeTrusted),
+      checkInApprovalStatus: Value(checkInApprovalStatus),
+      checkInApprovedByUserId: checkInApprovedByUserId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(checkInApprovedByUserId),
+      checkInApprovedAt: checkInApprovedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(checkInApprovedAt),
+      checkInApprovalReason: checkInApprovalReason == null && nullToAbsent
+          ? const Value.absent()
+          : Value(checkInApprovalReason),
+      checkOutReportedAt: checkOutReportedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(checkOutReportedAt),
+      checkOutReceivedAt: checkOutReceivedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(checkOutReceivedAt),
+      checkOutAt: checkOutAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(checkOutAt),
+      checkOutSource: checkOutSource == null && nullToAbsent
+          ? const Value.absent()
+          : Value(checkOutSource),
+      checkOutTimeTrusted: Value(checkOutTimeTrusted),
+      checkOutApprovalStatus: Value(checkOutApprovalStatus),
+      checkOutApprovedByUserId: checkOutApprovedByUserId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(checkOutApprovedByUserId),
+      checkOutApprovedAt: checkOutApprovedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(checkOutApprovedAt),
+      checkOutApprovalReason: checkOutApprovalReason == null && nullToAbsent
+          ? const Value.absent()
+          : Value(checkOutApprovalReason),
+      recordedByUserId: recordedByUserId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(recordedByUserId),
+      notes: notes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(notes),
+      correctedByUserId: correctedByUserId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(correctedByUserId),
+      correctionReason: correctionReason == null && nullToAbsent
+          ? const Value.absent()
+          : Value(correctionReason),
+      correctedAt: correctedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(correctedAt),
+      requiresReview: Value(requiresReview),
+      version: Value(version),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory AttendanceRecord.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AttendanceRecord(
+      id: serializer.fromJson<String>(json['id']),
+      ownerUserId: serializer.fromJson<String>(json['ownerUserId']),
+      serverAttendanceId: serializer.fromJson<String?>(
+        json['serverAttendanceId'],
+      ),
+      businessMembershipId: serializer.fromJson<String>(
+        json['businessMembershipId'],
+      ),
+      businessLocationId: serializer.fromJson<String>(
+        json['businessLocationId'],
+      ),
+      timezoneAtEvent: serializer.fromJson<String>(json['timezoneAtEvent']),
+      workDate: serializer.fromJson<String>(json['workDate']),
+      checkInReportedAt: serializer.fromJson<DateTime?>(
+        json['checkInReportedAt'],
+      ),
+      checkInReceivedAt: serializer.fromJson<DateTime?>(
+        json['checkInReceivedAt'],
+      ),
+      checkInAt: serializer.fromJson<DateTime?>(json['checkInAt']),
+      checkInSource: serializer.fromJson<String>(json['checkInSource']),
+      checkInTimeTrusted: serializer.fromJson<bool>(json['checkInTimeTrusted']),
+      checkInApprovalStatus: serializer.fromJson<String>(
+        json['checkInApprovalStatus'],
+      ),
+      checkInApprovedByUserId: serializer.fromJson<String?>(
+        json['checkInApprovedByUserId'],
+      ),
+      checkInApprovedAt: serializer.fromJson<DateTime?>(
+        json['checkInApprovedAt'],
+      ),
+      checkInApprovalReason: serializer.fromJson<String?>(
+        json['checkInApprovalReason'],
+      ),
+      checkOutReportedAt: serializer.fromJson<DateTime?>(
+        json['checkOutReportedAt'],
+      ),
+      checkOutReceivedAt: serializer.fromJson<DateTime?>(
+        json['checkOutReceivedAt'],
+      ),
+      checkOutAt: serializer.fromJson<DateTime?>(json['checkOutAt']),
+      checkOutSource: serializer.fromJson<String?>(json['checkOutSource']),
+      checkOutTimeTrusted: serializer.fromJson<bool>(
+        json['checkOutTimeTrusted'],
+      ),
+      checkOutApprovalStatus: serializer.fromJson<String>(
+        json['checkOutApprovalStatus'],
+      ),
+      checkOutApprovedByUserId: serializer.fromJson<String?>(
+        json['checkOutApprovedByUserId'],
+      ),
+      checkOutApprovedAt: serializer.fromJson<DateTime?>(
+        json['checkOutApprovedAt'],
+      ),
+      checkOutApprovalReason: serializer.fromJson<String?>(
+        json['checkOutApprovalReason'],
+      ),
+      recordedByUserId: serializer.fromJson<String?>(json['recordedByUserId']),
+      notes: serializer.fromJson<String?>(json['notes']),
+      correctedByUserId: serializer.fromJson<String?>(
+        json['correctedByUserId'],
+      ),
+      correctionReason: serializer.fromJson<String?>(json['correctionReason']),
+      correctedAt: serializer.fromJson<DateTime?>(json['correctedAt']),
+      requiresReview: serializer.fromJson<bool>(json['requiresReview']),
+      version: serializer.fromJson<int>(json['version']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'ownerUserId': serializer.toJson<String>(ownerUserId),
+      'serverAttendanceId': serializer.toJson<String?>(serverAttendanceId),
+      'businessMembershipId': serializer.toJson<String>(businessMembershipId),
+      'businessLocationId': serializer.toJson<String>(businessLocationId),
+      'timezoneAtEvent': serializer.toJson<String>(timezoneAtEvent),
+      'workDate': serializer.toJson<String>(workDate),
+      'checkInReportedAt': serializer.toJson<DateTime?>(checkInReportedAt),
+      'checkInReceivedAt': serializer.toJson<DateTime?>(checkInReceivedAt),
+      'checkInAt': serializer.toJson<DateTime?>(checkInAt),
+      'checkInSource': serializer.toJson<String>(checkInSource),
+      'checkInTimeTrusted': serializer.toJson<bool>(checkInTimeTrusted),
+      'checkInApprovalStatus': serializer.toJson<String>(checkInApprovalStatus),
+      'checkInApprovedByUserId': serializer.toJson<String?>(
+        checkInApprovedByUserId,
+      ),
+      'checkInApprovedAt': serializer.toJson<DateTime?>(checkInApprovedAt),
+      'checkInApprovalReason': serializer.toJson<String?>(
+        checkInApprovalReason,
+      ),
+      'checkOutReportedAt': serializer.toJson<DateTime?>(checkOutReportedAt),
+      'checkOutReceivedAt': serializer.toJson<DateTime?>(checkOutReceivedAt),
+      'checkOutAt': serializer.toJson<DateTime?>(checkOutAt),
+      'checkOutSource': serializer.toJson<String?>(checkOutSource),
+      'checkOutTimeTrusted': serializer.toJson<bool>(checkOutTimeTrusted),
+      'checkOutApprovalStatus': serializer.toJson<String>(
+        checkOutApprovalStatus,
+      ),
+      'checkOutApprovedByUserId': serializer.toJson<String?>(
+        checkOutApprovedByUserId,
+      ),
+      'checkOutApprovedAt': serializer.toJson<DateTime?>(checkOutApprovedAt),
+      'checkOutApprovalReason': serializer.toJson<String?>(
+        checkOutApprovalReason,
+      ),
+      'recordedByUserId': serializer.toJson<String?>(recordedByUserId),
+      'notes': serializer.toJson<String?>(notes),
+      'correctedByUserId': serializer.toJson<String?>(correctedByUserId),
+      'correctionReason': serializer.toJson<String?>(correctionReason),
+      'correctedAt': serializer.toJson<DateTime?>(correctedAt),
+      'requiresReview': serializer.toJson<bool>(requiresReview),
+      'version': serializer.toJson<int>(version),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  AttendanceRecord copyWith({
+    String? id,
+    String? ownerUserId,
+    Value<String?> serverAttendanceId = const Value.absent(),
+    String? businessMembershipId,
+    String? businessLocationId,
+    String? timezoneAtEvent,
+    String? workDate,
+    Value<DateTime?> checkInReportedAt = const Value.absent(),
+    Value<DateTime?> checkInReceivedAt = const Value.absent(),
+    Value<DateTime?> checkInAt = const Value.absent(),
+    String? checkInSource,
+    bool? checkInTimeTrusted,
+    String? checkInApprovalStatus,
+    Value<String?> checkInApprovedByUserId = const Value.absent(),
+    Value<DateTime?> checkInApprovedAt = const Value.absent(),
+    Value<String?> checkInApprovalReason = const Value.absent(),
+    Value<DateTime?> checkOutReportedAt = const Value.absent(),
+    Value<DateTime?> checkOutReceivedAt = const Value.absent(),
+    Value<DateTime?> checkOutAt = const Value.absent(),
+    Value<String?> checkOutSource = const Value.absent(),
+    bool? checkOutTimeTrusted,
+    String? checkOutApprovalStatus,
+    Value<String?> checkOutApprovedByUserId = const Value.absent(),
+    Value<DateTime?> checkOutApprovedAt = const Value.absent(),
+    Value<String?> checkOutApprovalReason = const Value.absent(),
+    Value<String?> recordedByUserId = const Value.absent(),
+    Value<String?> notes = const Value.absent(),
+    Value<String?> correctedByUserId = const Value.absent(),
+    Value<String?> correctionReason = const Value.absent(),
+    Value<DateTime?> correctedAt = const Value.absent(),
+    bool? requiresReview,
+    int? version,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => AttendanceRecord(
+    id: id ?? this.id,
+    ownerUserId: ownerUserId ?? this.ownerUserId,
+    serverAttendanceId: serverAttendanceId.present
+        ? serverAttendanceId.value
+        : this.serverAttendanceId,
+    businessMembershipId: businessMembershipId ?? this.businessMembershipId,
+    businessLocationId: businessLocationId ?? this.businessLocationId,
+    timezoneAtEvent: timezoneAtEvent ?? this.timezoneAtEvent,
+    workDate: workDate ?? this.workDate,
+    checkInReportedAt: checkInReportedAt.present
+        ? checkInReportedAt.value
+        : this.checkInReportedAt,
+    checkInReceivedAt: checkInReceivedAt.present
+        ? checkInReceivedAt.value
+        : this.checkInReceivedAt,
+    checkInAt: checkInAt.present ? checkInAt.value : this.checkInAt,
+    checkInSource: checkInSource ?? this.checkInSource,
+    checkInTimeTrusted: checkInTimeTrusted ?? this.checkInTimeTrusted,
+    checkInApprovalStatus: checkInApprovalStatus ?? this.checkInApprovalStatus,
+    checkInApprovedByUserId: checkInApprovedByUserId.present
+        ? checkInApprovedByUserId.value
+        : this.checkInApprovedByUserId,
+    checkInApprovedAt: checkInApprovedAt.present
+        ? checkInApprovedAt.value
+        : this.checkInApprovedAt,
+    checkInApprovalReason: checkInApprovalReason.present
+        ? checkInApprovalReason.value
+        : this.checkInApprovalReason,
+    checkOutReportedAt: checkOutReportedAt.present
+        ? checkOutReportedAt.value
+        : this.checkOutReportedAt,
+    checkOutReceivedAt: checkOutReceivedAt.present
+        ? checkOutReceivedAt.value
+        : this.checkOutReceivedAt,
+    checkOutAt: checkOutAt.present ? checkOutAt.value : this.checkOutAt,
+    checkOutSource: checkOutSource.present
+        ? checkOutSource.value
+        : this.checkOutSource,
+    checkOutTimeTrusted: checkOutTimeTrusted ?? this.checkOutTimeTrusted,
+    checkOutApprovalStatus:
+        checkOutApprovalStatus ?? this.checkOutApprovalStatus,
+    checkOutApprovedByUserId: checkOutApprovedByUserId.present
+        ? checkOutApprovedByUserId.value
+        : this.checkOutApprovedByUserId,
+    checkOutApprovedAt: checkOutApprovedAt.present
+        ? checkOutApprovedAt.value
+        : this.checkOutApprovedAt,
+    checkOutApprovalReason: checkOutApprovalReason.present
+        ? checkOutApprovalReason.value
+        : this.checkOutApprovalReason,
+    recordedByUserId: recordedByUserId.present
+        ? recordedByUserId.value
+        : this.recordedByUserId,
+    notes: notes.present ? notes.value : this.notes,
+    correctedByUserId: correctedByUserId.present
+        ? correctedByUserId.value
+        : this.correctedByUserId,
+    correctionReason: correctionReason.present
+        ? correctionReason.value
+        : this.correctionReason,
+    correctedAt: correctedAt.present ? correctedAt.value : this.correctedAt,
+    requiresReview: requiresReview ?? this.requiresReview,
+    version: version ?? this.version,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  AttendanceRecord copyWithCompanion(AttendanceRecordsCompanion data) {
+    return AttendanceRecord(
+      id: data.id.present ? data.id.value : this.id,
+      ownerUserId: data.ownerUserId.present
+          ? data.ownerUserId.value
+          : this.ownerUserId,
+      serverAttendanceId: data.serverAttendanceId.present
+          ? data.serverAttendanceId.value
+          : this.serverAttendanceId,
+      businessMembershipId: data.businessMembershipId.present
+          ? data.businessMembershipId.value
+          : this.businessMembershipId,
+      businessLocationId: data.businessLocationId.present
+          ? data.businessLocationId.value
+          : this.businessLocationId,
+      timezoneAtEvent: data.timezoneAtEvent.present
+          ? data.timezoneAtEvent.value
+          : this.timezoneAtEvent,
+      workDate: data.workDate.present ? data.workDate.value : this.workDate,
+      checkInReportedAt: data.checkInReportedAt.present
+          ? data.checkInReportedAt.value
+          : this.checkInReportedAt,
+      checkInReceivedAt: data.checkInReceivedAt.present
+          ? data.checkInReceivedAt.value
+          : this.checkInReceivedAt,
+      checkInAt: data.checkInAt.present ? data.checkInAt.value : this.checkInAt,
+      checkInSource: data.checkInSource.present
+          ? data.checkInSource.value
+          : this.checkInSource,
+      checkInTimeTrusted: data.checkInTimeTrusted.present
+          ? data.checkInTimeTrusted.value
+          : this.checkInTimeTrusted,
+      checkInApprovalStatus: data.checkInApprovalStatus.present
+          ? data.checkInApprovalStatus.value
+          : this.checkInApprovalStatus,
+      checkInApprovedByUserId: data.checkInApprovedByUserId.present
+          ? data.checkInApprovedByUserId.value
+          : this.checkInApprovedByUserId,
+      checkInApprovedAt: data.checkInApprovedAt.present
+          ? data.checkInApprovedAt.value
+          : this.checkInApprovedAt,
+      checkInApprovalReason: data.checkInApprovalReason.present
+          ? data.checkInApprovalReason.value
+          : this.checkInApprovalReason,
+      checkOutReportedAt: data.checkOutReportedAt.present
+          ? data.checkOutReportedAt.value
+          : this.checkOutReportedAt,
+      checkOutReceivedAt: data.checkOutReceivedAt.present
+          ? data.checkOutReceivedAt.value
+          : this.checkOutReceivedAt,
+      checkOutAt: data.checkOutAt.present
+          ? data.checkOutAt.value
+          : this.checkOutAt,
+      checkOutSource: data.checkOutSource.present
+          ? data.checkOutSource.value
+          : this.checkOutSource,
+      checkOutTimeTrusted: data.checkOutTimeTrusted.present
+          ? data.checkOutTimeTrusted.value
+          : this.checkOutTimeTrusted,
+      checkOutApprovalStatus: data.checkOutApprovalStatus.present
+          ? data.checkOutApprovalStatus.value
+          : this.checkOutApprovalStatus,
+      checkOutApprovedByUserId: data.checkOutApprovedByUserId.present
+          ? data.checkOutApprovedByUserId.value
+          : this.checkOutApprovedByUserId,
+      checkOutApprovedAt: data.checkOutApprovedAt.present
+          ? data.checkOutApprovedAt.value
+          : this.checkOutApprovedAt,
+      checkOutApprovalReason: data.checkOutApprovalReason.present
+          ? data.checkOutApprovalReason.value
+          : this.checkOutApprovalReason,
+      recordedByUserId: data.recordedByUserId.present
+          ? data.recordedByUserId.value
+          : this.recordedByUserId,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      correctedByUserId: data.correctedByUserId.present
+          ? data.correctedByUserId.value
+          : this.correctedByUserId,
+      correctionReason: data.correctionReason.present
+          ? data.correctionReason.value
+          : this.correctionReason,
+      correctedAt: data.correctedAt.present
+          ? data.correctedAt.value
+          : this.correctedAt,
+      requiresReview: data.requiresReview.present
+          ? data.requiresReview.value
+          : this.requiresReview,
+      version: data.version.present ? data.version.value : this.version,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AttendanceRecord(')
+          ..write('id: $id, ')
+          ..write('ownerUserId: $ownerUserId, ')
+          ..write('serverAttendanceId: $serverAttendanceId, ')
+          ..write('businessMembershipId: $businessMembershipId, ')
+          ..write('businessLocationId: $businessLocationId, ')
+          ..write('timezoneAtEvent: $timezoneAtEvent, ')
+          ..write('workDate: $workDate, ')
+          ..write('checkInReportedAt: $checkInReportedAt, ')
+          ..write('checkInReceivedAt: $checkInReceivedAt, ')
+          ..write('checkInAt: $checkInAt, ')
+          ..write('checkInSource: $checkInSource, ')
+          ..write('checkInTimeTrusted: $checkInTimeTrusted, ')
+          ..write('checkInApprovalStatus: $checkInApprovalStatus, ')
+          ..write('checkInApprovedByUserId: $checkInApprovedByUserId, ')
+          ..write('checkInApprovedAt: $checkInApprovedAt, ')
+          ..write('checkInApprovalReason: $checkInApprovalReason, ')
+          ..write('checkOutReportedAt: $checkOutReportedAt, ')
+          ..write('checkOutReceivedAt: $checkOutReceivedAt, ')
+          ..write('checkOutAt: $checkOutAt, ')
+          ..write('checkOutSource: $checkOutSource, ')
+          ..write('checkOutTimeTrusted: $checkOutTimeTrusted, ')
+          ..write('checkOutApprovalStatus: $checkOutApprovalStatus, ')
+          ..write('checkOutApprovedByUserId: $checkOutApprovedByUserId, ')
+          ..write('checkOutApprovedAt: $checkOutApprovedAt, ')
+          ..write('checkOutApprovalReason: $checkOutApprovalReason, ')
+          ..write('recordedByUserId: $recordedByUserId, ')
+          ..write('notes: $notes, ')
+          ..write('correctedByUserId: $correctedByUserId, ')
+          ..write('correctionReason: $correctionReason, ')
+          ..write('correctedAt: $correctedAt, ')
+          ..write('requiresReview: $requiresReview, ')
+          ..write('version: $version, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hashAll([
+    id,
+    ownerUserId,
+    serverAttendanceId,
+    businessMembershipId,
+    businessLocationId,
+    timezoneAtEvent,
+    workDate,
+    checkInReportedAt,
+    checkInReceivedAt,
+    checkInAt,
+    checkInSource,
+    checkInTimeTrusted,
+    checkInApprovalStatus,
+    checkInApprovedByUserId,
+    checkInApprovedAt,
+    checkInApprovalReason,
+    checkOutReportedAt,
+    checkOutReceivedAt,
+    checkOutAt,
+    checkOutSource,
+    checkOutTimeTrusted,
+    checkOutApprovalStatus,
+    checkOutApprovedByUserId,
+    checkOutApprovedAt,
+    checkOutApprovalReason,
+    recordedByUserId,
+    notes,
+    correctedByUserId,
+    correctionReason,
+    correctedAt,
+    requiresReview,
+    version,
+    createdAt,
+    updatedAt,
+  ]);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AttendanceRecord &&
+          other.id == this.id &&
+          other.ownerUserId == this.ownerUserId &&
+          other.serverAttendanceId == this.serverAttendanceId &&
+          other.businessMembershipId == this.businessMembershipId &&
+          other.businessLocationId == this.businessLocationId &&
+          other.timezoneAtEvent == this.timezoneAtEvent &&
+          other.workDate == this.workDate &&
+          other.checkInReportedAt == this.checkInReportedAt &&
+          other.checkInReceivedAt == this.checkInReceivedAt &&
+          other.checkInAt == this.checkInAt &&
+          other.checkInSource == this.checkInSource &&
+          other.checkInTimeTrusted == this.checkInTimeTrusted &&
+          other.checkInApprovalStatus == this.checkInApprovalStatus &&
+          other.checkInApprovedByUserId == this.checkInApprovedByUserId &&
+          other.checkInApprovedAt == this.checkInApprovedAt &&
+          other.checkInApprovalReason == this.checkInApprovalReason &&
+          other.checkOutReportedAt == this.checkOutReportedAt &&
+          other.checkOutReceivedAt == this.checkOutReceivedAt &&
+          other.checkOutAt == this.checkOutAt &&
+          other.checkOutSource == this.checkOutSource &&
+          other.checkOutTimeTrusted == this.checkOutTimeTrusted &&
+          other.checkOutApprovalStatus == this.checkOutApprovalStatus &&
+          other.checkOutApprovedByUserId == this.checkOutApprovedByUserId &&
+          other.checkOutApprovedAt == this.checkOutApprovedAt &&
+          other.checkOutApprovalReason == this.checkOutApprovalReason &&
+          other.recordedByUserId == this.recordedByUserId &&
+          other.notes == this.notes &&
+          other.correctedByUserId == this.correctedByUserId &&
+          other.correctionReason == this.correctionReason &&
+          other.correctedAt == this.correctedAt &&
+          other.requiresReview == this.requiresReview &&
+          other.version == this.version &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class AttendanceRecordsCompanion extends UpdateCompanion<AttendanceRecord> {
+  final Value<String> id;
+  final Value<String> ownerUserId;
+  final Value<String?> serverAttendanceId;
+  final Value<String> businessMembershipId;
+  final Value<String> businessLocationId;
+  final Value<String> timezoneAtEvent;
+  final Value<String> workDate;
+  final Value<DateTime?> checkInReportedAt;
+  final Value<DateTime?> checkInReceivedAt;
+  final Value<DateTime?> checkInAt;
+  final Value<String> checkInSource;
+  final Value<bool> checkInTimeTrusted;
+  final Value<String> checkInApprovalStatus;
+  final Value<String?> checkInApprovedByUserId;
+  final Value<DateTime?> checkInApprovedAt;
+  final Value<String?> checkInApprovalReason;
+  final Value<DateTime?> checkOutReportedAt;
+  final Value<DateTime?> checkOutReceivedAt;
+  final Value<DateTime?> checkOutAt;
+  final Value<String?> checkOutSource;
+  final Value<bool> checkOutTimeTrusted;
+  final Value<String> checkOutApprovalStatus;
+  final Value<String?> checkOutApprovedByUserId;
+  final Value<DateTime?> checkOutApprovedAt;
+  final Value<String?> checkOutApprovalReason;
+  final Value<String?> recordedByUserId;
+  final Value<String?> notes;
+  final Value<String?> correctedByUserId;
+  final Value<String?> correctionReason;
+  final Value<DateTime?> correctedAt;
+  final Value<bool> requiresReview;
+  final Value<int> version;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const AttendanceRecordsCompanion({
+    this.id = const Value.absent(),
+    this.ownerUserId = const Value.absent(),
+    this.serverAttendanceId = const Value.absent(),
+    this.businessMembershipId = const Value.absent(),
+    this.businessLocationId = const Value.absent(),
+    this.timezoneAtEvent = const Value.absent(),
+    this.workDate = const Value.absent(),
+    this.checkInReportedAt = const Value.absent(),
+    this.checkInReceivedAt = const Value.absent(),
+    this.checkInAt = const Value.absent(),
+    this.checkInSource = const Value.absent(),
+    this.checkInTimeTrusted = const Value.absent(),
+    this.checkInApprovalStatus = const Value.absent(),
+    this.checkInApprovedByUserId = const Value.absent(),
+    this.checkInApprovedAt = const Value.absent(),
+    this.checkInApprovalReason = const Value.absent(),
+    this.checkOutReportedAt = const Value.absent(),
+    this.checkOutReceivedAt = const Value.absent(),
+    this.checkOutAt = const Value.absent(),
+    this.checkOutSource = const Value.absent(),
+    this.checkOutTimeTrusted = const Value.absent(),
+    this.checkOutApprovalStatus = const Value.absent(),
+    this.checkOutApprovedByUserId = const Value.absent(),
+    this.checkOutApprovedAt = const Value.absent(),
+    this.checkOutApprovalReason = const Value.absent(),
+    this.recordedByUserId = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.correctedByUserId = const Value.absent(),
+    this.correctionReason = const Value.absent(),
+    this.correctedAt = const Value.absent(),
+    this.requiresReview = const Value.absent(),
+    this.version = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AttendanceRecordsCompanion.insert({
+    required String id,
+    required String ownerUserId,
+    this.serverAttendanceId = const Value.absent(),
+    required String businessMembershipId,
+    required String businessLocationId,
+    required String timezoneAtEvent,
+    required String workDate,
+    this.checkInReportedAt = const Value.absent(),
+    this.checkInReceivedAt = const Value.absent(),
+    this.checkInAt = const Value.absent(),
+    required String checkInSource,
+    this.checkInTimeTrusted = const Value.absent(),
+    this.checkInApprovalStatus = const Value.absent(),
+    this.checkInApprovedByUserId = const Value.absent(),
+    this.checkInApprovedAt = const Value.absent(),
+    this.checkInApprovalReason = const Value.absent(),
+    this.checkOutReportedAt = const Value.absent(),
+    this.checkOutReceivedAt = const Value.absent(),
+    this.checkOutAt = const Value.absent(),
+    this.checkOutSource = const Value.absent(),
+    this.checkOutTimeTrusted = const Value.absent(),
+    this.checkOutApprovalStatus = const Value.absent(),
+    this.checkOutApprovedByUserId = const Value.absent(),
+    this.checkOutApprovedAt = const Value.absent(),
+    this.checkOutApprovalReason = const Value.absent(),
+    this.recordedByUserId = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.correctedByUserId = const Value.absent(),
+    this.correctionReason = const Value.absent(),
+    this.correctedAt = const Value.absent(),
+    this.requiresReview = const Value.absent(),
+    this.version = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       ownerUserId = Value(ownerUserId),
+       businessMembershipId = Value(businessMembershipId),
+       businessLocationId = Value(businessLocationId),
+       timezoneAtEvent = Value(timezoneAtEvent),
+       workDate = Value(workDate),
+       checkInSource = Value(checkInSource),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<AttendanceRecord> custom({
+    Expression<String>? id,
+    Expression<String>? ownerUserId,
+    Expression<String>? serverAttendanceId,
+    Expression<String>? businessMembershipId,
+    Expression<String>? businessLocationId,
+    Expression<String>? timezoneAtEvent,
+    Expression<String>? workDate,
+    Expression<DateTime>? checkInReportedAt,
+    Expression<DateTime>? checkInReceivedAt,
+    Expression<DateTime>? checkInAt,
+    Expression<String>? checkInSource,
+    Expression<bool>? checkInTimeTrusted,
+    Expression<String>? checkInApprovalStatus,
+    Expression<String>? checkInApprovedByUserId,
+    Expression<DateTime>? checkInApprovedAt,
+    Expression<String>? checkInApprovalReason,
+    Expression<DateTime>? checkOutReportedAt,
+    Expression<DateTime>? checkOutReceivedAt,
+    Expression<DateTime>? checkOutAt,
+    Expression<String>? checkOutSource,
+    Expression<bool>? checkOutTimeTrusted,
+    Expression<String>? checkOutApprovalStatus,
+    Expression<String>? checkOutApprovedByUserId,
+    Expression<DateTime>? checkOutApprovedAt,
+    Expression<String>? checkOutApprovalReason,
+    Expression<String>? recordedByUserId,
+    Expression<String>? notes,
+    Expression<String>? correctedByUserId,
+    Expression<String>? correctionReason,
+    Expression<DateTime>? correctedAt,
+    Expression<bool>? requiresReview,
+    Expression<int>? version,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (ownerUserId != null) 'owner_user_id': ownerUserId,
+      if (serverAttendanceId != null)
+        'server_attendance_id': serverAttendanceId,
+      if (businessMembershipId != null)
+        'business_membership_id': businessMembershipId,
+      if (businessLocationId != null)
+        'business_location_id': businessLocationId,
+      if (timezoneAtEvent != null) 'timezone_at_event': timezoneAtEvent,
+      if (workDate != null) 'work_date': workDate,
+      if (checkInReportedAt != null) 'check_in_reported_at': checkInReportedAt,
+      if (checkInReceivedAt != null) 'check_in_received_at': checkInReceivedAt,
+      if (checkInAt != null) 'check_in_at': checkInAt,
+      if (checkInSource != null) 'check_in_source': checkInSource,
+      if (checkInTimeTrusted != null)
+        'check_in_time_trusted': checkInTimeTrusted,
+      if (checkInApprovalStatus != null)
+        'check_in_approval_status': checkInApprovalStatus,
+      if (checkInApprovedByUserId != null)
+        'check_in_approved_by_user_id': checkInApprovedByUserId,
+      if (checkInApprovedAt != null) 'check_in_approved_at': checkInApprovedAt,
+      if (checkInApprovalReason != null)
+        'check_in_approval_reason': checkInApprovalReason,
+      if (checkOutReportedAt != null)
+        'check_out_reported_at': checkOutReportedAt,
+      if (checkOutReceivedAt != null)
+        'check_out_received_at': checkOutReceivedAt,
+      if (checkOutAt != null) 'check_out_at': checkOutAt,
+      if (checkOutSource != null) 'check_out_source': checkOutSource,
+      if (checkOutTimeTrusted != null)
+        'check_out_time_trusted': checkOutTimeTrusted,
+      if (checkOutApprovalStatus != null)
+        'check_out_approval_status': checkOutApprovalStatus,
+      if (checkOutApprovedByUserId != null)
+        'check_out_approved_by_user_id': checkOutApprovedByUserId,
+      if (checkOutApprovedAt != null)
+        'check_out_approved_at': checkOutApprovedAt,
+      if (checkOutApprovalReason != null)
+        'check_out_approval_reason': checkOutApprovalReason,
+      if (recordedByUserId != null) 'recorded_by_user_id': recordedByUserId,
+      if (notes != null) 'notes': notes,
+      if (correctedByUserId != null) 'corrected_by_user_id': correctedByUserId,
+      if (correctionReason != null) 'correction_reason': correctionReason,
+      if (correctedAt != null) 'corrected_at': correctedAt,
+      if (requiresReview != null) 'requires_review': requiresReview,
+      if (version != null) 'version': version,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AttendanceRecordsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? ownerUserId,
+    Value<String?>? serverAttendanceId,
+    Value<String>? businessMembershipId,
+    Value<String>? businessLocationId,
+    Value<String>? timezoneAtEvent,
+    Value<String>? workDate,
+    Value<DateTime?>? checkInReportedAt,
+    Value<DateTime?>? checkInReceivedAt,
+    Value<DateTime?>? checkInAt,
+    Value<String>? checkInSource,
+    Value<bool>? checkInTimeTrusted,
+    Value<String>? checkInApprovalStatus,
+    Value<String?>? checkInApprovedByUserId,
+    Value<DateTime?>? checkInApprovedAt,
+    Value<String?>? checkInApprovalReason,
+    Value<DateTime?>? checkOutReportedAt,
+    Value<DateTime?>? checkOutReceivedAt,
+    Value<DateTime?>? checkOutAt,
+    Value<String?>? checkOutSource,
+    Value<bool>? checkOutTimeTrusted,
+    Value<String>? checkOutApprovalStatus,
+    Value<String?>? checkOutApprovedByUserId,
+    Value<DateTime?>? checkOutApprovedAt,
+    Value<String?>? checkOutApprovalReason,
+    Value<String?>? recordedByUserId,
+    Value<String?>? notes,
+    Value<String?>? correctedByUserId,
+    Value<String?>? correctionReason,
+    Value<DateTime?>? correctedAt,
+    Value<bool>? requiresReview,
+    Value<int>? version,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return AttendanceRecordsCompanion(
+      id: id ?? this.id,
+      ownerUserId: ownerUserId ?? this.ownerUserId,
+      serverAttendanceId: serverAttendanceId ?? this.serverAttendanceId,
+      businessMembershipId: businessMembershipId ?? this.businessMembershipId,
+      businessLocationId: businessLocationId ?? this.businessLocationId,
+      timezoneAtEvent: timezoneAtEvent ?? this.timezoneAtEvent,
+      workDate: workDate ?? this.workDate,
+      checkInReportedAt: checkInReportedAt ?? this.checkInReportedAt,
+      checkInReceivedAt: checkInReceivedAt ?? this.checkInReceivedAt,
+      checkInAt: checkInAt ?? this.checkInAt,
+      checkInSource: checkInSource ?? this.checkInSource,
+      checkInTimeTrusted: checkInTimeTrusted ?? this.checkInTimeTrusted,
+      checkInApprovalStatus:
+          checkInApprovalStatus ?? this.checkInApprovalStatus,
+      checkInApprovedByUserId:
+          checkInApprovedByUserId ?? this.checkInApprovedByUserId,
+      checkInApprovedAt: checkInApprovedAt ?? this.checkInApprovedAt,
+      checkInApprovalReason:
+          checkInApprovalReason ?? this.checkInApprovalReason,
+      checkOutReportedAt: checkOutReportedAt ?? this.checkOutReportedAt,
+      checkOutReceivedAt: checkOutReceivedAt ?? this.checkOutReceivedAt,
+      checkOutAt: checkOutAt ?? this.checkOutAt,
+      checkOutSource: checkOutSource ?? this.checkOutSource,
+      checkOutTimeTrusted: checkOutTimeTrusted ?? this.checkOutTimeTrusted,
+      checkOutApprovalStatus:
+          checkOutApprovalStatus ?? this.checkOutApprovalStatus,
+      checkOutApprovedByUserId:
+          checkOutApprovedByUserId ?? this.checkOutApprovedByUserId,
+      checkOutApprovedAt: checkOutApprovedAt ?? this.checkOutApprovedAt,
+      checkOutApprovalReason:
+          checkOutApprovalReason ?? this.checkOutApprovalReason,
+      recordedByUserId: recordedByUserId ?? this.recordedByUserId,
+      notes: notes ?? this.notes,
+      correctedByUserId: correctedByUserId ?? this.correctedByUserId,
+      correctionReason: correctionReason ?? this.correctionReason,
+      correctedAt: correctedAt ?? this.correctedAt,
+      requiresReview: requiresReview ?? this.requiresReview,
+      version: version ?? this.version,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (ownerUserId.present) {
+      map['owner_user_id'] = Variable<String>(ownerUserId.value);
+    }
+    if (serverAttendanceId.present) {
+      map['server_attendance_id'] = Variable<String>(serverAttendanceId.value);
+    }
+    if (businessMembershipId.present) {
+      map['business_membership_id'] = Variable<String>(
+        businessMembershipId.value,
+      );
+    }
+    if (businessLocationId.present) {
+      map['business_location_id'] = Variable<String>(businessLocationId.value);
+    }
+    if (timezoneAtEvent.present) {
+      map['timezone_at_event'] = Variable<String>(timezoneAtEvent.value);
+    }
+    if (workDate.present) {
+      map['work_date'] = Variable<String>(workDate.value);
+    }
+    if (checkInReportedAt.present) {
+      map['check_in_reported_at'] = Variable<DateTime>(checkInReportedAt.value);
+    }
+    if (checkInReceivedAt.present) {
+      map['check_in_received_at'] = Variable<DateTime>(checkInReceivedAt.value);
+    }
+    if (checkInAt.present) {
+      map['check_in_at'] = Variable<DateTime>(checkInAt.value);
+    }
+    if (checkInSource.present) {
+      map['check_in_source'] = Variable<String>(checkInSource.value);
+    }
+    if (checkInTimeTrusted.present) {
+      map['check_in_time_trusted'] = Variable<bool>(checkInTimeTrusted.value);
+    }
+    if (checkInApprovalStatus.present) {
+      map['check_in_approval_status'] = Variable<String>(
+        checkInApprovalStatus.value,
+      );
+    }
+    if (checkInApprovedByUserId.present) {
+      map['check_in_approved_by_user_id'] = Variable<String>(
+        checkInApprovedByUserId.value,
+      );
+    }
+    if (checkInApprovedAt.present) {
+      map['check_in_approved_at'] = Variable<DateTime>(checkInApprovedAt.value);
+    }
+    if (checkInApprovalReason.present) {
+      map['check_in_approval_reason'] = Variable<String>(
+        checkInApprovalReason.value,
+      );
+    }
+    if (checkOutReportedAt.present) {
+      map['check_out_reported_at'] = Variable<DateTime>(
+        checkOutReportedAt.value,
+      );
+    }
+    if (checkOutReceivedAt.present) {
+      map['check_out_received_at'] = Variable<DateTime>(
+        checkOutReceivedAt.value,
+      );
+    }
+    if (checkOutAt.present) {
+      map['check_out_at'] = Variable<DateTime>(checkOutAt.value);
+    }
+    if (checkOutSource.present) {
+      map['check_out_source'] = Variable<String>(checkOutSource.value);
+    }
+    if (checkOutTimeTrusted.present) {
+      map['check_out_time_trusted'] = Variable<bool>(checkOutTimeTrusted.value);
+    }
+    if (checkOutApprovalStatus.present) {
+      map['check_out_approval_status'] = Variable<String>(
+        checkOutApprovalStatus.value,
+      );
+    }
+    if (checkOutApprovedByUserId.present) {
+      map['check_out_approved_by_user_id'] = Variable<String>(
+        checkOutApprovedByUserId.value,
+      );
+    }
+    if (checkOutApprovedAt.present) {
+      map['check_out_approved_at'] = Variable<DateTime>(
+        checkOutApprovedAt.value,
+      );
+    }
+    if (checkOutApprovalReason.present) {
+      map['check_out_approval_reason'] = Variable<String>(
+        checkOutApprovalReason.value,
+      );
+    }
+    if (recordedByUserId.present) {
+      map['recorded_by_user_id'] = Variable<String>(recordedByUserId.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (correctedByUserId.present) {
+      map['corrected_by_user_id'] = Variable<String>(correctedByUserId.value);
+    }
+    if (correctionReason.present) {
+      map['correction_reason'] = Variable<String>(correctionReason.value);
+    }
+    if (correctedAt.present) {
+      map['corrected_at'] = Variable<DateTime>(correctedAt.value);
+    }
+    if (requiresReview.present) {
+      map['requires_review'] = Variable<bool>(requiresReview.value);
+    }
+    if (version.present) {
+      map['version'] = Variable<int>(version.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AttendanceRecordsCompanion(')
+          ..write('id: $id, ')
+          ..write('ownerUserId: $ownerUserId, ')
+          ..write('serverAttendanceId: $serverAttendanceId, ')
+          ..write('businessMembershipId: $businessMembershipId, ')
+          ..write('businessLocationId: $businessLocationId, ')
+          ..write('timezoneAtEvent: $timezoneAtEvent, ')
+          ..write('workDate: $workDate, ')
+          ..write('checkInReportedAt: $checkInReportedAt, ')
+          ..write('checkInReceivedAt: $checkInReceivedAt, ')
+          ..write('checkInAt: $checkInAt, ')
+          ..write('checkInSource: $checkInSource, ')
+          ..write('checkInTimeTrusted: $checkInTimeTrusted, ')
+          ..write('checkInApprovalStatus: $checkInApprovalStatus, ')
+          ..write('checkInApprovedByUserId: $checkInApprovedByUserId, ')
+          ..write('checkInApprovedAt: $checkInApprovedAt, ')
+          ..write('checkInApprovalReason: $checkInApprovalReason, ')
+          ..write('checkOutReportedAt: $checkOutReportedAt, ')
+          ..write('checkOutReceivedAt: $checkOutReceivedAt, ')
+          ..write('checkOutAt: $checkOutAt, ')
+          ..write('checkOutSource: $checkOutSource, ')
+          ..write('checkOutTimeTrusted: $checkOutTimeTrusted, ')
+          ..write('checkOutApprovalStatus: $checkOutApprovalStatus, ')
+          ..write('checkOutApprovedByUserId: $checkOutApprovedByUserId, ')
+          ..write('checkOutApprovedAt: $checkOutApprovedAt, ')
+          ..write('checkOutApprovalReason: $checkOutApprovalReason, ')
+          ..write('recordedByUserId: $recordedByUserId, ')
+          ..write('notes: $notes, ')
+          ..write('correctedByUserId: $correctedByUserId, ')
+          ..write('correctionReason: $correctionReason, ')
+          ..write('correctedAt: $correctedAt, ')
+          ..write('requiresReview: $requiresReview, ')
+          ..write('version: $version, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $EmployeeLeaveRecordsTable extends EmployeeLeaveRecords
+    with TableInfo<$EmployeeLeaveRecordsTable, EmployeeLeaveRecord> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $EmployeeLeaveRecordsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 36,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _ownerUserIdMeta = const VerificationMeta(
+    'ownerUserId',
+  );
+  @override
+  late final GeneratedColumn<String> ownerUserId = GeneratedColumn<String>(
+    'owner_user_id',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 36,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _businessMembershipIdMeta =
+      const VerificationMeta('businessMembershipId');
+  @override
+  late final GeneratedColumn<String> businessMembershipId =
+      GeneratedColumn<String>(
+        'business_membership_id',
+        aliasedName,
+        false,
+        additionalChecks: GeneratedColumn.checkTextLength(
+          minTextLength: 1,
+          maxTextLength: 36,
+        ),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _typeMeta = const VerificationMeta('type');
+  @override
+  late final GeneratedColumn<String> type = GeneratedColumn<String>(
+    'type',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 30,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _startsOnMeta = const VerificationMeta(
+    'startsOn',
+  );
+  @override
+  late final GeneratedColumn<String> startsOn = GeneratedColumn<String>(
+    'starts_on',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 10,
+      maxTextLength: 10,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _endsOnMeta = const VerificationMeta('endsOn');
+  @override
+  late final GeneratedColumn<String> endsOn = GeneratedColumn<String>(
+    'ends_on',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 10,
+      maxTextLength: 10,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _reasonMeta = const VerificationMeta('reason');
+  @override
+  late final GeneratedColumn<String> reason = GeneratedColumn<String>(
+    'reason',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _recordedByUserIdMeta = const VerificationMeta(
+    'recordedByUserId',
+  );
+  @override
+  late final GeneratedColumn<String> recordedByUserId = GeneratedColumn<String>(
+    'recorded_by_user_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _versionMeta = const VerificationMeta(
+    'version',
+  );
+  @override
+  late final GeneratedColumn<int> version = GeneratedColumn<int>(
+    'version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    ownerUserId,
+    businessMembershipId,
+    type,
+    startsOn,
+    endsOn,
+    reason,
+    recordedByUserId,
+    version,
+    createdAt,
+    updatedAt,
+    deletedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'employee_leave_records';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<EmployeeLeaveRecord> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('owner_user_id')) {
+      context.handle(
+        _ownerUserIdMeta,
+        ownerUserId.isAcceptableOrUnknown(
+          data['owner_user_id']!,
+          _ownerUserIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_ownerUserIdMeta);
+    }
+    if (data.containsKey('business_membership_id')) {
+      context.handle(
+        _businessMembershipIdMeta,
+        businessMembershipId.isAcceptableOrUnknown(
+          data['business_membership_id']!,
+          _businessMembershipIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_businessMembershipIdMeta);
+    }
+    if (data.containsKey('type')) {
+      context.handle(
+        _typeMeta,
+        type.isAcceptableOrUnknown(data['type']!, _typeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_typeMeta);
+    }
+    if (data.containsKey('starts_on')) {
+      context.handle(
+        _startsOnMeta,
+        startsOn.isAcceptableOrUnknown(data['starts_on']!, _startsOnMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startsOnMeta);
+    }
+    if (data.containsKey('ends_on')) {
+      context.handle(
+        _endsOnMeta,
+        endsOn.isAcceptableOrUnknown(data['ends_on']!, _endsOnMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_endsOnMeta);
+    }
+    if (data.containsKey('reason')) {
+      context.handle(
+        _reasonMeta,
+        reason.isAcceptableOrUnknown(data['reason']!, _reasonMeta),
+      );
+    }
+    if (data.containsKey('recorded_by_user_id')) {
+      context.handle(
+        _recordedByUserIdMeta,
+        recordedByUserId.isAcceptableOrUnknown(
+          data['recorded_by_user_id']!,
+          _recordedByUserIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('version')) {
+      context.handle(
+        _versionMeta,
+        version.isAcceptableOrUnknown(data['version']!, _versionMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  EmployeeLeaveRecord map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return EmployeeLeaveRecord(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      ownerUserId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}owner_user_id'],
+      )!,
+      businessMembershipId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}business_membership_id'],
+      )!,
+      type: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}type'],
+      )!,
+      startsOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}starts_on'],
+      )!,
+      endsOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ends_on'],
+      )!,
+      reason: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reason'],
+      ),
+      recordedByUserId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}recorded_by_user_id'],
+      ),
+      version: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}version'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+    );
+  }
+
+  @override
+  $EmployeeLeaveRecordsTable createAlias(String alias) {
+    return $EmployeeLeaveRecordsTable(attachedDatabase, alias);
+  }
+}
+
+class EmployeeLeaveRecord extends DataClass
+    implements Insertable<EmployeeLeaveRecord> {
+  final String id;
+  final String ownerUserId;
+  final String businessMembershipId;
+  final String type;
+  final String startsOn;
+  final String endsOn;
+  final String? reason;
+  final String? recordedByUserId;
+  final int version;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  const EmployeeLeaveRecord({
+    required this.id,
+    required this.ownerUserId,
+    required this.businessMembershipId,
+    required this.type,
+    required this.startsOn,
+    required this.endsOn,
+    this.reason,
+    this.recordedByUserId,
+    required this.version,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['owner_user_id'] = Variable<String>(ownerUserId);
+    map['business_membership_id'] = Variable<String>(businessMembershipId);
+    map['type'] = Variable<String>(type);
+    map['starts_on'] = Variable<String>(startsOn);
+    map['ends_on'] = Variable<String>(endsOn);
+    if (!nullToAbsent || reason != null) {
+      map['reason'] = Variable<String>(reason);
+    }
+    if (!nullToAbsent || recordedByUserId != null) {
+      map['recorded_by_user_id'] = Variable<String>(recordedByUserId);
+    }
+    map['version'] = Variable<int>(version);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    return map;
+  }
+
+  EmployeeLeaveRecordsCompanion toCompanion(bool nullToAbsent) {
+    return EmployeeLeaveRecordsCompanion(
+      id: Value(id),
+      ownerUserId: Value(ownerUserId),
+      businessMembershipId: Value(businessMembershipId),
+      type: Value(type),
+      startsOn: Value(startsOn),
+      endsOn: Value(endsOn),
+      reason: reason == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reason),
+      recordedByUserId: recordedByUserId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(recordedByUserId),
+      version: Value(version),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+    );
+  }
+
+  factory EmployeeLeaveRecord.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return EmployeeLeaveRecord(
+      id: serializer.fromJson<String>(json['id']),
+      ownerUserId: serializer.fromJson<String>(json['ownerUserId']),
+      businessMembershipId: serializer.fromJson<String>(
+        json['businessMembershipId'],
+      ),
+      type: serializer.fromJson<String>(json['type']),
+      startsOn: serializer.fromJson<String>(json['startsOn']),
+      endsOn: serializer.fromJson<String>(json['endsOn']),
+      reason: serializer.fromJson<String?>(json['reason']),
+      recordedByUserId: serializer.fromJson<String?>(json['recordedByUserId']),
+      version: serializer.fromJson<int>(json['version']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'ownerUserId': serializer.toJson<String>(ownerUserId),
+      'businessMembershipId': serializer.toJson<String>(businessMembershipId),
+      'type': serializer.toJson<String>(type),
+      'startsOn': serializer.toJson<String>(startsOn),
+      'endsOn': serializer.toJson<String>(endsOn),
+      'reason': serializer.toJson<String?>(reason),
+      'recordedByUserId': serializer.toJson<String?>(recordedByUserId),
+      'version': serializer.toJson<int>(version),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+    };
+  }
+
+  EmployeeLeaveRecord copyWith({
+    String? id,
+    String? ownerUserId,
+    String? businessMembershipId,
+    String? type,
+    String? startsOn,
+    String? endsOn,
+    Value<String?> reason = const Value.absent(),
+    Value<String?> recordedByUserId = const Value.absent(),
+    int? version,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+  }) => EmployeeLeaveRecord(
+    id: id ?? this.id,
+    ownerUserId: ownerUserId ?? this.ownerUserId,
+    businessMembershipId: businessMembershipId ?? this.businessMembershipId,
+    type: type ?? this.type,
+    startsOn: startsOn ?? this.startsOn,
+    endsOn: endsOn ?? this.endsOn,
+    reason: reason.present ? reason.value : this.reason,
+    recordedByUserId: recordedByUserId.present
+        ? recordedByUserId.value
+        : this.recordedByUserId,
+    version: version ?? this.version,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+  );
+  EmployeeLeaveRecord copyWithCompanion(EmployeeLeaveRecordsCompanion data) {
+    return EmployeeLeaveRecord(
+      id: data.id.present ? data.id.value : this.id,
+      ownerUserId: data.ownerUserId.present
+          ? data.ownerUserId.value
+          : this.ownerUserId,
+      businessMembershipId: data.businessMembershipId.present
+          ? data.businessMembershipId.value
+          : this.businessMembershipId,
+      type: data.type.present ? data.type.value : this.type,
+      startsOn: data.startsOn.present ? data.startsOn.value : this.startsOn,
+      endsOn: data.endsOn.present ? data.endsOn.value : this.endsOn,
+      reason: data.reason.present ? data.reason.value : this.reason,
+      recordedByUserId: data.recordedByUserId.present
+          ? data.recordedByUserId.value
+          : this.recordedByUserId,
+      version: data.version.present ? data.version.value : this.version,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EmployeeLeaveRecord(')
+          ..write('id: $id, ')
+          ..write('ownerUserId: $ownerUserId, ')
+          ..write('businessMembershipId: $businessMembershipId, ')
+          ..write('type: $type, ')
+          ..write('startsOn: $startsOn, ')
+          ..write('endsOn: $endsOn, ')
+          ..write('reason: $reason, ')
+          ..write('recordedByUserId: $recordedByUserId, ')
+          ..write('version: $version, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    ownerUserId,
+    businessMembershipId,
+    type,
+    startsOn,
+    endsOn,
+    reason,
+    recordedByUserId,
+    version,
+    createdAt,
+    updatedAt,
+    deletedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is EmployeeLeaveRecord &&
+          other.id == this.id &&
+          other.ownerUserId == this.ownerUserId &&
+          other.businessMembershipId == this.businessMembershipId &&
+          other.type == this.type &&
+          other.startsOn == this.startsOn &&
+          other.endsOn == this.endsOn &&
+          other.reason == this.reason &&
+          other.recordedByUserId == this.recordedByUserId &&
+          other.version == this.version &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt);
+}
+
+class EmployeeLeaveRecordsCompanion
+    extends UpdateCompanion<EmployeeLeaveRecord> {
+  final Value<String> id;
+  final Value<String> ownerUserId;
+  final Value<String> businessMembershipId;
+  final Value<String> type;
+  final Value<String> startsOn;
+  final Value<String> endsOn;
+  final Value<String?> reason;
+  final Value<String?> recordedByUserId;
+  final Value<int> version;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<int> rowid;
+  const EmployeeLeaveRecordsCompanion({
+    this.id = const Value.absent(),
+    this.ownerUserId = const Value.absent(),
+    this.businessMembershipId = const Value.absent(),
+    this.type = const Value.absent(),
+    this.startsOn = const Value.absent(),
+    this.endsOn = const Value.absent(),
+    this.reason = const Value.absent(),
+    this.recordedByUserId = const Value.absent(),
+    this.version = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  EmployeeLeaveRecordsCompanion.insert({
+    required String id,
+    required String ownerUserId,
+    required String businessMembershipId,
+    required String type,
+    required String startsOn,
+    required String endsOn,
+    this.reason = const Value.absent(),
+    this.recordedByUserId = const Value.absent(),
+    this.version = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       ownerUserId = Value(ownerUserId),
+       businessMembershipId = Value(businessMembershipId),
+       type = Value(type),
+       startsOn = Value(startsOn),
+       endsOn = Value(endsOn),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<EmployeeLeaveRecord> custom({
+    Expression<String>? id,
+    Expression<String>? ownerUserId,
+    Expression<String>? businessMembershipId,
+    Expression<String>? type,
+    Expression<String>? startsOn,
+    Expression<String>? endsOn,
+    Expression<String>? reason,
+    Expression<String>? recordedByUserId,
+    Expression<int>? version,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (ownerUserId != null) 'owner_user_id': ownerUserId,
+      if (businessMembershipId != null)
+        'business_membership_id': businessMembershipId,
+      if (type != null) 'type': type,
+      if (startsOn != null) 'starts_on': startsOn,
+      if (endsOn != null) 'ends_on': endsOn,
+      if (reason != null) 'reason': reason,
+      if (recordedByUserId != null) 'recorded_by_user_id': recordedByUserId,
+      if (version != null) 'version': version,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  EmployeeLeaveRecordsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? ownerUserId,
+    Value<String>? businessMembershipId,
+    Value<String>? type,
+    Value<String>? startsOn,
+    Value<String>? endsOn,
+    Value<String?>? reason,
+    Value<String?>? recordedByUserId,
+    Value<int>? version,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<int>? rowid,
+  }) {
+    return EmployeeLeaveRecordsCompanion(
+      id: id ?? this.id,
+      ownerUserId: ownerUserId ?? this.ownerUserId,
+      businessMembershipId: businessMembershipId ?? this.businessMembershipId,
+      type: type ?? this.type,
+      startsOn: startsOn ?? this.startsOn,
+      endsOn: endsOn ?? this.endsOn,
+      reason: reason ?? this.reason,
+      recordedByUserId: recordedByUserId ?? this.recordedByUserId,
+      version: version ?? this.version,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (ownerUserId.present) {
+      map['owner_user_id'] = Variable<String>(ownerUserId.value);
+    }
+    if (businessMembershipId.present) {
+      map['business_membership_id'] = Variable<String>(
+        businessMembershipId.value,
+      );
+    }
+    if (type.present) {
+      map['type'] = Variable<String>(type.value);
+    }
+    if (startsOn.present) {
+      map['starts_on'] = Variable<String>(startsOn.value);
+    }
+    if (endsOn.present) {
+      map['ends_on'] = Variable<String>(endsOn.value);
+    }
+    if (reason.present) {
+      map['reason'] = Variable<String>(reason.value);
+    }
+    if (recordedByUserId.present) {
+      map['recorded_by_user_id'] = Variable<String>(recordedByUserId.value);
+    }
+    if (version.present) {
+      map['version'] = Variable<int>(version.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EmployeeLeaveRecordsCompanion(')
+          ..write('id: $id, ')
+          ..write('ownerUserId: $ownerUserId, ')
+          ..write('businessMembershipId: $businessMembershipId, ')
+          ..write('type: $type, ')
+          ..write('startsOn: $startsOn, ')
+          ..write('endsOn: $endsOn, ')
+          ..write('reason: $reason, ')
+          ..write('recordedByUserId: $recordedByUserId, ')
+          ..write('version: $version, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $BusinessMembershipCacheRecordsTable
+    extends BusinessMembershipCacheRecords
+    with
+        TableInfo<
+          $BusinessMembershipCacheRecordsTable,
+          BusinessMembershipCacheRecord
+        > {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BusinessMembershipCacheRecordsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _ownerUserIdMeta = const VerificationMeta(
+    'ownerUserId',
+  );
+  @override
+  late final GeneratedColumn<String> ownerUserId = GeneratedColumn<String>(
+    'owner_user_id',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 36,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _businessMembershipIdMeta =
+      const VerificationMeta('businessMembershipId');
+  @override
+  late final GeneratedColumn<String> businessMembershipId =
+      GeneratedColumn<String>(
+        'business_membership_id',
+        aliasedName,
+        false,
+        additionalChecks: GeneratedColumn.checkTextLength(
+          minTextLength: 1,
+          maxTextLength: 36,
+        ),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 36,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _businessIdMeta = const VerificationMeta(
+    'businessId',
+  );
+  @override
+  late final GeneratedColumn<String> businessId = GeneratedColumn<String>(
+    'business_id',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 36,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 20,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _roleCodesJsonMeta = const VerificationMeta(
+    'roleCodesJson',
+  );
+  @override
+  late final GeneratedColumn<String> roleCodesJson = GeneratedColumn<String>(
+    'role_codes_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _joinedAtMeta = const VerificationMeta(
+    'joinedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> joinedAt = GeneratedColumn<DateTime>(
+    'joined_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _versionMeta = const VerificationMeta(
+    'version',
+  );
+  @override
+  late final GeneratedColumn<int> version = GeneratedColumn<int>(
+    'version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _cacheExpiresAtMeta = const VerificationMeta(
+    'cacheExpiresAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> cacheExpiresAt =
+      GeneratedColumn<DateTime>(
+        'cache_expires_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _lastSyncedAtMeta = const VerificationMeta(
+    'lastSyncedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lastSyncedAt = GeneratedColumn<DateTime>(
+    'last_synced_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    ownerUserId,
+    businessMembershipId,
+    userId,
+    businessId,
+    status,
+    roleCodesJson,
+    joinedAt,
+    version,
+    cacheExpiresAt,
+    lastSyncedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'business_membership_cache_records';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<BusinessMembershipCacheRecord> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('owner_user_id')) {
+      context.handle(
+        _ownerUserIdMeta,
+        ownerUserId.isAcceptableOrUnknown(
+          data['owner_user_id']!,
+          _ownerUserIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_ownerUserIdMeta);
+    }
+    if (data.containsKey('business_membership_id')) {
+      context.handle(
+        _businessMembershipIdMeta,
+        businessMembershipId.isAcceptableOrUnknown(
+          data['business_membership_id']!,
+          _businessMembershipIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_businessMembershipIdMeta);
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_userIdMeta);
+    }
+    if (data.containsKey('business_id')) {
+      context.handle(
+        _businessIdMeta,
+        businessId.isAcceptableOrUnknown(data['business_id']!, _businessIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_businessIdMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_statusMeta);
+    }
+    if (data.containsKey('role_codes_json')) {
+      context.handle(
+        _roleCodesJsonMeta,
+        roleCodesJson.isAcceptableOrUnknown(
+          data['role_codes_json']!,
+          _roleCodesJsonMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_roleCodesJsonMeta);
+    }
+    if (data.containsKey('joined_at')) {
+      context.handle(
+        _joinedAtMeta,
+        joinedAt.isAcceptableOrUnknown(data['joined_at']!, _joinedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_joinedAtMeta);
+    }
+    if (data.containsKey('version')) {
+      context.handle(
+        _versionMeta,
+        version.isAcceptableOrUnknown(data['version']!, _versionMeta),
+      );
+    }
+    if (data.containsKey('cache_expires_at')) {
+      context.handle(
+        _cacheExpiresAtMeta,
+        cacheExpiresAt.isAcceptableOrUnknown(
+          data['cache_expires_at']!,
+          _cacheExpiresAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_cacheExpiresAtMeta);
+    }
+    if (data.containsKey('last_synced_at')) {
+      context.handle(
+        _lastSyncedAtMeta,
+        lastSyncedAt.isAcceptableOrUnknown(
+          data['last_synced_at']!,
+          _lastSyncedAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_lastSyncedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {ownerUserId, businessMembershipId};
+  @override
+  BusinessMembershipCacheRecord map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BusinessMembershipCacheRecord(
+      ownerUserId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}owner_user_id'],
+      )!,
+      businessMembershipId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}business_membership_id'],
+      )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      )!,
+      businessId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}business_id'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      roleCodesJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}role_codes_json'],
+      )!,
+      joinedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}joined_at'],
+      )!,
+      version: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}version'],
+      )!,
+      cacheExpiresAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}cache_expires_at'],
+      )!,
+      lastSyncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}last_synced_at'],
+      )!,
+    );
+  }
+
+  @override
+  $BusinessMembershipCacheRecordsTable createAlias(String alias) {
+    return $BusinessMembershipCacheRecordsTable(attachedDatabase, alias);
+  }
+}
+
+class BusinessMembershipCacheRecord extends DataClass
+    implements Insertable<BusinessMembershipCacheRecord> {
+  final String ownerUserId;
+  final String businessMembershipId;
+  final String userId;
+  final String businessId;
+
+  /// No default: missing authorization data must remain unknown, not active.
+  final String status;
+  final String roleCodesJson;
+  final DateTime joinedAt;
+  final int version;
+  final DateTime cacheExpiresAt;
+  final DateTime lastSyncedAt;
+  const BusinessMembershipCacheRecord({
+    required this.ownerUserId,
+    required this.businessMembershipId,
+    required this.userId,
+    required this.businessId,
+    required this.status,
+    required this.roleCodesJson,
+    required this.joinedAt,
+    required this.version,
+    required this.cacheExpiresAt,
+    required this.lastSyncedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['owner_user_id'] = Variable<String>(ownerUserId);
+    map['business_membership_id'] = Variable<String>(businessMembershipId);
+    map['user_id'] = Variable<String>(userId);
+    map['business_id'] = Variable<String>(businessId);
+    map['status'] = Variable<String>(status);
+    map['role_codes_json'] = Variable<String>(roleCodesJson);
+    map['joined_at'] = Variable<DateTime>(joinedAt);
+    map['version'] = Variable<int>(version);
+    map['cache_expires_at'] = Variable<DateTime>(cacheExpiresAt);
+    map['last_synced_at'] = Variable<DateTime>(lastSyncedAt);
+    return map;
+  }
+
+  BusinessMembershipCacheRecordsCompanion toCompanion(bool nullToAbsent) {
+    return BusinessMembershipCacheRecordsCompanion(
+      ownerUserId: Value(ownerUserId),
+      businessMembershipId: Value(businessMembershipId),
+      userId: Value(userId),
+      businessId: Value(businessId),
+      status: Value(status),
+      roleCodesJson: Value(roleCodesJson),
+      joinedAt: Value(joinedAt),
+      version: Value(version),
+      cacheExpiresAt: Value(cacheExpiresAt),
+      lastSyncedAt: Value(lastSyncedAt),
+    );
+  }
+
+  factory BusinessMembershipCacheRecord.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BusinessMembershipCacheRecord(
+      ownerUserId: serializer.fromJson<String>(json['ownerUserId']),
+      businessMembershipId: serializer.fromJson<String>(
+        json['businessMembershipId'],
+      ),
+      userId: serializer.fromJson<String>(json['userId']),
+      businessId: serializer.fromJson<String>(json['businessId']),
+      status: serializer.fromJson<String>(json['status']),
+      roleCodesJson: serializer.fromJson<String>(json['roleCodesJson']),
+      joinedAt: serializer.fromJson<DateTime>(json['joinedAt']),
+      version: serializer.fromJson<int>(json['version']),
+      cacheExpiresAt: serializer.fromJson<DateTime>(json['cacheExpiresAt']),
+      lastSyncedAt: serializer.fromJson<DateTime>(json['lastSyncedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'ownerUserId': serializer.toJson<String>(ownerUserId),
+      'businessMembershipId': serializer.toJson<String>(businessMembershipId),
+      'userId': serializer.toJson<String>(userId),
+      'businessId': serializer.toJson<String>(businessId),
+      'status': serializer.toJson<String>(status),
+      'roleCodesJson': serializer.toJson<String>(roleCodesJson),
+      'joinedAt': serializer.toJson<DateTime>(joinedAt),
+      'version': serializer.toJson<int>(version),
+      'cacheExpiresAt': serializer.toJson<DateTime>(cacheExpiresAt),
+      'lastSyncedAt': serializer.toJson<DateTime>(lastSyncedAt),
+    };
+  }
+
+  BusinessMembershipCacheRecord copyWith({
+    String? ownerUserId,
+    String? businessMembershipId,
+    String? userId,
+    String? businessId,
+    String? status,
+    String? roleCodesJson,
+    DateTime? joinedAt,
+    int? version,
+    DateTime? cacheExpiresAt,
+    DateTime? lastSyncedAt,
+  }) => BusinessMembershipCacheRecord(
+    ownerUserId: ownerUserId ?? this.ownerUserId,
+    businessMembershipId: businessMembershipId ?? this.businessMembershipId,
+    userId: userId ?? this.userId,
+    businessId: businessId ?? this.businessId,
+    status: status ?? this.status,
+    roleCodesJson: roleCodesJson ?? this.roleCodesJson,
+    joinedAt: joinedAt ?? this.joinedAt,
+    version: version ?? this.version,
+    cacheExpiresAt: cacheExpiresAt ?? this.cacheExpiresAt,
+    lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
+  );
+  BusinessMembershipCacheRecord copyWithCompanion(
+    BusinessMembershipCacheRecordsCompanion data,
+  ) {
+    return BusinessMembershipCacheRecord(
+      ownerUserId: data.ownerUserId.present
+          ? data.ownerUserId.value
+          : this.ownerUserId,
+      businessMembershipId: data.businessMembershipId.present
+          ? data.businessMembershipId.value
+          : this.businessMembershipId,
+      userId: data.userId.present ? data.userId.value : this.userId,
+      businessId: data.businessId.present
+          ? data.businessId.value
+          : this.businessId,
+      status: data.status.present ? data.status.value : this.status,
+      roleCodesJson: data.roleCodesJson.present
+          ? data.roleCodesJson.value
+          : this.roleCodesJson,
+      joinedAt: data.joinedAt.present ? data.joinedAt.value : this.joinedAt,
+      version: data.version.present ? data.version.value : this.version,
+      cacheExpiresAt: data.cacheExpiresAt.present
+          ? data.cacheExpiresAt.value
+          : this.cacheExpiresAt,
+      lastSyncedAt: data.lastSyncedAt.present
+          ? data.lastSyncedAt.value
+          : this.lastSyncedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BusinessMembershipCacheRecord(')
+          ..write('ownerUserId: $ownerUserId, ')
+          ..write('businessMembershipId: $businessMembershipId, ')
+          ..write('userId: $userId, ')
+          ..write('businessId: $businessId, ')
+          ..write('status: $status, ')
+          ..write('roleCodesJson: $roleCodesJson, ')
+          ..write('joinedAt: $joinedAt, ')
+          ..write('version: $version, ')
+          ..write('cacheExpiresAt: $cacheExpiresAt, ')
+          ..write('lastSyncedAt: $lastSyncedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    ownerUserId,
+    businessMembershipId,
+    userId,
+    businessId,
+    status,
+    roleCodesJson,
+    joinedAt,
+    version,
+    cacheExpiresAt,
+    lastSyncedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BusinessMembershipCacheRecord &&
+          other.ownerUserId == this.ownerUserId &&
+          other.businessMembershipId == this.businessMembershipId &&
+          other.userId == this.userId &&
+          other.businessId == this.businessId &&
+          other.status == this.status &&
+          other.roleCodesJson == this.roleCodesJson &&
+          other.joinedAt == this.joinedAt &&
+          other.version == this.version &&
+          other.cacheExpiresAt == this.cacheExpiresAt &&
+          other.lastSyncedAt == this.lastSyncedAt);
+}
+
+class BusinessMembershipCacheRecordsCompanion
+    extends UpdateCompanion<BusinessMembershipCacheRecord> {
+  final Value<String> ownerUserId;
+  final Value<String> businessMembershipId;
+  final Value<String> userId;
+  final Value<String> businessId;
+  final Value<String> status;
+  final Value<String> roleCodesJson;
+  final Value<DateTime> joinedAt;
+  final Value<int> version;
+  final Value<DateTime> cacheExpiresAt;
+  final Value<DateTime> lastSyncedAt;
+  final Value<int> rowid;
+  const BusinessMembershipCacheRecordsCompanion({
+    this.ownerUserId = const Value.absent(),
+    this.businessMembershipId = const Value.absent(),
+    this.userId = const Value.absent(),
+    this.businessId = const Value.absent(),
+    this.status = const Value.absent(),
+    this.roleCodesJson = const Value.absent(),
+    this.joinedAt = const Value.absent(),
+    this.version = const Value.absent(),
+    this.cacheExpiresAt = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BusinessMembershipCacheRecordsCompanion.insert({
+    required String ownerUserId,
+    required String businessMembershipId,
+    required String userId,
+    required String businessId,
+    required String status,
+    required String roleCodesJson,
+    required DateTime joinedAt,
+    this.version = const Value.absent(),
+    required DateTime cacheExpiresAt,
+    required DateTime lastSyncedAt,
+    this.rowid = const Value.absent(),
+  }) : ownerUserId = Value(ownerUserId),
+       businessMembershipId = Value(businessMembershipId),
+       userId = Value(userId),
+       businessId = Value(businessId),
+       status = Value(status),
+       roleCodesJson = Value(roleCodesJson),
+       joinedAt = Value(joinedAt),
+       cacheExpiresAt = Value(cacheExpiresAt),
+       lastSyncedAt = Value(lastSyncedAt);
+  static Insertable<BusinessMembershipCacheRecord> custom({
+    Expression<String>? ownerUserId,
+    Expression<String>? businessMembershipId,
+    Expression<String>? userId,
+    Expression<String>? businessId,
+    Expression<String>? status,
+    Expression<String>? roleCodesJson,
+    Expression<DateTime>? joinedAt,
+    Expression<int>? version,
+    Expression<DateTime>? cacheExpiresAt,
+    Expression<DateTime>? lastSyncedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (ownerUserId != null) 'owner_user_id': ownerUserId,
+      if (businessMembershipId != null)
+        'business_membership_id': businessMembershipId,
+      if (userId != null) 'user_id': userId,
+      if (businessId != null) 'business_id': businessId,
+      if (status != null) 'status': status,
+      if (roleCodesJson != null) 'role_codes_json': roleCodesJson,
+      if (joinedAt != null) 'joined_at': joinedAt,
+      if (version != null) 'version': version,
+      if (cacheExpiresAt != null) 'cache_expires_at': cacheExpiresAt,
+      if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BusinessMembershipCacheRecordsCompanion copyWith({
+    Value<String>? ownerUserId,
+    Value<String>? businessMembershipId,
+    Value<String>? userId,
+    Value<String>? businessId,
+    Value<String>? status,
+    Value<String>? roleCodesJson,
+    Value<DateTime>? joinedAt,
+    Value<int>? version,
+    Value<DateTime>? cacheExpiresAt,
+    Value<DateTime>? lastSyncedAt,
+    Value<int>? rowid,
+  }) {
+    return BusinessMembershipCacheRecordsCompanion(
+      ownerUserId: ownerUserId ?? this.ownerUserId,
+      businessMembershipId: businessMembershipId ?? this.businessMembershipId,
+      userId: userId ?? this.userId,
+      businessId: businessId ?? this.businessId,
+      status: status ?? this.status,
+      roleCodesJson: roleCodesJson ?? this.roleCodesJson,
+      joinedAt: joinedAt ?? this.joinedAt,
+      version: version ?? this.version,
+      cacheExpiresAt: cacheExpiresAt ?? this.cacheExpiresAt,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (ownerUserId.present) {
+      map['owner_user_id'] = Variable<String>(ownerUserId.value);
+    }
+    if (businessMembershipId.present) {
+      map['business_membership_id'] = Variable<String>(
+        businessMembershipId.value,
+      );
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
+    if (businessId.present) {
+      map['business_id'] = Variable<String>(businessId.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (roleCodesJson.present) {
+      map['role_codes_json'] = Variable<String>(roleCodesJson.value);
+    }
+    if (joinedAt.present) {
+      map['joined_at'] = Variable<DateTime>(joinedAt.value);
+    }
+    if (version.present) {
+      map['version'] = Variable<int>(version.value);
+    }
+    if (cacheExpiresAt.present) {
+      map['cache_expires_at'] = Variable<DateTime>(cacheExpiresAt.value);
+    }
+    if (lastSyncedAt.present) {
+      map['last_synced_at'] = Variable<DateTime>(lastSyncedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BusinessMembershipCacheRecordsCompanion(')
+          ..write('ownerUserId: $ownerUserId, ')
+          ..write('businessMembershipId: $businessMembershipId, ')
+          ..write('userId: $userId, ')
+          ..write('businessId: $businessId, ')
+          ..write('status: $status, ')
+          ..write('roleCodesJson: $roleCodesJson, ')
+          ..write('joinedAt: $joinedAt, ')
+          ..write('version: $version, ')
+          ..write('cacheExpiresAt: $cacheExpiresAt, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $BusinessLocationCacheRecordsTable extends BusinessLocationCacheRecords
+    with
+        TableInfo<
+          $BusinessLocationCacheRecordsTable,
+          BusinessLocationCacheRecord
+        > {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BusinessLocationCacheRecordsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _ownerUserIdMeta = const VerificationMeta(
+    'ownerUserId',
+  );
+  @override
+  late final GeneratedColumn<String> ownerUserId = GeneratedColumn<String>(
+    'owner_user_id',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 36,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _businessIdMeta = const VerificationMeta(
+    'businessId',
+  );
+  @override
+  late final GeneratedColumn<String> businessId = GeneratedColumn<String>(
+    'business_id',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 36,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _locationIdMeta = const VerificationMeta(
+    'locationId',
+  );
+  @override
+  late final GeneratedColumn<String> locationId = GeneratedColumn<String>(
+    'location_id',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 36,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _timezoneMeta = const VerificationMeta(
+    'timezone',
+  );
+  @override
+  late final GeneratedColumn<String> timezone = GeneratedColumn<String>(
+    'timezone',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 64,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 100,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _versionMeta = const VerificationMeta(
+    'version',
+  );
+  @override
+  late final GeneratedColumn<int> version = GeneratedColumn<int>(
+    'version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _cacheExpiresAtMeta = const VerificationMeta(
+    'cacheExpiresAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> cacheExpiresAt =
+      GeneratedColumn<DateTime>(
+        'cache_expires_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _lastSyncedAtMeta = const VerificationMeta(
+    'lastSyncedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lastSyncedAt = GeneratedColumn<DateTime>(
+    'last_synced_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    ownerUserId,
+    businessId,
+    locationId,
+    timezone,
+    name,
+    version,
+    cacheExpiresAt,
+    lastSyncedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'business_location_cache_records';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<BusinessLocationCacheRecord> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('owner_user_id')) {
+      context.handle(
+        _ownerUserIdMeta,
+        ownerUserId.isAcceptableOrUnknown(
+          data['owner_user_id']!,
+          _ownerUserIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_ownerUserIdMeta);
+    }
+    if (data.containsKey('business_id')) {
+      context.handle(
+        _businessIdMeta,
+        businessId.isAcceptableOrUnknown(data['business_id']!, _businessIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_businessIdMeta);
+    }
+    if (data.containsKey('location_id')) {
+      context.handle(
+        _locationIdMeta,
+        locationId.isAcceptableOrUnknown(data['location_id']!, _locationIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_locationIdMeta);
+    }
+    if (data.containsKey('timezone')) {
+      context.handle(
+        _timezoneMeta,
+        timezone.isAcceptableOrUnknown(data['timezone']!, _timezoneMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_timezoneMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('version')) {
+      context.handle(
+        _versionMeta,
+        version.isAcceptableOrUnknown(data['version']!, _versionMeta),
+      );
+    }
+    if (data.containsKey('cache_expires_at')) {
+      context.handle(
+        _cacheExpiresAtMeta,
+        cacheExpiresAt.isAcceptableOrUnknown(
+          data['cache_expires_at']!,
+          _cacheExpiresAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_cacheExpiresAtMeta);
+    }
+    if (data.containsKey('last_synced_at')) {
+      context.handle(
+        _lastSyncedAtMeta,
+        lastSyncedAt.isAcceptableOrUnknown(
+          data['last_synced_at']!,
+          _lastSyncedAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_lastSyncedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {ownerUserId, businessId};
+  @override
+  BusinessLocationCacheRecord map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BusinessLocationCacheRecord(
+      ownerUserId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}owner_user_id'],
+      )!,
+      businessId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}business_id'],
+      )!,
+      locationId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}location_id'],
+      )!,
+      timezone: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}timezone'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      version: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}version'],
+      )!,
+      cacheExpiresAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}cache_expires_at'],
+      )!,
+      lastSyncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}last_synced_at'],
+      )!,
+    );
+  }
+
+  @override
+  $BusinessLocationCacheRecordsTable createAlias(String alias) {
+    return $BusinessLocationCacheRecordsTable(attachedDatabase, alias);
+  }
+}
+
+class BusinessLocationCacheRecord extends DataClass
+    implements Insertable<BusinessLocationCacheRecord> {
+  final String ownerUserId;
+  final String businessId;
+  final String locationId;
+
+  /// No default: an unknown timezone must block time-sensitive attendance.
+  final String timezone;
+  final String name;
+  final int version;
+  final DateTime cacheExpiresAt;
+  final DateTime lastSyncedAt;
+  const BusinessLocationCacheRecord({
+    required this.ownerUserId,
+    required this.businessId,
+    required this.locationId,
+    required this.timezone,
+    required this.name,
+    required this.version,
+    required this.cacheExpiresAt,
+    required this.lastSyncedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['owner_user_id'] = Variable<String>(ownerUserId);
+    map['business_id'] = Variable<String>(businessId);
+    map['location_id'] = Variable<String>(locationId);
+    map['timezone'] = Variable<String>(timezone);
+    map['name'] = Variable<String>(name);
+    map['version'] = Variable<int>(version);
+    map['cache_expires_at'] = Variable<DateTime>(cacheExpiresAt);
+    map['last_synced_at'] = Variable<DateTime>(lastSyncedAt);
+    return map;
+  }
+
+  BusinessLocationCacheRecordsCompanion toCompanion(bool nullToAbsent) {
+    return BusinessLocationCacheRecordsCompanion(
+      ownerUserId: Value(ownerUserId),
+      businessId: Value(businessId),
+      locationId: Value(locationId),
+      timezone: Value(timezone),
+      name: Value(name),
+      version: Value(version),
+      cacheExpiresAt: Value(cacheExpiresAt),
+      lastSyncedAt: Value(lastSyncedAt),
+    );
+  }
+
+  factory BusinessLocationCacheRecord.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BusinessLocationCacheRecord(
+      ownerUserId: serializer.fromJson<String>(json['ownerUserId']),
+      businessId: serializer.fromJson<String>(json['businessId']),
+      locationId: serializer.fromJson<String>(json['locationId']),
+      timezone: serializer.fromJson<String>(json['timezone']),
+      name: serializer.fromJson<String>(json['name']),
+      version: serializer.fromJson<int>(json['version']),
+      cacheExpiresAt: serializer.fromJson<DateTime>(json['cacheExpiresAt']),
+      lastSyncedAt: serializer.fromJson<DateTime>(json['lastSyncedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'ownerUserId': serializer.toJson<String>(ownerUserId),
+      'businessId': serializer.toJson<String>(businessId),
+      'locationId': serializer.toJson<String>(locationId),
+      'timezone': serializer.toJson<String>(timezone),
+      'name': serializer.toJson<String>(name),
+      'version': serializer.toJson<int>(version),
+      'cacheExpiresAt': serializer.toJson<DateTime>(cacheExpiresAt),
+      'lastSyncedAt': serializer.toJson<DateTime>(lastSyncedAt),
+    };
+  }
+
+  BusinessLocationCacheRecord copyWith({
+    String? ownerUserId,
+    String? businessId,
+    String? locationId,
+    String? timezone,
+    String? name,
+    int? version,
+    DateTime? cacheExpiresAt,
+    DateTime? lastSyncedAt,
+  }) => BusinessLocationCacheRecord(
+    ownerUserId: ownerUserId ?? this.ownerUserId,
+    businessId: businessId ?? this.businessId,
+    locationId: locationId ?? this.locationId,
+    timezone: timezone ?? this.timezone,
+    name: name ?? this.name,
+    version: version ?? this.version,
+    cacheExpiresAt: cacheExpiresAt ?? this.cacheExpiresAt,
+    lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
+  );
+  BusinessLocationCacheRecord copyWithCompanion(
+    BusinessLocationCacheRecordsCompanion data,
+  ) {
+    return BusinessLocationCacheRecord(
+      ownerUserId: data.ownerUserId.present
+          ? data.ownerUserId.value
+          : this.ownerUserId,
+      businessId: data.businessId.present
+          ? data.businessId.value
+          : this.businessId,
+      locationId: data.locationId.present
+          ? data.locationId.value
+          : this.locationId,
+      timezone: data.timezone.present ? data.timezone.value : this.timezone,
+      name: data.name.present ? data.name.value : this.name,
+      version: data.version.present ? data.version.value : this.version,
+      cacheExpiresAt: data.cacheExpiresAt.present
+          ? data.cacheExpiresAt.value
+          : this.cacheExpiresAt,
+      lastSyncedAt: data.lastSyncedAt.present
+          ? data.lastSyncedAt.value
+          : this.lastSyncedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BusinessLocationCacheRecord(')
+          ..write('ownerUserId: $ownerUserId, ')
+          ..write('businessId: $businessId, ')
+          ..write('locationId: $locationId, ')
+          ..write('timezone: $timezone, ')
+          ..write('name: $name, ')
+          ..write('version: $version, ')
+          ..write('cacheExpiresAt: $cacheExpiresAt, ')
+          ..write('lastSyncedAt: $lastSyncedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    ownerUserId,
+    businessId,
+    locationId,
+    timezone,
+    name,
+    version,
+    cacheExpiresAt,
+    lastSyncedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BusinessLocationCacheRecord &&
+          other.ownerUserId == this.ownerUserId &&
+          other.businessId == this.businessId &&
+          other.locationId == this.locationId &&
+          other.timezone == this.timezone &&
+          other.name == this.name &&
+          other.version == this.version &&
+          other.cacheExpiresAt == this.cacheExpiresAt &&
+          other.lastSyncedAt == this.lastSyncedAt);
+}
+
+class BusinessLocationCacheRecordsCompanion
+    extends UpdateCompanion<BusinessLocationCacheRecord> {
+  final Value<String> ownerUserId;
+  final Value<String> businessId;
+  final Value<String> locationId;
+  final Value<String> timezone;
+  final Value<String> name;
+  final Value<int> version;
+  final Value<DateTime> cacheExpiresAt;
+  final Value<DateTime> lastSyncedAt;
+  final Value<int> rowid;
+  const BusinessLocationCacheRecordsCompanion({
+    this.ownerUserId = const Value.absent(),
+    this.businessId = const Value.absent(),
+    this.locationId = const Value.absent(),
+    this.timezone = const Value.absent(),
+    this.name = const Value.absent(),
+    this.version = const Value.absent(),
+    this.cacheExpiresAt = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BusinessLocationCacheRecordsCompanion.insert({
+    required String ownerUserId,
+    required String businessId,
+    required String locationId,
+    required String timezone,
+    required String name,
+    this.version = const Value.absent(),
+    required DateTime cacheExpiresAt,
+    required DateTime lastSyncedAt,
+    this.rowid = const Value.absent(),
+  }) : ownerUserId = Value(ownerUserId),
+       businessId = Value(businessId),
+       locationId = Value(locationId),
+       timezone = Value(timezone),
+       name = Value(name),
+       cacheExpiresAt = Value(cacheExpiresAt),
+       lastSyncedAt = Value(lastSyncedAt);
+  static Insertable<BusinessLocationCacheRecord> custom({
+    Expression<String>? ownerUserId,
+    Expression<String>? businessId,
+    Expression<String>? locationId,
+    Expression<String>? timezone,
+    Expression<String>? name,
+    Expression<int>? version,
+    Expression<DateTime>? cacheExpiresAt,
+    Expression<DateTime>? lastSyncedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (ownerUserId != null) 'owner_user_id': ownerUserId,
+      if (businessId != null) 'business_id': businessId,
+      if (locationId != null) 'location_id': locationId,
+      if (timezone != null) 'timezone': timezone,
+      if (name != null) 'name': name,
+      if (version != null) 'version': version,
+      if (cacheExpiresAt != null) 'cache_expires_at': cacheExpiresAt,
+      if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BusinessLocationCacheRecordsCompanion copyWith({
+    Value<String>? ownerUserId,
+    Value<String>? businessId,
+    Value<String>? locationId,
+    Value<String>? timezone,
+    Value<String>? name,
+    Value<int>? version,
+    Value<DateTime>? cacheExpiresAt,
+    Value<DateTime>? lastSyncedAt,
+    Value<int>? rowid,
+  }) {
+    return BusinessLocationCacheRecordsCompanion(
+      ownerUserId: ownerUserId ?? this.ownerUserId,
+      businessId: businessId ?? this.businessId,
+      locationId: locationId ?? this.locationId,
+      timezone: timezone ?? this.timezone,
+      name: name ?? this.name,
+      version: version ?? this.version,
+      cacheExpiresAt: cacheExpiresAt ?? this.cacheExpiresAt,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (ownerUserId.present) {
+      map['owner_user_id'] = Variable<String>(ownerUserId.value);
+    }
+    if (businessId.present) {
+      map['business_id'] = Variable<String>(businessId.value);
+    }
+    if (locationId.present) {
+      map['location_id'] = Variable<String>(locationId.value);
+    }
+    if (timezone.present) {
+      map['timezone'] = Variable<String>(timezone.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (version.present) {
+      map['version'] = Variable<int>(version.value);
+    }
+    if (cacheExpiresAt.present) {
+      map['cache_expires_at'] = Variable<DateTime>(cacheExpiresAt.value);
+    }
+    if (lastSyncedAt.present) {
+      map['last_synced_at'] = Variable<DateTime>(lastSyncedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BusinessLocationCacheRecordsCompanion(')
+          ..write('ownerUserId: $ownerUserId, ')
+          ..write('businessId: $businessId, ')
+          ..write('locationId: $locationId, ')
+          ..write('timezone: $timezone, ')
+          ..write('name: $name, ')
+          ..write('version: $version, ')
+          ..write('cacheExpiresAt: $cacheExpiresAt, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -7985,6 +12924,16 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $NotificationRecordsTable notificationRecords =
       $NotificationRecordsTable(this);
   late final $SyncOperationsTable syncOperations = $SyncOperationsTable(this);
+  late final $EmployeeWorkScheduleRecordsTable employeeWorkScheduleRecords =
+      $EmployeeWorkScheduleRecordsTable(this);
+  late final $AttendanceRecordsTable attendanceRecords =
+      $AttendanceRecordsTable(this);
+  late final $EmployeeLeaveRecordsTable employeeLeaveRecords =
+      $EmployeeLeaveRecordsTable(this);
+  late final $BusinessMembershipCacheRecordsTable
+  businessMembershipCacheRecords = $BusinessMembershipCacheRecordsTable(this);
+  late final $BusinessLocationCacheRecordsTable businessLocationCacheRecords =
+      $BusinessLocationCacheRecordsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -8000,6 +12949,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     cartItemRecords,
     notificationRecords,
     syncOperations,
+    employeeWorkScheduleRecords,
+    attendanceRecords,
+    employeeLeaveRecords,
+    businessMembershipCacheRecords,
+    businessLocationCacheRecords,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -12524,6 +17478,2193 @@ typedef $$SyncOperationsTableProcessedTableManager =
       SyncOperation,
       PrefetchHooks Function()
     >;
+typedef $$EmployeeWorkScheduleRecordsTableCreateCompanionBuilder =
+    EmployeeWorkScheduleRecordsCompanion Function({
+      required String id,
+      required String ownerUserId,
+      required String businessMembershipId,
+      required String businessLocationId,
+      required int dayOfWeek,
+      Value<bool> isRestDay,
+      Value<String?> startsAt,
+      Value<String?> endsAt,
+      Value<int> endDayOffset,
+      required String effectiveFrom,
+      Value<String?> effectiveTo,
+      Value<int> version,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$EmployeeWorkScheduleRecordsTableUpdateCompanionBuilder =
+    EmployeeWorkScheduleRecordsCompanion Function({
+      Value<String> id,
+      Value<String> ownerUserId,
+      Value<String> businessMembershipId,
+      Value<String> businessLocationId,
+      Value<int> dayOfWeek,
+      Value<bool> isRestDay,
+      Value<String?> startsAt,
+      Value<String?> endsAt,
+      Value<int> endDayOffset,
+      Value<String> effectiveFrom,
+      Value<String?> effectiveTo,
+      Value<int> version,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$EmployeeWorkScheduleRecordsTableFilterComposer
+    extends Composer<_$AppDatabase, $EmployeeWorkScheduleRecordsTable> {
+  $$EmployeeWorkScheduleRecordsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ownerUserId => $composableBuilder(
+    column: $table.ownerUserId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get businessMembershipId => $composableBuilder(
+    column: $table.businessMembershipId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get businessLocationId => $composableBuilder(
+    column: $table.businessLocationId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get dayOfWeek => $composableBuilder(
+    column: $table.dayOfWeek,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isRestDay => $composableBuilder(
+    column: $table.isRestDay,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get startsAt => $composableBuilder(
+    column: $table.startsAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get endsAt => $composableBuilder(
+    column: $table.endsAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get endDayOffset => $composableBuilder(
+    column: $table.endDayOffset,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get effectiveFrom => $composableBuilder(
+    column: $table.effectiveFrom,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get effectiveTo => $composableBuilder(
+    column: $table.effectiveTo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$EmployeeWorkScheduleRecordsTableOrderingComposer
+    extends Composer<_$AppDatabase, $EmployeeWorkScheduleRecordsTable> {
+  $$EmployeeWorkScheduleRecordsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ownerUserId => $composableBuilder(
+    column: $table.ownerUserId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get businessMembershipId => $composableBuilder(
+    column: $table.businessMembershipId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get businessLocationId => $composableBuilder(
+    column: $table.businessLocationId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get dayOfWeek => $composableBuilder(
+    column: $table.dayOfWeek,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isRestDay => $composableBuilder(
+    column: $table.isRestDay,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get startsAt => $composableBuilder(
+    column: $table.startsAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get endsAt => $composableBuilder(
+    column: $table.endsAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get endDayOffset => $composableBuilder(
+    column: $table.endDayOffset,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get effectiveFrom => $composableBuilder(
+    column: $table.effectiveFrom,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get effectiveTo => $composableBuilder(
+    column: $table.effectiveTo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$EmployeeWorkScheduleRecordsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $EmployeeWorkScheduleRecordsTable> {
+  $$EmployeeWorkScheduleRecordsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get ownerUserId => $composableBuilder(
+    column: $table.ownerUserId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get businessMembershipId => $composableBuilder(
+    column: $table.businessMembershipId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get businessLocationId => $composableBuilder(
+    column: $table.businessLocationId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get dayOfWeek =>
+      $composableBuilder(column: $table.dayOfWeek, builder: (column) => column);
+
+  GeneratedColumn<bool> get isRestDay =>
+      $composableBuilder(column: $table.isRestDay, builder: (column) => column);
+
+  GeneratedColumn<String> get startsAt =>
+      $composableBuilder(column: $table.startsAt, builder: (column) => column);
+
+  GeneratedColumn<String> get endsAt =>
+      $composableBuilder(column: $table.endsAt, builder: (column) => column);
+
+  GeneratedColumn<int> get endDayOffset => $composableBuilder(
+    column: $table.endDayOffset,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get effectiveFrom => $composableBuilder(
+    column: $table.effectiveFrom,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get effectiveTo => $composableBuilder(
+    column: $table.effectiveTo,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get version =>
+      $composableBuilder(column: $table.version, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$EmployeeWorkScheduleRecordsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $EmployeeWorkScheduleRecordsTable,
+          EmployeeWorkScheduleRecord,
+          $$EmployeeWorkScheduleRecordsTableFilterComposer,
+          $$EmployeeWorkScheduleRecordsTableOrderingComposer,
+          $$EmployeeWorkScheduleRecordsTableAnnotationComposer,
+          $$EmployeeWorkScheduleRecordsTableCreateCompanionBuilder,
+          $$EmployeeWorkScheduleRecordsTableUpdateCompanionBuilder,
+          (
+            EmployeeWorkScheduleRecord,
+            BaseReferences<
+              _$AppDatabase,
+              $EmployeeWorkScheduleRecordsTable,
+              EmployeeWorkScheduleRecord
+            >,
+          ),
+          EmployeeWorkScheduleRecord,
+          PrefetchHooks Function()
+        > {
+  $$EmployeeWorkScheduleRecordsTableTableManager(
+    _$AppDatabase db,
+    $EmployeeWorkScheduleRecordsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$EmployeeWorkScheduleRecordsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$EmployeeWorkScheduleRecordsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$EmployeeWorkScheduleRecordsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> ownerUserId = const Value.absent(),
+                Value<String> businessMembershipId = const Value.absent(),
+                Value<String> businessLocationId = const Value.absent(),
+                Value<int> dayOfWeek = const Value.absent(),
+                Value<bool> isRestDay = const Value.absent(),
+                Value<String?> startsAt = const Value.absent(),
+                Value<String?> endsAt = const Value.absent(),
+                Value<int> endDayOffset = const Value.absent(),
+                Value<String> effectiveFrom = const Value.absent(),
+                Value<String?> effectiveTo = const Value.absent(),
+                Value<int> version = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => EmployeeWorkScheduleRecordsCompanion(
+                id: id,
+                ownerUserId: ownerUserId,
+                businessMembershipId: businessMembershipId,
+                businessLocationId: businessLocationId,
+                dayOfWeek: dayOfWeek,
+                isRestDay: isRestDay,
+                startsAt: startsAt,
+                endsAt: endsAt,
+                endDayOffset: endDayOffset,
+                effectiveFrom: effectiveFrom,
+                effectiveTo: effectiveTo,
+                version: version,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String ownerUserId,
+                required String businessMembershipId,
+                required String businessLocationId,
+                required int dayOfWeek,
+                Value<bool> isRestDay = const Value.absent(),
+                Value<String?> startsAt = const Value.absent(),
+                Value<String?> endsAt = const Value.absent(),
+                Value<int> endDayOffset = const Value.absent(),
+                required String effectiveFrom,
+                Value<String?> effectiveTo = const Value.absent(),
+                Value<int> version = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => EmployeeWorkScheduleRecordsCompanion.insert(
+                id: id,
+                ownerUserId: ownerUserId,
+                businessMembershipId: businessMembershipId,
+                businessLocationId: businessLocationId,
+                dayOfWeek: dayOfWeek,
+                isRestDay: isRestDay,
+                startsAt: startsAt,
+                endsAt: endsAt,
+                endDayOffset: endDayOffset,
+                effectiveFrom: effectiveFrom,
+                effectiveTo: effectiveTo,
+                version: version,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$EmployeeWorkScheduleRecordsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $EmployeeWorkScheduleRecordsTable,
+      EmployeeWorkScheduleRecord,
+      $$EmployeeWorkScheduleRecordsTableFilterComposer,
+      $$EmployeeWorkScheduleRecordsTableOrderingComposer,
+      $$EmployeeWorkScheduleRecordsTableAnnotationComposer,
+      $$EmployeeWorkScheduleRecordsTableCreateCompanionBuilder,
+      $$EmployeeWorkScheduleRecordsTableUpdateCompanionBuilder,
+      (
+        EmployeeWorkScheduleRecord,
+        BaseReferences<
+          _$AppDatabase,
+          $EmployeeWorkScheduleRecordsTable,
+          EmployeeWorkScheduleRecord
+        >,
+      ),
+      EmployeeWorkScheduleRecord,
+      PrefetchHooks Function()
+    >;
+typedef $$AttendanceRecordsTableCreateCompanionBuilder =
+    AttendanceRecordsCompanion Function({
+      required String id,
+      required String ownerUserId,
+      Value<String?> serverAttendanceId,
+      required String businessMembershipId,
+      required String businessLocationId,
+      required String timezoneAtEvent,
+      required String workDate,
+      Value<DateTime?> checkInReportedAt,
+      Value<DateTime?> checkInReceivedAt,
+      Value<DateTime?> checkInAt,
+      required String checkInSource,
+      Value<bool> checkInTimeTrusted,
+      Value<String> checkInApprovalStatus,
+      Value<String?> checkInApprovedByUserId,
+      Value<DateTime?> checkInApprovedAt,
+      Value<String?> checkInApprovalReason,
+      Value<DateTime?> checkOutReportedAt,
+      Value<DateTime?> checkOutReceivedAt,
+      Value<DateTime?> checkOutAt,
+      Value<String?> checkOutSource,
+      Value<bool> checkOutTimeTrusted,
+      Value<String> checkOutApprovalStatus,
+      Value<String?> checkOutApprovedByUserId,
+      Value<DateTime?> checkOutApprovedAt,
+      Value<String?> checkOutApprovalReason,
+      Value<String?> recordedByUserId,
+      Value<String?> notes,
+      Value<String?> correctedByUserId,
+      Value<String?> correctionReason,
+      Value<DateTime?> correctedAt,
+      Value<bool> requiresReview,
+      Value<int> version,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$AttendanceRecordsTableUpdateCompanionBuilder =
+    AttendanceRecordsCompanion Function({
+      Value<String> id,
+      Value<String> ownerUserId,
+      Value<String?> serverAttendanceId,
+      Value<String> businessMembershipId,
+      Value<String> businessLocationId,
+      Value<String> timezoneAtEvent,
+      Value<String> workDate,
+      Value<DateTime?> checkInReportedAt,
+      Value<DateTime?> checkInReceivedAt,
+      Value<DateTime?> checkInAt,
+      Value<String> checkInSource,
+      Value<bool> checkInTimeTrusted,
+      Value<String> checkInApprovalStatus,
+      Value<String?> checkInApprovedByUserId,
+      Value<DateTime?> checkInApprovedAt,
+      Value<String?> checkInApprovalReason,
+      Value<DateTime?> checkOutReportedAt,
+      Value<DateTime?> checkOutReceivedAt,
+      Value<DateTime?> checkOutAt,
+      Value<String?> checkOutSource,
+      Value<bool> checkOutTimeTrusted,
+      Value<String> checkOutApprovalStatus,
+      Value<String?> checkOutApprovedByUserId,
+      Value<DateTime?> checkOutApprovedAt,
+      Value<String?> checkOutApprovalReason,
+      Value<String?> recordedByUserId,
+      Value<String?> notes,
+      Value<String?> correctedByUserId,
+      Value<String?> correctionReason,
+      Value<DateTime?> correctedAt,
+      Value<bool> requiresReview,
+      Value<int> version,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$AttendanceRecordsTableFilterComposer
+    extends Composer<_$AppDatabase, $AttendanceRecordsTable> {
+  $$AttendanceRecordsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ownerUserId => $composableBuilder(
+    column: $table.ownerUserId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get serverAttendanceId => $composableBuilder(
+    column: $table.serverAttendanceId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get businessMembershipId => $composableBuilder(
+    column: $table.businessMembershipId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get businessLocationId => $composableBuilder(
+    column: $table.businessLocationId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get timezoneAtEvent => $composableBuilder(
+    column: $table.timezoneAtEvent,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get workDate => $composableBuilder(
+    column: $table.workDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get checkInReportedAt => $composableBuilder(
+    column: $table.checkInReportedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get checkInReceivedAt => $composableBuilder(
+    column: $table.checkInReceivedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get checkInAt => $composableBuilder(
+    column: $table.checkInAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get checkInSource => $composableBuilder(
+    column: $table.checkInSource,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get checkInTimeTrusted => $composableBuilder(
+    column: $table.checkInTimeTrusted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get checkInApprovalStatus => $composableBuilder(
+    column: $table.checkInApprovalStatus,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get checkInApprovedByUserId => $composableBuilder(
+    column: $table.checkInApprovedByUserId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get checkInApprovedAt => $composableBuilder(
+    column: $table.checkInApprovedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get checkInApprovalReason => $composableBuilder(
+    column: $table.checkInApprovalReason,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get checkOutReportedAt => $composableBuilder(
+    column: $table.checkOutReportedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get checkOutReceivedAt => $composableBuilder(
+    column: $table.checkOutReceivedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get checkOutAt => $composableBuilder(
+    column: $table.checkOutAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get checkOutSource => $composableBuilder(
+    column: $table.checkOutSource,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get checkOutTimeTrusted => $composableBuilder(
+    column: $table.checkOutTimeTrusted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get checkOutApprovalStatus => $composableBuilder(
+    column: $table.checkOutApprovalStatus,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get checkOutApprovedByUserId => $composableBuilder(
+    column: $table.checkOutApprovedByUserId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get checkOutApprovedAt => $composableBuilder(
+    column: $table.checkOutApprovedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get checkOutApprovalReason => $composableBuilder(
+    column: $table.checkOutApprovalReason,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get recordedByUserId => $composableBuilder(
+    column: $table.recordedByUserId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get correctedByUserId => $composableBuilder(
+    column: $table.correctedByUserId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get correctionReason => $composableBuilder(
+    column: $table.correctionReason,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get correctedAt => $composableBuilder(
+    column: $table.correctedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get requiresReview => $composableBuilder(
+    column: $table.requiresReview,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$AttendanceRecordsTableOrderingComposer
+    extends Composer<_$AppDatabase, $AttendanceRecordsTable> {
+  $$AttendanceRecordsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ownerUserId => $composableBuilder(
+    column: $table.ownerUserId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get serverAttendanceId => $composableBuilder(
+    column: $table.serverAttendanceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get businessMembershipId => $composableBuilder(
+    column: $table.businessMembershipId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get businessLocationId => $composableBuilder(
+    column: $table.businessLocationId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get timezoneAtEvent => $composableBuilder(
+    column: $table.timezoneAtEvent,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get workDate => $composableBuilder(
+    column: $table.workDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get checkInReportedAt => $composableBuilder(
+    column: $table.checkInReportedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get checkInReceivedAt => $composableBuilder(
+    column: $table.checkInReceivedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get checkInAt => $composableBuilder(
+    column: $table.checkInAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get checkInSource => $composableBuilder(
+    column: $table.checkInSource,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get checkInTimeTrusted => $composableBuilder(
+    column: $table.checkInTimeTrusted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get checkInApprovalStatus => $composableBuilder(
+    column: $table.checkInApprovalStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get checkInApprovedByUserId => $composableBuilder(
+    column: $table.checkInApprovedByUserId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get checkInApprovedAt => $composableBuilder(
+    column: $table.checkInApprovedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get checkInApprovalReason => $composableBuilder(
+    column: $table.checkInApprovalReason,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get checkOutReportedAt => $composableBuilder(
+    column: $table.checkOutReportedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get checkOutReceivedAt => $composableBuilder(
+    column: $table.checkOutReceivedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get checkOutAt => $composableBuilder(
+    column: $table.checkOutAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get checkOutSource => $composableBuilder(
+    column: $table.checkOutSource,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get checkOutTimeTrusted => $composableBuilder(
+    column: $table.checkOutTimeTrusted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get checkOutApprovalStatus => $composableBuilder(
+    column: $table.checkOutApprovalStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get checkOutApprovedByUserId => $composableBuilder(
+    column: $table.checkOutApprovedByUserId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get checkOutApprovedAt => $composableBuilder(
+    column: $table.checkOutApprovedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get checkOutApprovalReason => $composableBuilder(
+    column: $table.checkOutApprovalReason,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get recordedByUserId => $composableBuilder(
+    column: $table.recordedByUserId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get correctedByUserId => $composableBuilder(
+    column: $table.correctedByUserId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get correctionReason => $composableBuilder(
+    column: $table.correctionReason,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get correctedAt => $composableBuilder(
+    column: $table.correctedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get requiresReview => $composableBuilder(
+    column: $table.requiresReview,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AttendanceRecordsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AttendanceRecordsTable> {
+  $$AttendanceRecordsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get ownerUserId => $composableBuilder(
+    column: $table.ownerUserId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get serverAttendanceId => $composableBuilder(
+    column: $table.serverAttendanceId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get businessMembershipId => $composableBuilder(
+    column: $table.businessMembershipId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get businessLocationId => $composableBuilder(
+    column: $table.businessLocationId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get timezoneAtEvent => $composableBuilder(
+    column: $table.timezoneAtEvent,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get workDate =>
+      $composableBuilder(column: $table.workDate, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get checkInReportedAt => $composableBuilder(
+    column: $table.checkInReportedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get checkInReceivedAt => $composableBuilder(
+    column: $table.checkInReceivedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get checkInAt =>
+      $composableBuilder(column: $table.checkInAt, builder: (column) => column);
+
+  GeneratedColumn<String> get checkInSource => $composableBuilder(
+    column: $table.checkInSource,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get checkInTimeTrusted => $composableBuilder(
+    column: $table.checkInTimeTrusted,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get checkInApprovalStatus => $composableBuilder(
+    column: $table.checkInApprovalStatus,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get checkInApprovedByUserId => $composableBuilder(
+    column: $table.checkInApprovedByUserId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get checkInApprovedAt => $composableBuilder(
+    column: $table.checkInApprovedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get checkInApprovalReason => $composableBuilder(
+    column: $table.checkInApprovalReason,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get checkOutReportedAt => $composableBuilder(
+    column: $table.checkOutReportedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get checkOutReceivedAt => $composableBuilder(
+    column: $table.checkOutReceivedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get checkOutAt => $composableBuilder(
+    column: $table.checkOutAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get checkOutSource => $composableBuilder(
+    column: $table.checkOutSource,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get checkOutTimeTrusted => $composableBuilder(
+    column: $table.checkOutTimeTrusted,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get checkOutApprovalStatus => $composableBuilder(
+    column: $table.checkOutApprovalStatus,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get checkOutApprovedByUserId => $composableBuilder(
+    column: $table.checkOutApprovedByUserId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get checkOutApprovedAt => $composableBuilder(
+    column: $table.checkOutApprovedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get checkOutApprovalReason => $composableBuilder(
+    column: $table.checkOutApprovalReason,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get recordedByUserId => $composableBuilder(
+    column: $table.recordedByUserId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<String> get correctedByUserId => $composableBuilder(
+    column: $table.correctedByUserId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get correctionReason => $composableBuilder(
+    column: $table.correctionReason,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get correctedAt => $composableBuilder(
+    column: $table.correctedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get requiresReview => $composableBuilder(
+    column: $table.requiresReview,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get version =>
+      $composableBuilder(column: $table.version, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$AttendanceRecordsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AttendanceRecordsTable,
+          AttendanceRecord,
+          $$AttendanceRecordsTableFilterComposer,
+          $$AttendanceRecordsTableOrderingComposer,
+          $$AttendanceRecordsTableAnnotationComposer,
+          $$AttendanceRecordsTableCreateCompanionBuilder,
+          $$AttendanceRecordsTableUpdateCompanionBuilder,
+          (
+            AttendanceRecord,
+            BaseReferences<
+              _$AppDatabase,
+              $AttendanceRecordsTable,
+              AttendanceRecord
+            >,
+          ),
+          AttendanceRecord,
+          PrefetchHooks Function()
+        > {
+  $$AttendanceRecordsTableTableManager(
+    _$AppDatabase db,
+    $AttendanceRecordsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AttendanceRecordsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AttendanceRecordsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AttendanceRecordsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> ownerUserId = const Value.absent(),
+                Value<String?> serverAttendanceId = const Value.absent(),
+                Value<String> businessMembershipId = const Value.absent(),
+                Value<String> businessLocationId = const Value.absent(),
+                Value<String> timezoneAtEvent = const Value.absent(),
+                Value<String> workDate = const Value.absent(),
+                Value<DateTime?> checkInReportedAt = const Value.absent(),
+                Value<DateTime?> checkInReceivedAt = const Value.absent(),
+                Value<DateTime?> checkInAt = const Value.absent(),
+                Value<String> checkInSource = const Value.absent(),
+                Value<bool> checkInTimeTrusted = const Value.absent(),
+                Value<String> checkInApprovalStatus = const Value.absent(),
+                Value<String?> checkInApprovedByUserId = const Value.absent(),
+                Value<DateTime?> checkInApprovedAt = const Value.absent(),
+                Value<String?> checkInApprovalReason = const Value.absent(),
+                Value<DateTime?> checkOutReportedAt = const Value.absent(),
+                Value<DateTime?> checkOutReceivedAt = const Value.absent(),
+                Value<DateTime?> checkOutAt = const Value.absent(),
+                Value<String?> checkOutSource = const Value.absent(),
+                Value<bool> checkOutTimeTrusted = const Value.absent(),
+                Value<String> checkOutApprovalStatus = const Value.absent(),
+                Value<String?> checkOutApprovedByUserId = const Value.absent(),
+                Value<DateTime?> checkOutApprovedAt = const Value.absent(),
+                Value<String?> checkOutApprovalReason = const Value.absent(),
+                Value<String?> recordedByUserId = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                Value<String?> correctedByUserId = const Value.absent(),
+                Value<String?> correctionReason = const Value.absent(),
+                Value<DateTime?> correctedAt = const Value.absent(),
+                Value<bool> requiresReview = const Value.absent(),
+                Value<int> version = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AttendanceRecordsCompanion(
+                id: id,
+                ownerUserId: ownerUserId,
+                serverAttendanceId: serverAttendanceId,
+                businessMembershipId: businessMembershipId,
+                businessLocationId: businessLocationId,
+                timezoneAtEvent: timezoneAtEvent,
+                workDate: workDate,
+                checkInReportedAt: checkInReportedAt,
+                checkInReceivedAt: checkInReceivedAt,
+                checkInAt: checkInAt,
+                checkInSource: checkInSource,
+                checkInTimeTrusted: checkInTimeTrusted,
+                checkInApprovalStatus: checkInApprovalStatus,
+                checkInApprovedByUserId: checkInApprovedByUserId,
+                checkInApprovedAt: checkInApprovedAt,
+                checkInApprovalReason: checkInApprovalReason,
+                checkOutReportedAt: checkOutReportedAt,
+                checkOutReceivedAt: checkOutReceivedAt,
+                checkOutAt: checkOutAt,
+                checkOutSource: checkOutSource,
+                checkOutTimeTrusted: checkOutTimeTrusted,
+                checkOutApprovalStatus: checkOutApprovalStatus,
+                checkOutApprovedByUserId: checkOutApprovedByUserId,
+                checkOutApprovedAt: checkOutApprovedAt,
+                checkOutApprovalReason: checkOutApprovalReason,
+                recordedByUserId: recordedByUserId,
+                notes: notes,
+                correctedByUserId: correctedByUserId,
+                correctionReason: correctionReason,
+                correctedAt: correctedAt,
+                requiresReview: requiresReview,
+                version: version,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String ownerUserId,
+                Value<String?> serverAttendanceId = const Value.absent(),
+                required String businessMembershipId,
+                required String businessLocationId,
+                required String timezoneAtEvent,
+                required String workDate,
+                Value<DateTime?> checkInReportedAt = const Value.absent(),
+                Value<DateTime?> checkInReceivedAt = const Value.absent(),
+                Value<DateTime?> checkInAt = const Value.absent(),
+                required String checkInSource,
+                Value<bool> checkInTimeTrusted = const Value.absent(),
+                Value<String> checkInApprovalStatus = const Value.absent(),
+                Value<String?> checkInApprovedByUserId = const Value.absent(),
+                Value<DateTime?> checkInApprovedAt = const Value.absent(),
+                Value<String?> checkInApprovalReason = const Value.absent(),
+                Value<DateTime?> checkOutReportedAt = const Value.absent(),
+                Value<DateTime?> checkOutReceivedAt = const Value.absent(),
+                Value<DateTime?> checkOutAt = const Value.absent(),
+                Value<String?> checkOutSource = const Value.absent(),
+                Value<bool> checkOutTimeTrusted = const Value.absent(),
+                Value<String> checkOutApprovalStatus = const Value.absent(),
+                Value<String?> checkOutApprovedByUserId = const Value.absent(),
+                Value<DateTime?> checkOutApprovedAt = const Value.absent(),
+                Value<String?> checkOutApprovalReason = const Value.absent(),
+                Value<String?> recordedByUserId = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                Value<String?> correctedByUserId = const Value.absent(),
+                Value<String?> correctionReason = const Value.absent(),
+                Value<DateTime?> correctedAt = const Value.absent(),
+                Value<bool> requiresReview = const Value.absent(),
+                Value<int> version = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => AttendanceRecordsCompanion.insert(
+                id: id,
+                ownerUserId: ownerUserId,
+                serverAttendanceId: serverAttendanceId,
+                businessMembershipId: businessMembershipId,
+                businessLocationId: businessLocationId,
+                timezoneAtEvent: timezoneAtEvent,
+                workDate: workDate,
+                checkInReportedAt: checkInReportedAt,
+                checkInReceivedAt: checkInReceivedAt,
+                checkInAt: checkInAt,
+                checkInSource: checkInSource,
+                checkInTimeTrusted: checkInTimeTrusted,
+                checkInApprovalStatus: checkInApprovalStatus,
+                checkInApprovedByUserId: checkInApprovedByUserId,
+                checkInApprovedAt: checkInApprovedAt,
+                checkInApprovalReason: checkInApprovalReason,
+                checkOutReportedAt: checkOutReportedAt,
+                checkOutReceivedAt: checkOutReceivedAt,
+                checkOutAt: checkOutAt,
+                checkOutSource: checkOutSource,
+                checkOutTimeTrusted: checkOutTimeTrusted,
+                checkOutApprovalStatus: checkOutApprovalStatus,
+                checkOutApprovedByUserId: checkOutApprovedByUserId,
+                checkOutApprovedAt: checkOutApprovedAt,
+                checkOutApprovalReason: checkOutApprovalReason,
+                recordedByUserId: recordedByUserId,
+                notes: notes,
+                correctedByUserId: correctedByUserId,
+                correctionReason: correctionReason,
+                correctedAt: correctedAt,
+                requiresReview: requiresReview,
+                version: version,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$AttendanceRecordsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AttendanceRecordsTable,
+      AttendanceRecord,
+      $$AttendanceRecordsTableFilterComposer,
+      $$AttendanceRecordsTableOrderingComposer,
+      $$AttendanceRecordsTableAnnotationComposer,
+      $$AttendanceRecordsTableCreateCompanionBuilder,
+      $$AttendanceRecordsTableUpdateCompanionBuilder,
+      (
+        AttendanceRecord,
+        BaseReferences<
+          _$AppDatabase,
+          $AttendanceRecordsTable,
+          AttendanceRecord
+        >,
+      ),
+      AttendanceRecord,
+      PrefetchHooks Function()
+    >;
+typedef $$EmployeeLeaveRecordsTableCreateCompanionBuilder =
+    EmployeeLeaveRecordsCompanion Function({
+      required String id,
+      required String ownerUserId,
+      required String businessMembershipId,
+      required String type,
+      required String startsOn,
+      required String endsOn,
+      Value<String?> reason,
+      Value<String?> recordedByUserId,
+      Value<int> version,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+typedef $$EmployeeLeaveRecordsTableUpdateCompanionBuilder =
+    EmployeeLeaveRecordsCompanion Function({
+      Value<String> id,
+      Value<String> ownerUserId,
+      Value<String> businessMembershipId,
+      Value<String> type,
+      Value<String> startsOn,
+      Value<String> endsOn,
+      Value<String?> reason,
+      Value<String?> recordedByUserId,
+      Value<int> version,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+
+class $$EmployeeLeaveRecordsTableFilterComposer
+    extends Composer<_$AppDatabase, $EmployeeLeaveRecordsTable> {
+  $$EmployeeLeaveRecordsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ownerUserId => $composableBuilder(
+    column: $table.ownerUserId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get businessMembershipId => $composableBuilder(
+    column: $table.businessMembershipId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get startsOn => $composableBuilder(
+    column: $table.startsOn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get endsOn => $composableBuilder(
+    column: $table.endsOn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reason => $composableBuilder(
+    column: $table.reason,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get recordedByUserId => $composableBuilder(
+    column: $table.recordedByUserId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$EmployeeLeaveRecordsTableOrderingComposer
+    extends Composer<_$AppDatabase, $EmployeeLeaveRecordsTable> {
+  $$EmployeeLeaveRecordsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ownerUserId => $composableBuilder(
+    column: $table.ownerUserId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get businessMembershipId => $composableBuilder(
+    column: $table.businessMembershipId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get startsOn => $composableBuilder(
+    column: $table.startsOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get endsOn => $composableBuilder(
+    column: $table.endsOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reason => $composableBuilder(
+    column: $table.reason,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get recordedByUserId => $composableBuilder(
+    column: $table.recordedByUserId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$EmployeeLeaveRecordsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $EmployeeLeaveRecordsTable> {
+  $$EmployeeLeaveRecordsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get ownerUserId => $composableBuilder(
+    column: $table.ownerUserId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get businessMembershipId => $composableBuilder(
+    column: $table.businessMembershipId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<String> get startsOn =>
+      $composableBuilder(column: $table.startsOn, builder: (column) => column);
+
+  GeneratedColumn<String> get endsOn =>
+      $composableBuilder(column: $table.endsOn, builder: (column) => column);
+
+  GeneratedColumn<String> get reason =>
+      $composableBuilder(column: $table.reason, builder: (column) => column);
+
+  GeneratedColumn<String> get recordedByUserId => $composableBuilder(
+    column: $table.recordedByUserId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get version =>
+      $composableBuilder(column: $table.version, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+}
+
+class $$EmployeeLeaveRecordsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $EmployeeLeaveRecordsTable,
+          EmployeeLeaveRecord,
+          $$EmployeeLeaveRecordsTableFilterComposer,
+          $$EmployeeLeaveRecordsTableOrderingComposer,
+          $$EmployeeLeaveRecordsTableAnnotationComposer,
+          $$EmployeeLeaveRecordsTableCreateCompanionBuilder,
+          $$EmployeeLeaveRecordsTableUpdateCompanionBuilder,
+          (
+            EmployeeLeaveRecord,
+            BaseReferences<
+              _$AppDatabase,
+              $EmployeeLeaveRecordsTable,
+              EmployeeLeaveRecord
+            >,
+          ),
+          EmployeeLeaveRecord,
+          PrefetchHooks Function()
+        > {
+  $$EmployeeLeaveRecordsTableTableManager(
+    _$AppDatabase db,
+    $EmployeeLeaveRecordsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$EmployeeLeaveRecordsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$EmployeeLeaveRecordsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$EmployeeLeaveRecordsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> ownerUserId = const Value.absent(),
+                Value<String> businessMembershipId = const Value.absent(),
+                Value<String> type = const Value.absent(),
+                Value<String> startsOn = const Value.absent(),
+                Value<String> endsOn = const Value.absent(),
+                Value<String?> reason = const Value.absent(),
+                Value<String?> recordedByUserId = const Value.absent(),
+                Value<int> version = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => EmployeeLeaveRecordsCompanion(
+                id: id,
+                ownerUserId: ownerUserId,
+                businessMembershipId: businessMembershipId,
+                type: type,
+                startsOn: startsOn,
+                endsOn: endsOn,
+                reason: reason,
+                recordedByUserId: recordedByUserId,
+                version: version,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String ownerUserId,
+                required String businessMembershipId,
+                required String type,
+                required String startsOn,
+                required String endsOn,
+                Value<String?> reason = const Value.absent(),
+                Value<String?> recordedByUserId = const Value.absent(),
+                Value<int> version = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => EmployeeLeaveRecordsCompanion.insert(
+                id: id,
+                ownerUserId: ownerUserId,
+                businessMembershipId: businessMembershipId,
+                type: type,
+                startsOn: startsOn,
+                endsOn: endsOn,
+                reason: reason,
+                recordedByUserId: recordedByUserId,
+                version: version,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$EmployeeLeaveRecordsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $EmployeeLeaveRecordsTable,
+      EmployeeLeaveRecord,
+      $$EmployeeLeaveRecordsTableFilterComposer,
+      $$EmployeeLeaveRecordsTableOrderingComposer,
+      $$EmployeeLeaveRecordsTableAnnotationComposer,
+      $$EmployeeLeaveRecordsTableCreateCompanionBuilder,
+      $$EmployeeLeaveRecordsTableUpdateCompanionBuilder,
+      (
+        EmployeeLeaveRecord,
+        BaseReferences<
+          _$AppDatabase,
+          $EmployeeLeaveRecordsTable,
+          EmployeeLeaveRecord
+        >,
+      ),
+      EmployeeLeaveRecord,
+      PrefetchHooks Function()
+    >;
+typedef $$BusinessMembershipCacheRecordsTableCreateCompanionBuilder =
+    BusinessMembershipCacheRecordsCompanion Function({
+      required String ownerUserId,
+      required String businessMembershipId,
+      required String userId,
+      required String businessId,
+      required String status,
+      required String roleCodesJson,
+      required DateTime joinedAt,
+      Value<int> version,
+      required DateTime cacheExpiresAt,
+      required DateTime lastSyncedAt,
+      Value<int> rowid,
+    });
+typedef $$BusinessMembershipCacheRecordsTableUpdateCompanionBuilder =
+    BusinessMembershipCacheRecordsCompanion Function({
+      Value<String> ownerUserId,
+      Value<String> businessMembershipId,
+      Value<String> userId,
+      Value<String> businessId,
+      Value<String> status,
+      Value<String> roleCodesJson,
+      Value<DateTime> joinedAt,
+      Value<int> version,
+      Value<DateTime> cacheExpiresAt,
+      Value<DateTime> lastSyncedAt,
+      Value<int> rowid,
+    });
+
+class $$BusinessMembershipCacheRecordsTableFilterComposer
+    extends Composer<_$AppDatabase, $BusinessMembershipCacheRecordsTable> {
+  $$BusinessMembershipCacheRecordsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get ownerUserId => $composableBuilder(
+    column: $table.ownerUserId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get businessMembershipId => $composableBuilder(
+    column: $table.businessMembershipId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get businessId => $composableBuilder(
+    column: $table.businessId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get roleCodesJson => $composableBuilder(
+    column: $table.roleCodesJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get joinedAt => $composableBuilder(
+    column: $table.joinedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get cacheExpiresAt => $composableBuilder(
+    column: $table.cacheExpiresAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$BusinessMembershipCacheRecordsTableOrderingComposer
+    extends Composer<_$AppDatabase, $BusinessMembershipCacheRecordsTable> {
+  $$BusinessMembershipCacheRecordsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get ownerUserId => $composableBuilder(
+    column: $table.ownerUserId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get businessMembershipId => $composableBuilder(
+    column: $table.businessMembershipId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get businessId => $composableBuilder(
+    column: $table.businessId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get roleCodesJson => $composableBuilder(
+    column: $table.roleCodesJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get joinedAt => $composableBuilder(
+    column: $table.joinedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get cacheExpiresAt => $composableBuilder(
+    column: $table.cacheExpiresAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$BusinessMembershipCacheRecordsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $BusinessMembershipCacheRecordsTable> {
+  $$BusinessMembershipCacheRecordsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get ownerUserId => $composableBuilder(
+    column: $table.ownerUserId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get businessMembershipId => $composableBuilder(
+    column: $table.businessMembershipId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
+
+  GeneratedColumn<String> get businessId => $composableBuilder(
+    column: $table.businessId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get roleCodesJson => $composableBuilder(
+    column: $table.roleCodesJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get joinedAt =>
+      $composableBuilder(column: $table.joinedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get version =>
+      $composableBuilder(column: $table.version, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get cacheExpiresAt => $composableBuilder(
+    column: $table.cacheExpiresAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => column,
+  );
+}
+
+class $$BusinessMembershipCacheRecordsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $BusinessMembershipCacheRecordsTable,
+          BusinessMembershipCacheRecord,
+          $$BusinessMembershipCacheRecordsTableFilterComposer,
+          $$BusinessMembershipCacheRecordsTableOrderingComposer,
+          $$BusinessMembershipCacheRecordsTableAnnotationComposer,
+          $$BusinessMembershipCacheRecordsTableCreateCompanionBuilder,
+          $$BusinessMembershipCacheRecordsTableUpdateCompanionBuilder,
+          (
+            BusinessMembershipCacheRecord,
+            BaseReferences<
+              _$AppDatabase,
+              $BusinessMembershipCacheRecordsTable,
+              BusinessMembershipCacheRecord
+            >,
+          ),
+          BusinessMembershipCacheRecord,
+          PrefetchHooks Function()
+        > {
+  $$BusinessMembershipCacheRecordsTableTableManager(
+    _$AppDatabase db,
+    $BusinessMembershipCacheRecordsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BusinessMembershipCacheRecordsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$BusinessMembershipCacheRecordsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$BusinessMembershipCacheRecordsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> ownerUserId = const Value.absent(),
+                Value<String> businessMembershipId = const Value.absent(),
+                Value<String> userId = const Value.absent(),
+                Value<String> businessId = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String> roleCodesJson = const Value.absent(),
+                Value<DateTime> joinedAt = const Value.absent(),
+                Value<int> version = const Value.absent(),
+                Value<DateTime> cacheExpiresAt = const Value.absent(),
+                Value<DateTime> lastSyncedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BusinessMembershipCacheRecordsCompanion(
+                ownerUserId: ownerUserId,
+                businessMembershipId: businessMembershipId,
+                userId: userId,
+                businessId: businessId,
+                status: status,
+                roleCodesJson: roleCodesJson,
+                joinedAt: joinedAt,
+                version: version,
+                cacheExpiresAt: cacheExpiresAt,
+                lastSyncedAt: lastSyncedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String ownerUserId,
+                required String businessMembershipId,
+                required String userId,
+                required String businessId,
+                required String status,
+                required String roleCodesJson,
+                required DateTime joinedAt,
+                Value<int> version = const Value.absent(),
+                required DateTime cacheExpiresAt,
+                required DateTime lastSyncedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => BusinessMembershipCacheRecordsCompanion.insert(
+                ownerUserId: ownerUserId,
+                businessMembershipId: businessMembershipId,
+                userId: userId,
+                businessId: businessId,
+                status: status,
+                roleCodesJson: roleCodesJson,
+                joinedAt: joinedAt,
+                version: version,
+                cacheExpiresAt: cacheExpiresAt,
+                lastSyncedAt: lastSyncedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$BusinessMembershipCacheRecordsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $BusinessMembershipCacheRecordsTable,
+      BusinessMembershipCacheRecord,
+      $$BusinessMembershipCacheRecordsTableFilterComposer,
+      $$BusinessMembershipCacheRecordsTableOrderingComposer,
+      $$BusinessMembershipCacheRecordsTableAnnotationComposer,
+      $$BusinessMembershipCacheRecordsTableCreateCompanionBuilder,
+      $$BusinessMembershipCacheRecordsTableUpdateCompanionBuilder,
+      (
+        BusinessMembershipCacheRecord,
+        BaseReferences<
+          _$AppDatabase,
+          $BusinessMembershipCacheRecordsTable,
+          BusinessMembershipCacheRecord
+        >,
+      ),
+      BusinessMembershipCacheRecord,
+      PrefetchHooks Function()
+    >;
+typedef $$BusinessLocationCacheRecordsTableCreateCompanionBuilder =
+    BusinessLocationCacheRecordsCompanion Function({
+      required String ownerUserId,
+      required String businessId,
+      required String locationId,
+      required String timezone,
+      required String name,
+      Value<int> version,
+      required DateTime cacheExpiresAt,
+      required DateTime lastSyncedAt,
+      Value<int> rowid,
+    });
+typedef $$BusinessLocationCacheRecordsTableUpdateCompanionBuilder =
+    BusinessLocationCacheRecordsCompanion Function({
+      Value<String> ownerUserId,
+      Value<String> businessId,
+      Value<String> locationId,
+      Value<String> timezone,
+      Value<String> name,
+      Value<int> version,
+      Value<DateTime> cacheExpiresAt,
+      Value<DateTime> lastSyncedAt,
+      Value<int> rowid,
+    });
+
+class $$BusinessLocationCacheRecordsTableFilterComposer
+    extends Composer<_$AppDatabase, $BusinessLocationCacheRecordsTable> {
+  $$BusinessLocationCacheRecordsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get ownerUserId => $composableBuilder(
+    column: $table.ownerUserId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get businessId => $composableBuilder(
+    column: $table.businessId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get locationId => $composableBuilder(
+    column: $table.locationId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get timezone => $composableBuilder(
+    column: $table.timezone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get cacheExpiresAt => $composableBuilder(
+    column: $table.cacheExpiresAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$BusinessLocationCacheRecordsTableOrderingComposer
+    extends Composer<_$AppDatabase, $BusinessLocationCacheRecordsTable> {
+  $$BusinessLocationCacheRecordsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get ownerUserId => $composableBuilder(
+    column: $table.ownerUserId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get businessId => $composableBuilder(
+    column: $table.businessId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get locationId => $composableBuilder(
+    column: $table.locationId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get timezone => $composableBuilder(
+    column: $table.timezone,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get cacheExpiresAt => $composableBuilder(
+    column: $table.cacheExpiresAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$BusinessLocationCacheRecordsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $BusinessLocationCacheRecordsTable> {
+  $$BusinessLocationCacheRecordsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get ownerUserId => $composableBuilder(
+    column: $table.ownerUserId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get businessId => $composableBuilder(
+    column: $table.businessId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get locationId => $composableBuilder(
+    column: $table.locationId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get timezone =>
+      $composableBuilder(column: $table.timezone, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get version =>
+      $composableBuilder(column: $table.version, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get cacheExpiresAt => $composableBuilder(
+    column: $table.cacheExpiresAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => column,
+  );
+}
+
+class $$BusinessLocationCacheRecordsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $BusinessLocationCacheRecordsTable,
+          BusinessLocationCacheRecord,
+          $$BusinessLocationCacheRecordsTableFilterComposer,
+          $$BusinessLocationCacheRecordsTableOrderingComposer,
+          $$BusinessLocationCacheRecordsTableAnnotationComposer,
+          $$BusinessLocationCacheRecordsTableCreateCompanionBuilder,
+          $$BusinessLocationCacheRecordsTableUpdateCompanionBuilder,
+          (
+            BusinessLocationCacheRecord,
+            BaseReferences<
+              _$AppDatabase,
+              $BusinessLocationCacheRecordsTable,
+              BusinessLocationCacheRecord
+            >,
+          ),
+          BusinessLocationCacheRecord,
+          PrefetchHooks Function()
+        > {
+  $$BusinessLocationCacheRecordsTableTableManager(
+    _$AppDatabase db,
+    $BusinessLocationCacheRecordsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BusinessLocationCacheRecordsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$BusinessLocationCacheRecordsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$BusinessLocationCacheRecordsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> ownerUserId = const Value.absent(),
+                Value<String> businessId = const Value.absent(),
+                Value<String> locationId = const Value.absent(),
+                Value<String> timezone = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> version = const Value.absent(),
+                Value<DateTime> cacheExpiresAt = const Value.absent(),
+                Value<DateTime> lastSyncedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BusinessLocationCacheRecordsCompanion(
+                ownerUserId: ownerUserId,
+                businessId: businessId,
+                locationId: locationId,
+                timezone: timezone,
+                name: name,
+                version: version,
+                cacheExpiresAt: cacheExpiresAt,
+                lastSyncedAt: lastSyncedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String ownerUserId,
+                required String businessId,
+                required String locationId,
+                required String timezone,
+                required String name,
+                Value<int> version = const Value.absent(),
+                required DateTime cacheExpiresAt,
+                required DateTime lastSyncedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => BusinessLocationCacheRecordsCompanion.insert(
+                ownerUserId: ownerUserId,
+                businessId: businessId,
+                locationId: locationId,
+                timezone: timezone,
+                name: name,
+                version: version,
+                cacheExpiresAt: cacheExpiresAt,
+                lastSyncedAt: lastSyncedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$BusinessLocationCacheRecordsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $BusinessLocationCacheRecordsTable,
+      BusinessLocationCacheRecord,
+      $$BusinessLocationCacheRecordsTableFilterComposer,
+      $$BusinessLocationCacheRecordsTableOrderingComposer,
+      $$BusinessLocationCacheRecordsTableAnnotationComposer,
+      $$BusinessLocationCacheRecordsTableCreateCompanionBuilder,
+      $$BusinessLocationCacheRecordsTableUpdateCompanionBuilder,
+      (
+        BusinessLocationCacheRecord,
+        BaseReferences<
+          _$AppDatabase,
+          $BusinessLocationCacheRecordsTable,
+          BusinessLocationCacheRecord
+        >,
+      ),
+      BusinessLocationCacheRecord,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -12559,4 +19700,26 @@ class $AppDatabaseManager {
       $$NotificationRecordsTableTableManager(_db, _db.notificationRecords);
   $$SyncOperationsTableTableManager get syncOperations =>
       $$SyncOperationsTableTableManager(_db, _db.syncOperations);
+  $$EmployeeWorkScheduleRecordsTableTableManager
+  get employeeWorkScheduleRecords =>
+      $$EmployeeWorkScheduleRecordsTableTableManager(
+        _db,
+        _db.employeeWorkScheduleRecords,
+      );
+  $$AttendanceRecordsTableTableManager get attendanceRecords =>
+      $$AttendanceRecordsTableTableManager(_db, _db.attendanceRecords);
+  $$EmployeeLeaveRecordsTableTableManager get employeeLeaveRecords =>
+      $$EmployeeLeaveRecordsTableTableManager(_db, _db.employeeLeaveRecords);
+  $$BusinessMembershipCacheRecordsTableTableManager
+  get businessMembershipCacheRecords =>
+      $$BusinessMembershipCacheRecordsTableTableManager(
+        _db,
+        _db.businessMembershipCacheRecords,
+      );
+  $$BusinessLocationCacheRecordsTableTableManager
+  get businessLocationCacheRecords =>
+      $$BusinessLocationCacheRecordsTableTableManager(
+        _db,
+        _db.businessLocationCacheRecords,
+      );
 }

@@ -9,6 +9,10 @@ import 'package:talbytk_api/src/auth/api_key_auth.dart';
 import 'package:talbytk_api/src/auth/basic_auth.dart';
 import 'package:talbytk_api/src/auth/bearer_auth.dart';
 import 'package:talbytk_api/src/auth/oauth.dart';
+import 'package:talbytk_api/src/api/attendance_calendar_api.dart';
+import 'package:talbytk_api/src/api/attendance_event_api.dart';
+import 'package:talbytk_api/src/api/attendance_pin_api.dart';
+import 'package:talbytk_api/src/api/attendance_read_api.dart';
 import 'package:talbytk_api/src/api/auth_api.dart';
 import 'package:talbytk_api/src/api/business_api.dart';
 import 'package:talbytk_api/src/api/business_contact_api.dart';
@@ -116,6 +120,30 @@ class TalbytkApi {
     if (this.dio.interceptors.any((i) => i is ApiKeyAuthInterceptor)) {
       (this.dio.interceptors.firstWhere((element) => element is ApiKeyAuthInterceptor) as ApiKeyAuthInterceptor).apiKeys.remove(name);
     }
+  }
+
+  /// Get AttendanceCalendarApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  AttendanceCalendarApi getAttendanceCalendarApi() {
+    return AttendanceCalendarApi(dio, serializers);
+  }
+
+  /// Get AttendanceEventApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  AttendanceEventApi getAttendanceEventApi() {
+    return AttendanceEventApi(dio, serializers);
+  }
+
+  /// Get AttendancePinApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  AttendancePinApi getAttendancePinApi() {
+    return AttendancePinApi(dio, serializers);
+  }
+
+  /// Get AttendanceReadApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  AttendanceReadApi getAttendanceReadApi() {
+    return AttendanceReadApi(dio, serializers);
   }
 
   /// Get AuthApi instance, base route and serializer can be overridden by a given but be careful,

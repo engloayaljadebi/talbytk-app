@@ -4,6 +4,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite;
 import 'package:talbytk/core/database/app_database.dart';
+import 'legacy_ownership_schema_fixture.dart';
 
 void main() {
   test('v15 to v16 creates active selection and preserves cart data', () async {
@@ -113,7 +114,7 @@ void main() {
     final raw = sqlite.sqlite3.open(file.path);
 
     try {
-      expect(raw.select('PRAGMA user_version;').single.values.single, 17);
+      expect(raw.select('PRAGMA user_version;').single.values.single, 18);
 
       final selectionTable = raw.select(
         "SELECT name FROM sqlite_master "
@@ -125,6 +126,32 @@ void main() {
 
       // Reconstruct the previous v15 schema boundary.
       raw.execute('DROP TABLE cart_active_selection_records;');
+      removeV18AttendanceSchemaFromLegacyFixture(raw);
+
+      // Restore the pre-v17 order-item shape in this empty test table.
+      final orderItemCount = raw
+          .select('SELECT COUNT(*) AS total FROM order_item_records;')
+          .single['total'] as int;
+
+      expect(orderItemCount, 0);
+
+      raw.execute('DROP TABLE order_item_records;');
+
+      raw.execute('''
+        CREATE TABLE order_item_records (
+          id TEXT NOT NULL PRIMARY KEY,
+          order_id TEXT NOT NULL REFERENCES order_records(id)
+            ON DELETE CASCADE,
+          product_id TEXT NOT NULL,
+          supplier_id TEXT NOT NULL,
+          supplier_name TEXT NOT NULL DEFAULT '',
+          product_name TEXT NOT NULL,
+          unit_price REAL NOT NULL,
+          quantity INTEGER NOT NULL,
+          image_url TEXT NOT NULL DEFAULT ''
+        );
+      ''');
+
       raw.execute('PRAGMA user_version = 15;');
 
       expect(raw.select('PRAGMA user_version;').single.values.single, 15);
@@ -148,14 +175,14 @@ void main() {
           .select(upgraded.cartActiveSelectionRecords)
           .get();
 
-      expect(upgraded.schemaVersion, 17);
+      expect(upgraded.schemaVersion, 18);
       expect(selections, isEmpty);
 
       final version = await upgraded
           .customSelect('PRAGMA user_version;')
           .getSingle();
 
-      expect(version.read<int>('user_version'), 17);
+      expect(version.read<int>('user_version'), 18);
 
       final carts = await upgraded
           .customSelect(

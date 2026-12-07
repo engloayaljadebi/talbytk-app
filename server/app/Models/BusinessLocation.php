@@ -95,6 +95,28 @@ class BusinessLocation extends Model
     }
 
     /**
+     * نسخ دوام الموظفين المرتبطة بهذا الموقع.
+     */
+    public function employeeWorkSchedules(): HasMany
+    {
+        return $this->hasMany(
+            EmployeeWorkSchedule::class,
+            'business_location_id',
+        );
+    }
+
+    /**
+     * سجلات حضور الموظفين في هذا الموقع.
+     */
+    public function attendanceRecords(): HasMany
+    {
+        return $this->hasMany(
+            AttendanceRecord::class,
+            'business_location_id',
+        );
+    }
+
+    /**
      * تحويل أنواع الحقول تلقائيًا.
      */
     protected function casts(): array

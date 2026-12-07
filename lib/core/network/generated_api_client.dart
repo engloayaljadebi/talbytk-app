@@ -18,6 +18,8 @@
 |
 */
 
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:talbytk_api/talbytk_api.dart';
 
@@ -58,6 +60,12 @@ final class GeneratedApiClient {
           options.headers['Authorization'] = 'Bearer $token';
           handler.next(options);
         },
+        onResponse: (response, handler) {
+          if (!_networkSuccessEvents.isClosed) {
+            _networkSuccessEvents.add(null);
+          }
+          handler.next(response);
+        },
         onError: (error, handler) {
           final requestRevision =
               error.requestOptions.extra[_orderAuthRevisionExtraKey];
@@ -84,15 +92,25 @@ final class GeneratedApiClient {
   String? _accessToken;
   int _authRevision = 0;
 
+  final StreamController<void> _networkSuccessEvents =
+      StreamController<void>.broadcast(sync: true);
+
+  /// Emits whenever any HTTP response succeeds on the shared Dio instance.
+  Stream<void> get onNetworkSuccess => _networkSuccessEvents.stream;
+
   void Function()? onSessionExpired;
 
   factory GeneratedApiClient.create({String? baseUrl}) {
     final client = TalbytkApi(
       basePathOverride: baseUrl ?? ApiEnvironment.baseUrl,
     );
-    if (ApiEnvironment.isInternalTest) {
-      client.dio.options.receiveTimeout = const Duration(seconds: 90);
-    }
+    // Keep sensible timeouts for cryptographic PIN/snapshot calls on slower links;
+    // generated TalbytkApi defaults to 3s receiveTimeout which aborts PBKDF2 provisioning.
+    client.dio.options.connectTimeout = const Duration(seconds: 15);
+    client.dio.options.sendTimeout = const Duration(seconds: 15);
+    client.dio.options.receiveTimeout = ApiEnvironment.isInternalTest
+        ? const Duration(seconds: 90)
+        : const Duration(seconds: 30);
     return GeneratedApiClient._(client);
   }
 

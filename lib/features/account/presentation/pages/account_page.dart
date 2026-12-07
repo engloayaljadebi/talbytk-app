@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:talbytk/core/router/route_names.dart';
+import 'package:talbytk/features/attendance/presentation/providers/attendance_providers.dart';
 import 'package:talbytk/core/theme/app_spacing.dart';
 import 'package:talbytk/core/theme/app_text_styles.dart';
 import 'package:talbytk/core/theme/app_radius.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_widgets.dart';
@@ -109,6 +112,11 @@ class _AccountPageState extends ConsumerState<AccountPage> {
     final businesses = businessState.businesses;
     final selectedBusiness = _selectedBusiness(businesses);
     final user = ref.watch(authProvider).state.user;
+    final cachedKioskBusinessId = (selectedBusiness == null && user != null)
+        ? ref.watch(cachedKioskBusinessIdProvider(user.id)).valueOrNull
+        : null;
+    final effectiveKioskBusinessId =
+        selectedBusiness?.id ?? cachedKioskBusinessId;
     final approvalsAsync = user == null || selectedBusiness == null
         ? null
         : ref.watch(accountBusinessApprovalsProvider(user.id));
@@ -330,6 +338,21 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                 ],
               ),
             const SizedBox(height: 12),
+            if (effectiveKioskBusinessId != null) ...[
+              _AccountSection(
+                title: 'الحضور والانصراف',
+                children: [
+                  _AccountOptionTile(
+                    icon: Icons.badge_outlined,
+                    title: 'جهاز الحضور (Kiosk)',
+                    subtitle: 'تسجيل حضور وانصراف الموظفين بالرقم السري',
+                    onTap: () =>
+                        _openAttendanceKioskById(effectiveKioskBusinessId),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+            ],
             if (selectedBusiness != null && canManageSupplier)
               _SupplierContentTabs(
                 products: productList,
@@ -423,6 +446,14 @@ class _AccountPageState extends ConsumerState<AccountPage> {
   }
 
   // Keep the original orders route and refresh behavior in one place.
+  void _openAttendanceKioskById(String businessId) {
+    final uri = Uri(
+      path: RouteNames.attendanceKiosk,
+      queryParameters: {'businessId': businessId},
+    );
+    GoRouter.of(context).push<void>(uri.toString());
+  }
+
   Future<void> _openReceivedOrders(BusinessEntity business) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(

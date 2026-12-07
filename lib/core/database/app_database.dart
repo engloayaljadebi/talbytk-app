@@ -382,6 +382,179 @@ class NotificationRecords extends Table {
   Set<Column<Object>> get primaryKey => {userId, id};
 }
 
+// -----------------------------------------------------------------------------
+// Attendance / Kiosk local-first tables (Drift schema v18)
+// ownerUserId is local account scope; it is not sent as a trusted server field.
+// -----------------------------------------------------------------------------
+
+abstract final class AttendanceSources {
+  static const String mobile = 'mobile';
+  static const String kiosk = 'kiosk';
+  static const String manager = 'manager';
+  static const String auto = 'auto';
+}
+
+abstract final class AttendanceApprovalStatuses {
+  static const String pending = 'pending';
+  static const String approved = 'approved';
+  static const String rejected = 'rejected';
+}
+
+class EmployeeWorkScheduleRecords extends Table {
+  TextColumn get id => text().withLength(min: 1, max: 36)();
+
+  /// Local account scope. Never inferred from a membership row.
+  TextColumn get ownerUserId => text().withLength(min: 1, max: 36)();
+
+  TextColumn get businessMembershipId =>
+      text().withLength(min: 1, max: 36)();
+
+  TextColumn get businessLocationId => text().withLength(min: 1, max: 36)();
+
+  /// ISO weekday: 1 = Monday ... 7 = Sunday (matches Laravel).
+  IntColumn get dayOfWeek => integer()();
+
+  BoolColumn get isRestDay => boolean().withDefault(const Constant(false))();
+
+  /// Local wall-clock time in HH:mm:ss format.
+  TextColumn get startsAt => text().nullable()();
+  TextColumn get endsAt => text().nullable()();
+
+  /// 0 = ends on the same day; 1 = ends on the following day.
+  IntColumn get endDayOffset => integer().withDefault(const Constant(0))();
+
+  TextColumn get effectiveFrom => text().withLength(min: 10, max: 10)();
+  TextColumn get effectiveTo => text().nullable()();
+
+  IntColumn get version => integer().withDefault(const Constant(1))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+class AttendanceRecords extends Table {
+  TextColumn get id => text().withLength(min: 1, max: 36)();
+
+  /// Local account scope for safe account switching and Outbox ownership.
+  TextColumn get ownerUserId => text().withLength(min: 1, max: 36)();
+
+  /// Set after the server accepts/reconciles this local record.
+  TextColumn get serverAttendanceId => text().nullable()();
+
+  TextColumn get businessMembershipId =>
+      text().withLength(min: 1, max: 36)();
+  TextColumn get businessLocationId => text().withLength(min: 1, max: 36)();
+
+  /// Immutable location timezone snapshot at the time of the punch.
+  TextColumn get timezoneAtEvent => text().withLength(min: 1, max: 64)();
+  TextColumn get workDate => text().withLength(min: 10, max: 10)();
+
+  // Check-in: device time, server receipt time, and official server time.
+  DateTimeColumn get checkInReportedAt => dateTime().nullable()();
+  DateTimeColumn get checkInReceivedAt => dateTime().nullable()();
+  DateTimeColumn get checkInAt => dateTime().nullable()();
+  TextColumn get checkInSource => text().withLength(min: 1, max: 20)();
+  BoolColumn get checkInTimeTrusted =>
+      boolean().withDefault(const Constant(false))();
+  TextColumn get checkInApprovalStatus => text()
+      .withLength(min: 1, max: 20)
+      .withDefault(const Constant(AttendanceApprovalStatuses.pending))();
+  TextColumn get checkInApprovedByUserId => text().nullable()();
+  DateTimeColumn get checkInApprovedAt => dateTime().nullable()();
+  TextColumn get checkInApprovalReason => text().nullable()();
+
+  // Check-out: all fields remain nullable until an actual check-out exists.
+  DateTimeColumn get checkOutReportedAt => dateTime().nullable()();
+  DateTimeColumn get checkOutReceivedAt => dateTime().nullable()();
+  DateTimeColumn get checkOutAt => dateTime().nullable()();
+  TextColumn get checkOutSource => text().nullable()();
+  BoolColumn get checkOutTimeTrusted =>
+      boolean().withDefault(const Constant(false))();
+  TextColumn get checkOutApprovalStatus => text()
+      .withLength(min: 1, max: 20)
+      .withDefault(const Constant(AttendanceApprovalStatuses.pending))();
+  TextColumn get checkOutApprovedByUserId => text().nullable()();
+  DateTimeColumn get checkOutApprovedAt => dateTime().nullable()();
+  TextColumn get checkOutApprovalReason => text().nullable()();
+
+  TextColumn get recordedByUserId => text().nullable()();
+  TextColumn get notes => text().nullable()();
+
+  // Last server-side correction metadata (mirrors the Laravel record model).
+  TextColumn get correctedByUserId => text().nullable()();
+  TextColumn get correctionReason => text().nullable()();
+  DateTimeColumn get correctedAt => dateTime().nullable()();
+
+  /// Set when an offline grace-period rule requires central review.
+  BoolColumn get requiresReview =>
+      boolean().withDefault(const Constant(false))();
+
+  IntColumn get version => integer().withDefault(const Constant(1))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+class EmployeeLeaveRecords extends Table {
+  TextColumn get id => text().withLength(min: 1, max: 36)();
+  TextColumn get ownerUserId => text().withLength(min: 1, max: 36)();
+  TextColumn get businessMembershipId =>
+      text().withLength(min: 1, max: 36)();
+  TextColumn get type => text().withLength(min: 1, max: 30)();
+  TextColumn get startsOn => text().withLength(min: 10, max: 10)();
+  TextColumn get endsOn => text().withLength(min: 10, max: 10)();
+  TextColumn get reason => text().nullable()();
+  TextColumn get recordedByUserId => text().nullable()();
+  IntColumn get version => integer().withDefault(const Constant(1))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+class BusinessMembershipCacheRecords extends Table {
+  TextColumn get ownerUserId => text().withLength(min: 1, max: 36)();
+  TextColumn get businessMembershipId =>
+      text().withLength(min: 1, max: 36)();
+  TextColumn get userId => text().withLength(min: 1, max: 36)();
+  TextColumn get businessId => text().withLength(min: 1, max: 36)();
+
+  /// No default: missing authorization data must remain unknown, not active.
+  TextColumn get status => text().withLength(min: 1, max: 20)();
+  TextColumn get roleCodesJson => text()();
+
+  DateTimeColumn get joinedAt => dateTime()();
+  IntColumn get version => integer().withDefault(const Constant(1))();
+  DateTimeColumn get cacheExpiresAt => dateTime()();
+  DateTimeColumn get lastSyncedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {ownerUserId, businessMembershipId};
+}
+
+class BusinessLocationCacheRecords extends Table {
+  TextColumn get ownerUserId => text().withLength(min: 1, max: 36)();
+  TextColumn get businessId => text().withLength(min: 1, max: 36)();
+  TextColumn get locationId => text().withLength(min: 1, max: 36)();
+
+  /// No default: an unknown timezone must block time-sensitive attendance.
+  TextColumn get timezone => text().withLength(min: 1, max: 64)();
+  TextColumn get name => text().withLength(min: 1, max: 100)();
+
+  IntColumn get version => integer().withDefault(const Constant(1))();
+  DateTimeColumn get cacheExpiresAt => dateTime()();
+  DateTimeColumn get lastSyncedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {ownerUserId, businessId};
+}
+
 @DriftDatabase(
   tables: [
     ProductRecords,
@@ -394,6 +567,11 @@ class NotificationRecords extends Table {
     CartItemRecords,
     NotificationRecords,
     SyncOperations,
+    EmployeeWorkScheduleRecords,
+    AttendanceRecords,
+    EmployeeLeaveRecords,
+    BusinessMembershipCacheRecords,
+    BusinessLocationCacheRecords,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -403,7 +581,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 17;
+  int get schemaVersion => 18;
 
   @override
   MigrationStrategy get migration {
@@ -422,6 +600,8 @@ class AppDatabase extends _$AppDatabase {
           CREATE INDEX cart_items_sort_index
           ON cart_item_records(cart_id, sort_order);
         ''');
+
+        await _createAttendanceIndexesAndConstraints();
       },
       onUpgrade: (Migrator m, int from, int to) async {
         if (from < 2) {
@@ -524,8 +704,514 @@ class AppDatabase extends _$AppDatabase {
         if (from < 17 && to >= 17) {
           await _migrateOrderItemsToV17(m);
         }
+
+        if (from < 18 && to >= 18) {
+          await _migrateToV18(m);
+        }
+      },
+      beforeOpen: (details) async {
+        if (!details.wasCreated && !details.hadUpgrade) {
+          await transaction(() async {
+            await _createAttendanceIndexesAndConstraints(
+              validateExisting: true,
+            );
+          });
+        }
       },
     );
+  }
+
+
+  /// Creates only the five v18 attendance tables. Existing v1-v17 tables and
+  /// data are deliberately untouched. The existence checks make this step
+  /// safe for development databases where a table may already have been added.
+  Future<void> _migrateToV18(Migrator m) async {
+    await transaction(() async {
+      if (!await _tableExists('employee_work_schedule_records')) {
+        await m.createTable(employeeWorkScheduleRecords);
+      }
+      if (!await _tableExists('attendance_records')) {
+        await m.createTable(attendanceRecords);
+      }
+      if (!await _tableExists('employee_leave_records')) {
+        await m.createTable(employeeLeaveRecords);
+      }
+      if (!await _tableExists('business_membership_cache_records')) {
+        await m.createTable(businessMembershipCacheRecords);
+      }
+      if (!await _tableExists('business_location_cache_records')) {
+        await m.createTable(businessLocationCacheRecords);
+      }
+
+      await _createAttendanceIndexesAndConstraints(
+        validateExisting: true,
+      );
+    });
+  }
+
+  Future<bool> _tableExists(String tableName) async {
+    final rows = await customSelect(
+      "SELECT 1 FROM sqlite_master "
+      "WHERE type = 'table' AND name = '$tableName' LIMIT 1;",
+    ).get();
+    return rows.isNotEmpty;
+  }
+
+  /// Shared by fresh installs and v17 -> v18 upgrades.
+  /// These are local integrity constraints; Laravel remains the authority for
+  /// membership, permissions, PIN verification, and final attendance approval.
+  Future<void> _verifyV18AttendanceTableLayouts() async {
+    const expectedPrimaryKeys = <String, Set<String>>{
+      'employee_work_schedule_records': {'id'},
+      'attendance_records': {'id'},
+      'employee_leave_records': {'id'},
+      'business_membership_cache_records': {
+        'owner_user_id', 'business_membership_id',
+      },
+      'business_location_cache_records': {
+        'owner_user_id', 'business_id',
+      },
+    };
+
+    for (final table in allTables) {
+      final name = table.actualTableName;
+      final expectedKey = expectedPrimaryKeys[name];
+
+      if (expectedKey == null) continue;
+
+      final rows = await customSelect(
+        "PRAGMA table_info('$name');",
+      ).get();
+
+      final actual = {
+        for (final row in rows)
+          row.read<String>('name'): row,
+      };
+
+      final expected = table.$columns
+          .map((column) => column.name)
+          .toSet();
+
+      if (actual.length != expected.length ||
+          !actual.keys.toSet().containsAll(expected)) {
+        throw StateError('Incompatible v18 table layout: $name');
+      }
+
+      final actualKey = {
+        for (final row in rows)
+          if (row.read<int>('pk') > 0)
+            row.read<String>('name'),
+      };
+
+      if (actualKey.length != expectedKey.length ||
+          !actualKey.containsAll(expectedKey)) {
+        throw StateError('Incompatible v18 primary key: $name');
+      }
+
+      for (final column in table.$columns) {
+        final row = actual[column.name]!;
+        final notNull = row.read<int>('notnull') == 1;
+
+        if (notNull == column.$nullable) {
+          throw StateError(
+            'Incompatible v18 nullability: $name.${column.name}',
+          );
+        }
+      }
+    }
+
+    final syncColumns = await customSelect(
+      "PRAGMA table_info('sync_operations');",
+    ).get();
+
+    final syncNames = syncColumns
+        .map((row) => row.read<String>('name'))
+        .toSet();
+
+    if (!syncNames.containsAll([
+      'owner_user_id', 'entity_type', 'status', 'created_at',
+    ])) {
+      throw StateError('Incompatible SyncOperations layout for v18');
+    }
+  }
+
+  Future<void> _createAttendanceIndexesAndConstraints({
+    bool validateExisting = false,
+  }) async {
+    await _verifyV18AttendanceTableLayouts();
+
+    final statements = <String>[
+      '''
+      CREATE UNIQUE INDEX IF NOT EXISTS attendance_membership_workdate_unique
+      ON attendance_records(business_membership_id, work_date);
+      ''',
+      '''
+      CREATE UNIQUE INDEX IF NOT EXISTS attendance_owner_server_id_unique
+      ON attendance_records(owner_user_id, server_attendance_id)
+      WHERE server_attendance_id IS NOT NULL;
+      ''',
+      '''
+      CREATE INDEX IF NOT EXISTS attendance_owner_workdate_index
+      ON attendance_records(owner_user_id, work_date);
+      ''',
+      '''
+      CREATE INDEX IF NOT EXISTS attendance_owner_membership_index
+      ON attendance_records(owner_user_id, business_membership_id);
+      ''',
+      '''
+      CREATE UNIQUE INDEX IF NOT EXISTS employee_work_schedule_owner_membership_day_effective_unique
+      ON employee_work_schedule_records(
+        owner_user_id, business_membership_id, day_of_week, effective_from
+      );
+      ''',
+      '''
+      CREATE INDEX IF NOT EXISTS employee_work_schedule_owner_effective_index
+      ON employee_work_schedule_records(
+        owner_user_id, business_membership_id, effective_from, effective_to
+      );
+      ''',
+      '''
+      CREATE INDEX IF NOT EXISTS employee_leave_owner_membership_dates_index
+      ON employee_leave_records(
+        owner_user_id, business_membership_id, starts_on, ends_on
+      );
+      ''',
+      '''
+      CREATE INDEX IF NOT EXISTS business_membership_cache_owner_business_index
+      ON business_membership_cache_records(owner_user_id, business_id);
+      ''',
+      '''
+      CREATE INDEX IF NOT EXISTS business_membership_cache_owner_user_index
+      ON business_membership_cache_records(owner_user_id, user_id);
+      ''',
+      '''
+      CREATE INDEX IF NOT EXISTS business_location_cache_owner_index
+      ON business_location_cache_records(owner_user_id, business_id);
+      ''',
+      '''
+      CREATE INDEX IF NOT EXISTS sync_operations_attendance_owner_status_created_index
+      ON sync_operations(owner_user_id, entity_type, status, created_at);
+      ''',
+
+      // Schedule validation on INSERT and UPDATE.
+      '''
+      CREATE TRIGGER IF NOT EXISTS employee_work_schedule_validate_insert
+      BEFORE INSERT ON employee_work_schedule_records
+      WHEN NEW.day_of_week NOT BETWEEN 1 AND 7
+        OR NEW.end_day_offset NOT IN (0, 1)
+        OR (NEW.effective_to IS NOT NULL AND NEW.effective_to < NEW.effective_from)
+        OR (NEW.is_rest_day = 1 AND (NEW.starts_at IS NOT NULL OR NEW.ends_at IS NOT NULL OR NEW.end_day_offset <> 0))
+        OR (NEW.is_rest_day = 0 AND (NEW.starts_at IS NULL OR NEW.ends_at IS NULL))
+        OR (NEW.is_rest_day = 0 AND NEW.end_day_offset = 0 AND NEW.starts_at >= NEW.ends_at)
+        OR (NEW.is_rest_day = 0 AND NEW.end_day_offset = 1 AND NEW.ends_at > NEW.starts_at)
+      BEGIN
+        SELECT RAISE(ABORT, 'Invalid employee work schedule');
+      END;
+      ''',
+      '''
+      CREATE TRIGGER IF NOT EXISTS employee_work_schedule_validate_update
+      BEFORE UPDATE ON employee_work_schedule_records
+      WHEN NEW.day_of_week NOT BETWEEN 1 AND 7
+        OR NEW.end_day_offset NOT IN (0, 1)
+        OR (NEW.effective_to IS NOT NULL AND NEW.effective_to < NEW.effective_from)
+        OR (NEW.is_rest_day = 1 AND (NEW.starts_at IS NOT NULL OR NEW.ends_at IS NOT NULL OR NEW.end_day_offset <> 0))
+        OR (NEW.is_rest_day = 0 AND (NEW.starts_at IS NULL OR NEW.ends_at IS NULL))
+        OR (NEW.is_rest_day = 0 AND NEW.end_day_offset = 0 AND NEW.starts_at >= NEW.ends_at)
+        OR (NEW.is_rest_day = 0 AND NEW.end_day_offset = 1 AND NEW.ends_at > NEW.starts_at)
+      BEGIN
+        SELECT RAISE(ABORT, 'Invalid employee work schedule');
+      END;
+      ''',
+      // Date-range overlap must handle NULL effective_to as an open-ended range.
+      '''
+      CREATE TRIGGER IF NOT EXISTS employee_work_schedule_no_overlap_insert
+      BEFORE INSERT ON employee_work_schedule_records
+      WHEN EXISTS (
+        SELECT 1
+        FROM employee_work_schedule_records AS existing
+        WHERE existing.owner_user_id = NEW.owner_user_id
+          AND existing.business_membership_id = NEW.business_membership_id
+          AND existing.day_of_week = NEW.day_of_week
+          AND (existing.effective_to IS NULL OR NEW.effective_from <= existing.effective_to)
+          AND (NEW.effective_to IS NULL OR existing.effective_from <= NEW.effective_to)
+      )
+      BEGIN
+        SELECT RAISE(ABORT, 'Overlapping employee work schedule');
+      END;
+      ''',
+      '''
+      CREATE TRIGGER IF NOT EXISTS employee_work_schedule_no_overlap_update
+      BEFORE UPDATE ON employee_work_schedule_records
+      WHEN EXISTS (
+        SELECT 1
+        FROM employee_work_schedule_records AS existing
+        WHERE existing.owner_user_id = NEW.owner_user_id
+          AND existing.business_membership_id = NEW.business_membership_id
+          AND existing.day_of_week = NEW.day_of_week
+          AND existing.id <> NEW.id
+          AND (existing.effective_to IS NULL OR NEW.effective_from <= existing.effective_to)
+          AND (NEW.effective_to IS NULL OR existing.effective_from <= NEW.effective_to)
+      )
+      BEGIN
+        SELECT RAISE(ABORT, 'Overlapping employee work schedule');
+      END;
+      ''',
+
+      // Attendance validation: trust is independent from manager approval.
+      '''
+      CREATE TRIGGER IF NOT EXISTS attendance_records_validate_insert
+      BEFORE INSERT ON attendance_records
+      WHEN NEW.check_in_source NOT IN ('mobile', 'kiosk', 'manager', 'auto')
+        OR (NEW.check_in_reported_at IS NULL AND NEW.check_in_at IS NULL)
+        OR NEW.check_in_approval_status NOT IN ('pending', 'approved', 'rejected')
+        OR NEW.check_out_approval_status NOT IN ('pending', 'approved', 'rejected')
+        OR (NEW.check_in_approval_status = 'pending' AND (NEW.check_in_approved_by_user_id IS NOT NULL OR NEW.check_in_approved_at IS NOT NULL OR NEW.check_in_approval_reason IS NOT NULL))
+        OR (NEW.check_in_approval_status IN ('approved', 'rejected') AND (NEW.check_in_approved_by_user_id IS NULL OR length(trim(NEW.check_in_approved_by_user_id, char(9) || char(10) || char(13) || ' ')) = 0 OR NEW.check_in_approved_at IS NULL))
+        OR (NEW.check_in_approval_status = 'rejected' AND (NEW.check_in_approval_reason IS NULL OR length(trim(NEW.check_in_approval_reason, char(9) || char(10) || char(13) || ' ')) = 0))
+        OR (NEW.check_out_approval_status = 'pending' AND (NEW.check_out_approved_by_user_id IS NOT NULL OR NEW.check_out_approved_at IS NOT NULL OR NEW.check_out_approval_reason IS NOT NULL))
+        OR (NEW.check_out_approval_status IN ('approved', 'rejected') AND (NEW.check_out_approved_by_user_id IS NULL OR length(trim(NEW.check_out_approved_by_user_id, char(9) || char(10) || char(13) || ' ')) = 0 OR NEW.check_out_approved_at IS NULL))
+        OR (NEW.check_out_approval_status = 'rejected' AND (NEW.check_out_approval_reason IS NULL OR length(trim(NEW.check_out_approval_reason, char(9) || char(10) || char(13) || ' ')) = 0))
+        OR (NEW.check_out_approval_status IN ('approved', 'rejected') AND NEW.check_out_source IS NULL)
+        OR (NEW.check_out_source IS NOT NULL AND NEW.check_out_source NOT IN ('mobile', 'kiosk', 'manager', 'auto'))
+        OR (NEW.check_out_source IS NOT NULL AND NEW.check_out_reported_at IS NULL AND NEW.check_out_received_at IS NULL AND NEW.check_out_at IS NULL)
+        OR (NEW.check_in_time_trusted = 1 AND (NEW.check_in_at IS NULL OR NEW.check_in_received_at IS NULL))
+        OR (NEW.check_out_time_trusted = 1 AND (NEW.check_out_at IS NULL OR NEW.check_out_received_at IS NULL))
+        OR ((NEW.check_out_reported_at IS NOT NULL OR NEW.check_out_received_at IS NOT NULL OR NEW.check_out_at IS NOT NULL)
+            AND (NEW.check_out_source IS NULL OR COALESCE(NEW.check_in_reported_at, NEW.check_in_at) IS NULL))
+        OR (NEW.check_out_reported_at IS NOT NULL AND NEW.check_in_reported_at IS NOT NULL
+            AND NEW.check_out_reported_at <= NEW.check_in_reported_at)
+        OR (NEW.check_out_at IS NOT NULL AND NEW.check_in_at IS NOT NULL
+            AND NEW.check_out_at <= NEW.check_in_at)
+        OR (NEW.corrected_by_user_id IS NULL AND NEW.correction_reason IS NOT NULL)
+        OR (NEW.corrected_by_user_id IS NOT NULL AND
+            (NEW.correction_reason IS NULL OR length(trim(NEW.correction_reason)) = 0 OR NEW.corrected_at IS NULL))
+        OR (NEW.corrected_by_user_id IS NULL AND NEW.corrected_at IS NOT NULL)
+      BEGIN
+        SELECT RAISE(ABORT, 'Invalid attendance record');
+      END;
+      ''',
+      '''
+      CREATE TRIGGER IF NOT EXISTS attendance_records_validate_update
+      BEFORE UPDATE ON attendance_records
+      WHEN NEW.check_in_source NOT IN ('mobile', 'kiosk', 'manager', 'auto')
+        OR (NEW.check_in_reported_at IS NULL AND NEW.check_in_at IS NULL)
+        OR NEW.check_in_approval_status NOT IN ('pending', 'approved', 'rejected')
+        OR NEW.check_out_approval_status NOT IN ('pending', 'approved', 'rejected')
+        OR (NEW.check_in_approval_status = 'pending' AND (NEW.check_in_approved_by_user_id IS NOT NULL OR NEW.check_in_approved_at IS NOT NULL OR NEW.check_in_approval_reason IS NOT NULL))
+        OR (NEW.check_in_approval_status IN ('approved', 'rejected') AND (NEW.check_in_approved_by_user_id IS NULL OR length(trim(NEW.check_in_approved_by_user_id, char(9) || char(10) || char(13) || ' ')) = 0 OR NEW.check_in_approved_at IS NULL))
+        OR (NEW.check_in_approval_status = 'rejected' AND (NEW.check_in_approval_reason IS NULL OR length(trim(NEW.check_in_approval_reason, char(9) || char(10) || char(13) || ' ')) = 0))
+        OR (NEW.check_out_approval_status = 'pending' AND (NEW.check_out_approved_by_user_id IS NOT NULL OR NEW.check_out_approved_at IS NOT NULL OR NEW.check_out_approval_reason IS NOT NULL))
+        OR (NEW.check_out_approval_status IN ('approved', 'rejected') AND (NEW.check_out_approved_by_user_id IS NULL OR length(trim(NEW.check_out_approved_by_user_id, char(9) || char(10) || char(13) || ' ')) = 0 OR NEW.check_out_approved_at IS NULL))
+        OR (NEW.check_out_approval_status = 'rejected' AND (NEW.check_out_approval_reason IS NULL OR length(trim(NEW.check_out_approval_reason, char(9) || char(10) || char(13) || ' ')) = 0))
+        OR (NEW.check_out_approval_status IN ('approved', 'rejected') AND NEW.check_out_source IS NULL)
+        OR (NEW.check_out_source IS NOT NULL AND NEW.check_out_source NOT IN ('mobile', 'kiosk', 'manager', 'auto'))
+        OR (NEW.check_out_source IS NOT NULL AND NEW.check_out_reported_at IS NULL AND NEW.check_out_received_at IS NULL AND NEW.check_out_at IS NULL)
+        OR (NEW.check_in_time_trusted = 1 AND (NEW.check_in_at IS NULL OR NEW.check_in_received_at IS NULL))
+        OR (NEW.check_out_time_trusted = 1 AND (NEW.check_out_at IS NULL OR NEW.check_out_received_at IS NULL))
+        OR ((NEW.check_out_reported_at IS NOT NULL OR NEW.check_out_received_at IS NOT NULL OR NEW.check_out_at IS NOT NULL)
+            AND (NEW.check_out_source IS NULL OR COALESCE(NEW.check_in_reported_at, NEW.check_in_at) IS NULL))
+        OR (NEW.check_out_reported_at IS NOT NULL AND NEW.check_in_reported_at IS NOT NULL
+            AND NEW.check_out_reported_at <= NEW.check_in_reported_at)
+        OR (NEW.check_out_at IS NOT NULL AND NEW.check_in_at IS NOT NULL
+            AND NEW.check_out_at <= NEW.check_in_at)
+        OR (NEW.corrected_by_user_id IS NULL AND NEW.correction_reason IS NOT NULL)
+        OR (NEW.corrected_by_user_id IS NOT NULL AND
+            (NEW.correction_reason IS NULL OR length(trim(NEW.correction_reason)) = 0 OR NEW.corrected_at IS NULL))
+        OR (NEW.corrected_by_user_id IS NULL AND NEW.corrected_at IS NOT NULL)
+      BEGIN
+        SELECT RAISE(ABORT, 'Invalid attendance record');
+      END;
+      ''',
+
+      // Preserve original attendance evidence during reconciliation.
+      '''
+      CREATE TRIGGER IF NOT EXISTS attendance_records_immutable_update
+      BEFORE UPDATE ON attendance_records
+      WHEN NEW.work_date IS NOT OLD.work_date
+        OR NEW.timezone_at_event IS NOT OLD.timezone_at_event
+        OR NEW.check_in_source IS NOT OLD.check_in_source
+        OR (OLD.check_in_reported_at IS NOT NULL
+            AND NEW.check_in_reported_at IS NOT OLD.check_in_reported_at)
+        OR (OLD.check_out_reported_at IS NOT NULL
+            AND NEW.check_out_reported_at IS NOT OLD.check_out_reported_at)
+        OR (OLD.check_out_source IS NOT NULL
+            AND NEW.check_out_source IS NOT OLD.check_out_source)
+        OR (OLD.check_in_received_at IS NOT NULL
+            AND NEW.check_in_received_at IS NOT OLD.check_in_received_at)
+        OR (OLD.check_out_received_at IS NOT NULL
+            AND NEW.check_out_received_at IS NOT OLD.check_out_received_at)
+      BEGIN
+        SELECT RAISE(ABORT, 'Original attendance evidence is immutable');
+      END;
+      ''',
+      // Existing official timestamps require a new documented correction.
+      '''
+      CREATE TRIGGER IF NOT EXISTS attendance_records_official_correction_update
+      BEFORE UPDATE ON attendance_records
+      WHEN (
+          (OLD.check_in_at IS NOT NULL
+            AND NEW.check_in_at IS NOT OLD.check_in_at)
+          OR
+          (OLD.check_out_at IS NOT NULL
+            AND NEW.check_out_at IS NOT OLD.check_out_at)
+        )
+        AND (
+          (OLD.check_in_at IS NOT NULL AND NEW.check_in_at IS NULL)
+          OR (OLD.check_out_at IS NOT NULL AND NEW.check_out_at IS NULL)
+          OR NEW.corrected_by_user_id IS NULL
+          OR length(trim(NEW.corrected_by_user_id, char(9) || char(10) || char(13) || ' ')) = 0
+          OR NEW.correction_reason IS NULL
+          OR length(trim(NEW.correction_reason, char(9) || char(10) || char(13) || ' ')) = 0
+          OR NEW.corrected_at IS NULL
+          OR (OLD.corrected_at IS NOT NULL
+              AND NEW.corrected_at <= OLD.corrected_at)
+        )
+      BEGIN
+        SELECT RAISE(ABORT, 'Official attendance change requires a fresh correction');
+      END;
+      ''',
+
+      // Leave date range and supported type validation.
+      '''
+      CREATE TRIGGER IF NOT EXISTS employee_leave_validate_insert
+      BEFORE INSERT ON employee_leave_records
+      WHEN NEW.starts_on > NEW.ends_on
+        OR NEW.type NOT IN ('annual', 'sick', 'unpaid', 'other')
+      BEGIN
+        SELECT RAISE(ABORT, 'Invalid employee leave');
+      END;
+      ''',
+      '''
+      CREATE TRIGGER IF NOT EXISTS employee_leave_validate_update
+      BEFORE UPDATE ON employee_leave_records
+      WHEN NEW.starts_on > NEW.ends_on
+        OR NEW.type NOT IN ('annual', 'sick', 'unpaid', 'other')
+      BEGIN
+        SELECT RAISE(ABORT, 'Invalid employee leave');
+      END;
+      ''',
+
+      // Legacy SyncOperations rows may keep NULL owners; new attendance rows may not.
+      '''
+      CREATE TRIGGER IF NOT EXISTS sync_operations_attendance_owner_insert
+      BEFORE INSERT ON sync_operations
+      WHEN NEW.entity_type = 'attendance' AND NEW.owner_user_id IS NULL
+      BEGIN
+        SELECT RAISE(ABORT, 'Attendance SyncOperation requires ownerUserId');
+      END;
+      ''',
+      '''
+      CREATE TRIGGER IF NOT EXISTS sync_operations_attendance_owner_update
+      BEFORE UPDATE ON sync_operations
+      WHEN NEW.entity_type = 'attendance' AND NEW.owner_user_id IS NULL
+      BEGIN
+        SELECT RAISE(ABORT, 'Attendance SyncOperation requires ownerUserId');
+      END;
+      ''',
+    ];
+
+    String normalizeSql(String sql) {
+      return sql
+          .trim()
+          .replaceFirst(
+            RegExp(r'\s+IF\s+NOT\s+EXISTS\s+',
+                caseSensitive: false),
+            ' ',
+          )
+          .replaceFirst(RegExp(r';\s*$'), '')
+          .replaceAll(RegExp(r'\s+'), ' ')
+          .trim();
+    }
+
+    final existing = await customSelect(
+      "SELECT type, name, tbl_name, sql FROM sqlite_master "
+      "WHERE type IN ('index', 'trigger') AND sql IS NOT NULL;",
+    ).get();
+
+    final byName = {
+      for (final row in existing)
+        row.read<String>('name'): row,
+    };
+
+    var changed = false;
+
+    final header = RegExp(
+      r'^\s*CREATE\s+(?:UNIQUE\s+)?(INDEX|TRIGGER)'
+      r'\s+IF\s+NOT\s+EXISTS\s+([a-z_][a-z_0-9]*)\b',
+      caseSensitive: false,
+    );
+
+    for (final statement in statements) {
+      final match = header.firstMatch(statement);
+
+      if (match == null) {
+        throw StateError('Unexpected v18 constraint statement');
+      }
+
+      final type = match.group(1)!.toLowerCase();
+      final name = match.group(2)!;
+
+      final target = RegExp(
+        r'\bON\s+([a-z_][a-z_0-9]*)\b',
+        caseSensitive: false,
+      ).firstMatch(statement);
+
+      if (target == null) {
+        throw StateError('Missing v18 constraint target: $name');
+      }
+
+      final old = byName[name];
+
+      if (old != null) {
+        if (old.read<String>('type') != type ||
+            old.read<String>('tbl_name') != target.group(1)) {
+          throw StateError('Unexpected schema object collision: $name');
+        }
+
+        if (normalizeSql(old.read<String>('sql')) ==
+            normalizeSql(statement)) {
+          continue;
+        }
+
+        await customStatement(
+          'DROP ${type.toUpperCase()} "$name";',
+        );
+      }
+
+      await customStatement(statement);
+      changed = true;
+    }
+
+    if (validateExisting && changed) {
+      // Exercise validation triggers against existing attendance rows.
+      // The savepoint ensures the probes never persist row updates.
+      await customStatement('SAVEPOINT talbytk_v18_validate;');
+
+      try {
+        for (final table in const [
+          'employee_work_schedule_records',
+          'attendance_records',
+          'employee_leave_records',
+        ]) {
+          await customStatement(
+            'UPDATE "$table" SET id = id;',
+          );
+        }
+
+        await customStatement(
+          "UPDATE sync_operations "
+          "SET owner_user_id = owner_user_id "
+          "WHERE entity_type = 'attendance';",
+        );
+      } finally {
+        await customStatement(
+          'ROLLBACK TO SAVEPOINT talbytk_v18_validate;',
+        );
+        await customStatement(
+          'RELEASE SAVEPOINT talbytk_v18_validate;',
+        );
+      }
+    }
   }
 
   /// Rebuilds order_item_records for the v17 manual-item shape.
