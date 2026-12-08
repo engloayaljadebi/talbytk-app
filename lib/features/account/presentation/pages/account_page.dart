@@ -117,6 +117,38 @@ class _AccountPageState extends ConsumerState<AccountPage> {
         : null;
     final effectiveKioskBusinessId =
         selectedBusiness?.id ?? cachedKioskBusinessId;
+    final cachedManagerBusinessId = user == null
+        ? null
+        : ref
+              .watch(
+                cachedAttendanceManagerBusinessIdProvider((
+                  ownerUserId: user.id,
+                  businessId: selectedBusiness?.id,
+                )),
+              )
+              .valueOrNull;
+    final cachedStaffOnly = (user != null && selectedBusiness != null)
+        ? (ref
+                  .watch(
+                    cachedAttendanceIsStaffOnlyProvider((
+                      ownerUserId: user.id,
+                      businessId: selectedBusiness.id,
+                    )),
+                  )
+                  .valueOrNull ??
+              false)
+        : false;
+    final effectiveManagerBusinessId = user == null
+        ? null
+        : selectedBusiness != null
+        ? (selectedBusiness.roleCodes.isNotEmpty
+              ? (selectedBusiness.isAttendanceManagerOrOwner
+                    ? selectedBusiness.id
+                    : null)
+              : (!cachedStaffOnly && cachedManagerBusinessId != null
+                    ? selectedBusiness.id
+                    : null))
+        : cachedManagerBusinessId;
     final approvalsAsync = user == null || selectedBusiness == null
         ? null
         : ref.watch(accountBusinessApprovalsProvider(user.id));
@@ -338,17 +370,28 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                 ],
               ),
             const SizedBox(height: 12),
-            if (effectiveKioskBusinessId != null) ...[
+            if (effectiveKioskBusinessId != null ||
+                effectiveManagerBusinessId != null) ...[
               _AccountSection(
                 title: 'الحضور والانصراف',
                 children: [
-                  _AccountOptionTile(
-                    icon: Icons.badge_outlined,
-                    title: 'جهاز الحضور (Kiosk)',
-                    subtitle: 'تسجيل حضور وانصراف الموظفين بالرقم السري',
-                    onTap: () =>
-                        _openAttendanceKioskById(effectiveKioskBusinessId),
-                  ),
+                  if (effectiveKioskBusinessId != null)
+                    _AccountOptionTile(
+                      icon: Icons.badge_outlined,
+                      title: 'جهاز الحضور (Kiosk)',
+                      subtitle: 'تسجيل حضور وانصراف الموظفين بالرقم السري',
+                      onTap: () =>
+                          _openAttendanceKioskById(effectiveKioskBusinessId),
+                    ),
+                  if (effectiveManagerBusinessId != null)
+                    _AccountOptionTile(
+                      icon: Icons.fact_check_outlined,
+                      title: 'إدارة الحضور والسجلات',
+                      subtitle: 'السجل والمراجعة الإدارية والجداول والإجازات',
+                      onTap: () => _openAttendanceManagementById(
+                        effectiveManagerBusinessId,
+                      ),
+                    ),
                 ],
               ),
               const SizedBox(height: 12),
@@ -450,6 +493,17 @@ class _AccountPageState extends ConsumerState<AccountPage> {
     final uri = Uri(
       path: RouteNames.attendanceKiosk,
       queryParameters: {'businessId': businessId},
+    );
+    GoRouter.of(context).push<void>(uri.toString());
+  }
+
+  void _openAttendanceManagementById(
+    String businessId, {
+    String tab = 'history',
+  }) {
+    final uri = Uri(
+      path: RouteNames.attendanceManagement,
+      queryParameters: {'businessId': businessId, 'tab': tab},
     );
     GoRouter.of(context).push<void>(uri.toString());
   }

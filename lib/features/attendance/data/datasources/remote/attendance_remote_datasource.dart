@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:talbytk/core/network/generated_api_client.dart';
+import 'package:talbytk/features/attendance/data/datasources/remote/attendance_remote_support.dart';
 import 'package:talbytk/features/auth/domain/services/account_session_fence.dart';
 import 'package:talbytk_api/talbytk_api.dart';
 
@@ -9,7 +10,8 @@ final class AttendanceReadFailure implements Exception {
   final int? statusCode;
 
   @override
-  String toString() => 'Attendance read failed (HTTP ${statusCode ?? "unknown"}).';
+  String toString() =>
+      'Attendance read failed (HTTP ${statusCode ?? "unknown"}).';
 }
 
 /// Read-only transport using the existing authenticated Dio and generated SDK.
@@ -19,49 +21,16 @@ final class AttendanceRemoteDataSource {
 
   final GeneratedApiClient _client;
 
-  static final _uuid = RegExp(
-    r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
-  );
-
-  void _checkBusiness(String businessId) {
-    if (businessId.length != 36 || !_uuid.hasMatch(businessId)) {
-      throw ArgumentError('Invalid business identifier.');
-    }
-  }
-
-  DateTime _date(String value) {
-    final parsed = DateTime.tryParse('${value}T00:00:00Z');
-    if (value.length != 10 ||
-        !RegExp(r'^[0-9]{4}-[0-9]{2}-[0-9]{2}$').hasMatch(value) ||
-        parsed == null ||
-        parsed.year == 0 ||
-        parsed.toIso8601String().substring(0, 10) != value) {
-      throw ArgumentError('Invalid work date.');
-    }
-    return parsed;
-  }
-
   Future<T> _read<T>(
     AccountSessionLease lease,
-    Map<String, dynamic> auth,
     Future<Response<T>> Function(Map<String, dynamic> auth) request,
-  ) async {
-    lease.ensureCurrent();
-    _client.ensureProtectedRequestAuthCurrent(auth);
-    try {
-      final response = await request(auth);
-      lease.ensureCurrent();
-      _client.ensureProtectedRequestAuthCurrent(auth);
-      final data = response.data;
-      if (response.statusCode != 200 || data == null) {
-        throw AttendanceReadFailure(response.statusCode);
-      }
-      return data;
-    } on DioException catch (error) {
-      lease.ensureCurrent();
-      _client.ensureProtectedRequestAuthCurrent(auth);
-      throw AttendanceReadFailure(error.response?.statusCode);
-    }
+  ) {
+    return AttendanceRemoteSupport.executeSessionFenced<T>(
+      client: _client,
+      lease: lease,
+      request: request,
+      onFailure: (statusCode, _) => throw AttendanceReadFailure(statusCode),
+    );
   }
 
   void _scope(
@@ -83,20 +52,22 @@ final class AttendanceRemoteDataSource {
     required AccountSessionLease lease,
     required String businessId,
   }) async {
-    _checkBusiness(businessId);
-    lease.ensureCurrent();
-    final auth = _client.captureProtectedRequestAuthExtra();
+    AttendanceRemoteSupport.requireUuid(businessId, label: 'business identifier');
     final result = await _read<AttendanceSnapshot>(
       lease,
-      auth,
       (auth) => _client.client.getAttendanceReadApi().attendanceSnapshot(
         business: businessId,
         extra: auth,
         headers: const {'Accept': 'application/json'},
       ),
     );
-    _client.ensureProtectedRequestAuthCurrent(auth);
-    _scope(lease, businessId, result.ownerUserId, result.businessId, result.complete);
+    _scope(
+      lease,
+      businessId,
+      result.ownerUserId,
+      result.businessId,
+      result.complete,
+    );
     if (result.schemaVersion != AttendanceSnapshotSchemaVersionEnum.number1 ||
         result.location.businessId != businessId) {
       throw StateError('Invalid attendance snapshot contract.');
@@ -111,7 +82,9 @@ final class AttendanceRemoteDataSource {
       if (member.userId == lease.ownerUserId) {
         actorCount++;
         if (member.businessMembershipId != result.actorMembershipId ||
-            !member.roleCodes.any((role) => role == 'owner' || role == 'manager')) {
+            !member.roleCodes.any(
+              (role) => role == 'owner' || role == 'manager',
+            )) {
           throw StateError('Invalid snapshot actor.');
         }
       }
@@ -134,7 +107,6 @@ final class AttendanceRemoteDataSource {
       }
     }
     lease.ensureCurrent();
-    _client.ensureProtectedRequestAuthCurrent(auth);
     return result;
   }
 
@@ -144,17 +116,15 @@ final class AttendanceRemoteDataSource {
     required String fromWorkDate,
     required String toWorkDate,
   }) async {
-    _checkBusiness(businessId);
-    final from = _date(fromWorkDate);
-    final to = _date(toWorkDate);
-    if (to.isBefore(from) || to.difference(from).inDays > 30) {
-      throw ArgumentError('History range must contain 1 to 31 days.');
-    }
-    lease.ensureCurrent();
-    final auth = _client.captureProtectedRequestAuthExtra();
+    AttendanceRemoteSupport.requireUuid(businessId, label: 'business identifier');
+    final from = AttendanceRemoteSupport.parseWorkDate(fromWorkDate);
+    final to = AttendanceRemoteSupport.parseWorkDate(toWorkDate);
+    AttendanceRemoteSupport.requireDateRangeWithin31Days(
+      fromWorkDate,
+      toWorkDate,
+    );
     final result = await _read<AttendanceHistory>(
       lease,
-      auth,
       (auth) => _client.client.getAttendanceReadApi().attendanceHistory(
         business: businessId,
         fromWorkDate: fromWorkDate,
@@ -163,8 +133,13 @@ final class AttendanceRemoteDataSource {
         headers: const {'Accept': 'application/json'},
       ),
     );
-    _client.ensureProtectedRequestAuthCurrent(auth);
-    _scope(lease, businessId, result.ownerUserId, result.businessId, result.complete);
+    _scope(
+      lease,
+      businessId,
+      result.ownerUserId,
+      result.businessId,
+      result.complete,
+    );
     if (result.schemaVersion != AttendanceHistorySchemaVersionEnum.number1 ||
         result.fromWorkDate != fromWorkDate ||
         result.toWorkDate != toWorkDate ||
@@ -175,7 +150,7 @@ final class AttendanceRemoteDataSource {
     final ids = <String>{};
     final memberDates = <String>{};
     for (final row in result.records) {
-      final day = _date(row.workDate);
+      final day = AttendanceRemoteSupport.parseWorkDate(row.workDate);
       if (day.isBefore(from) ||
           day.isAfter(to) ||
           row.version < 1 ||
@@ -185,7 +160,6 @@ final class AttendanceRemoteDataSource {
       }
     }
     lease.ensureCurrent();
-    _client.ensureProtectedRequestAuthCurrent(auth);
     return result;
   }
 }

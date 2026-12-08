@@ -7,7 +7,7 @@
     },
     "servers": [
         {
-            "url": "http://localhost/api/v1"
+            "url": "http://127.0.0.1:8000/api/v1"
         }
     ],
     "security": [
@@ -3419,6 +3419,62 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/businesses/{business}/employees": {
+            "post": {
+                "operationId": "businessEmployee.store",
+                "description": "\u064a\u0645\u0644\u0643 \u0627\u0644\u0645\u0627\u0644\u0643 \u0625\u0636\u0627\u0641\u0629 \u0645\u062f\u064a\u0631 \u0623\u0648 \u0645\u0648\u0638\u0641\u060c \u0628\u064a\u0646\u0645\u0627 \u064a\u0645\u0644\u0643 \u0627\u0644\u0645\u062f\u064a\u0631 \u0625\u0636\u0627\u0641\u0629 \u0645\u0648\u0638\u0641 \u0641\u0642\u0637.",
+                "summary": "\u0625\u0636\u0627\u0641\u0629 \u0645\u0648\u0638\u0641 \u062c\u062f\u064a\u062f \u0648\u0631\u0628\u0637\u0647 \u0628\u0627\u0644\u0646\u0634\u0627\u0637 \u0645\u0628\u0627\u0634\u0631\u0629",
+                "tags": [
+                    "BusinessEmployee"
+                ],
+                "parameters": [
+                    {
+                        "name": "business",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreBusinessEmployeeRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`BusinessEmployeeResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/BusinessEmployeeResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -7034,6 +7090,49 @@
                 ],
                 "title": "BusinessContactResource"
             },
+            "BusinessEmployeeResource": {
+                "type": "object",
+                "properties": {
+                    "business_membership_id": {
+                        "type": "string"
+                    },
+                    "user_id": {
+                        "type": "string"
+                    },
+                    "business_id": {
+                        "type": "string"
+                    },
+                    "username": {
+                        "type": "string"
+                    },
+                    "display_name": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "role_code": {
+                        "type": "string"
+                    },
+                    "joined_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "business_membership_id",
+                    "user_id",
+                    "business_id",
+                    "username",
+                    "display_name",
+                    "status",
+                    "role_code",
+                    "joined_at"
+                ],
+                "title": "BusinessEmployeeResource"
+            },
             "BusinessLocationResource": {
                 "type": "object",
                 "properties": {
@@ -8707,6 +8806,40 @@
                     "selections"
                 ],
                 "title": "SelectOrderSupplierResponsesRequest"
+            },
+            "StoreBusinessEmployeeRequest": {
+                "type": "object",
+                "properties": {
+                    "display_name": {
+                        "type": "string",
+                        "minLength": 2,
+                        "maxLength": 160
+                    },
+                    "username": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9]+$",
+                        "minLength": 3,
+                        "maxLength": 50
+                    },
+                    "password": {
+                        "type": "string",
+                        "maxLength": 72
+                    },
+                    "role_code": {
+                        "type": "string",
+                        "enum": [
+                            "staff",
+                            "manager"
+                        ]
+                    }
+                },
+                "required": [
+                    "display_name",
+                    "username",
+                    "password",
+                    "role_code"
+                ],
+                "title": "StoreBusinessEmployeeRequest"
             },
             "SubmitSupplierOrderResponseRequest": {
                 "type": "object",

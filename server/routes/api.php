@@ -21,6 +21,7 @@
 use App\Http\Controllers\Api\V1\Auth\AuthController;
 use App\Http\Controllers\Api\V1\Business\BusinessContactController;
 use App\Http\Controllers\Api\V1\Business\BusinessController;
+use App\Http\Controllers\Api\V1\Business\BusinessEmployeeController;
 use App\Http\Controllers\Api\V1\Business\BusinessLocationController;
 use App\Http\Controllers\Api\V1\Business\SupplierDiscoveryController;
 use App\Http\Controllers\Api\V1\Follow\SupplierFollowController;
@@ -303,6 +304,13 @@ Route::prefix('v1')->group(function (): void {
             '/businesses/{business}',
             [BusinessController::class, 'update'],
         );
+
+        Route::post(
+            '/businesses/{business}/employees',
+            [BusinessEmployeeController::class, 'store'],
+        )
+            ->whereUuid('business')
+            ->middleware('throttle:30,1');
 
         /*
         |--------------------------------------------------------------------------

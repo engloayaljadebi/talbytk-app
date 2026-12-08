@@ -5,6 +5,7 @@ final class BusinessEntity {
     this.legalName,
     this.description,
     this.location,
+    this.roleCodes = const [],
   });
 
   final String id;
@@ -12,4 +13,8 @@ final class BusinessEntity {
   final String? legalName;
   final String? description;
   final String? location;
+  final List<String> roleCodes;
+
+  bool get isAttendanceManagerOrOwner =>
+      roleCodes.contains('owner') || roleCodes.contains('manager');
 }

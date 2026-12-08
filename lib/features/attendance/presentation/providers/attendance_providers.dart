@@ -4,8 +4,10 @@ import 'package:talbytk/core/network/network_providers.dart';
 import 'package:talbytk/features/attendance/data/datasources/local/attendance_context_local_datasource.dart';
 import 'package:talbytk/features/attendance/data/datasources/local/attendance_history_local_datasource.dart';
 import 'package:talbytk/features/attendance/data/datasources/local/attendance_local_datasource.dart';
+import 'package:talbytk/features/attendance/data/datasources/local/attendance_management_local_datasource.dart';
 import 'package:talbytk/features/attendance/data/datasources/local/attendance_outbox_local_datasource.dart';
 import 'package:talbytk/features/attendance/data/datasources/local/attendance_snapshot_local_datasource.dart';
+import 'package:talbytk/features/attendance/data/datasources/remote/attendance_admin_remote_datasource.dart';
 import 'package:talbytk/features/attendance/data/datasources/remote/attendance_pin_remote_datasource.dart';
 import 'package:talbytk/features/attendance/data/datasources/remote/attendance_push_remote_datasource.dart';
 import 'package:talbytk/features/attendance/data/datasources/remote/attendance_remote_datasource.dart';
@@ -13,8 +15,10 @@ import 'package:talbytk/features/attendance/data/repositories/attendance_reposit
 import 'package:talbytk/features/attendance/data/sync/attendance_auto_sync_driver.dart';
 import 'package:talbytk/features/attendance/data/sync/attendance_sync_coordinator.dart';
 import 'package:talbytk/features/attendance/domain/services/attendance_pin_credential_manager.dart';
+import 'package:talbytk/features/attendance/domain/services/attendance_pin_management_helper.dart';
 import 'package:talbytk/features/attendance/domain/services/attendance_pin_verifier.dart';
 import 'package:talbytk/features/attendance/presentation/controllers/attendance_kiosk_controller.dart';
+import 'package:talbytk/features/attendance/presentation/controllers/attendance_management_controller.dart';
 import 'package:talbytk/features/auth/presentation/providers/account_session_fence_provider.dart';
 import 'package:talbytk/features/auth/presentation/providers/auth_providers.dart';
 import 'package:talbytk/features/auth/presentation/states/auth_state.dart';
@@ -41,6 +45,13 @@ final attendanceHistoryLocalDataSourceProvider =
       return AttendanceHistoryLocalDataSource(ref.watch(appDatabaseProvider));
     });
 
+final attendanceManagementLocalDataSourceProvider =
+    Provider<AttendanceManagementLocalDataSource>((ref) {
+      return AttendanceManagementLocalDataSource(
+        ref.watch(appDatabaseProvider),
+      );
+    });
+
 final attendanceOutboxLocalDataSourceProvider =
     Provider<AttendanceOutboxLocalDataSource>((ref) {
       return AttendanceOutboxLocalDataSource(ref.watch(appDatabaseProvider));
@@ -51,6 +62,13 @@ final attendanceRemoteDataSourceProvider = Provider<AttendanceRemoteDataSource>(
     return AttendanceRemoteDataSource(ref.watch(generatedApiClientProvider));
   },
 );
+
+final attendanceAdminRemoteDataSourceProvider =
+    Provider<AttendanceAdminRemoteDataSource>((ref) {
+      return AttendanceAdminRemoteDataSource(
+        ref.watch(generatedApiClientProvider),
+      );
+    });
 
 final attendancePushRemoteDataSourceProvider =
     Provider<AttendancePushRemoteDataSource>((ref) {
@@ -74,6 +92,14 @@ final attendancePinCredentialManagerProvider =
     Provider<AttendancePinCredentialManager>((ref) {
       return AttendancePinCredentialManager(
         ref.watch(secureKeyValueStoreProvider),
+      );
+    });
+
+final attendancePinManagementHelperProvider =
+    Provider<AttendancePinManagementHelper>((ref) {
+      return AttendancePinManagementHelper(
+        pinRemoteDataSource: ref.watch(attendancePinRemoteDataSourceProvider),
+        pinCredentialManager: ref.watch(attendancePinCredentialManagerProvider),
       );
     });
 
@@ -159,6 +185,48 @@ final attendanceKioskControllerProvider =
         ),
         pinRemoteDataSource: ref.watch(attendancePinRemoteDataSourceProvider),
         pinCredentialManager: ref.watch(attendancePinCredentialManagerProvider),
+        pinManagementHelper: ref.watch(attendancePinManagementHelperProvider),
+        autoSyncDriver: ref.read(attendanceAutoSyncDriverProvider),
+        readCurrentUser: () => ref.read(authProvider).state.user,
+        readLoadedBusinesses: () =>
+            ref.read(businessControllerProvider).state.businesses,
+      );
+
+      ref.listen<AuthState>(authProvider.select((c) => c.state), (
+        previous,
+        current,
+      ) {
+        final prevUserId = previous?.user?.id;
+        final currUserId = current.user?.id;
+        if (!current.isAuthenticated ||
+            (prevUserId != null &&
+                currUserId != null &&
+                prevUserId != currUserId)) {
+          controller.resetOnAccountChange();
+        }
+      });
+
+      return controller;
+    });
+
+final attendanceManagementControllerProvider =
+    ChangeNotifierProvider.autoDispose<AttendanceManagementController>((ref) {
+      final controller = AttendanceManagementController(
+        database: ref.watch(appDatabaseProvider),
+        sessionFence: ref.watch(accountSessionFenceProvider),
+        localDataSource: ref.watch(attendanceManagementLocalDataSourceProvider),
+        remoteDataSource: ref.watch(attendanceRemoteDataSourceProvider),
+        adminRemoteDataSource: ref.watch(
+          attendanceAdminRemoteDataSourceProvider,
+        ),
+        snapshotLocalDataSource: ref.watch(
+          attendanceSnapshotLocalDataSourceProvider,
+        ),
+        historyLocalDataSource: ref.watch(
+          attendanceHistoryLocalDataSourceProvider,
+        ),
+        pinCredentialManager: ref.watch(attendancePinCredentialManagerProvider),
+        pinManagementHelper: ref.watch(attendancePinManagementHelperProvider),
         autoSyncDriver: ref.read(attendanceAutoSyncDriverProvider),
         readCurrentUser: () => ref.read(authProvider).state.user,
         readLoadedBusinesses: () =>
@@ -200,3 +268,40 @@ final cachedKioskBusinessIdProvider = FutureProvider.family<String?, String>((
     return null;
   }
 });
+
+/// Resolves cached manager/owner attendance access for [ownerUserId] (and
+/// optional preferred business) so AccountPage shows the management entry
+/// offline while hiding it for `staff`-only memberships.
+final cachedAttendanceManagerBusinessIdProvider =
+    FutureProvider.family<String?, ({String ownerUserId, String? businessId})>((
+      ref,
+      arg,
+    ) async {
+      try {
+        final local = ref.watch(attendanceManagementLocalDataSourceProvider);
+        return await local.findCachedManagerBusinessId(
+          ownerUserId: arg.ownerUserId,
+          preferredBusinessId: arg.businessId,
+        );
+      } catch (_) {
+        return null;
+      }
+    });
+
+/// Returns `true` when [BusinessMembershipCacheRecords] confirms the user holds
+/// only a non-manager (`staff`) membership for the selected business.
+final cachedAttendanceIsStaffOnlyProvider =
+    FutureProvider.family<bool, ({String ownerUserId, String businessId})>((
+      ref,
+      arg,
+    ) async {
+      try {
+        final local = ref.watch(attendanceManagementLocalDataSourceProvider);
+        return await local.isCachedStaffOnly(
+          ownerUserId: arg.ownerUserId,
+          businessId: arg.businessId,
+        );
+      } catch (_) {
+        return false;
+      }
+    });

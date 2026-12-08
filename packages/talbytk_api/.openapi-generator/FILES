@@ -67,6 +67,9 @@ doc/BusinessContactApi.md
 doc/BusinessContactIndexBusiness200Response.md
 doc/BusinessContactResource.md
 doc/BusinessContactStoreBusiness201Response.md
+doc/BusinessEmployeeApi.md
+doc/BusinessEmployeeResource.md
+doc/BusinessEmployeeStore201Response.md
 doc/BusinessIndex200Response.md
 doc/BusinessLocationApi.md
 doc/BusinessLocationIndex200Response.md
@@ -124,6 +127,7 @@ doc/RegisterRequest.md
 doc/RegisterRequestContactValue.md
 doc/SelectOrderSupplierResponsesRequest.md
 doc/SelectOrderSupplierResponsesRequestSelectionsInner.md
+doc/StoreBusinessEmployeeRequest.md
 doc/SubmitSupplierOrderResponseRequest.md
 doc/SubmitSupplierOrderResponseRequestItemsInner.md
 doc/SupplierApprovalAdminApi.md
@@ -167,6 +171,7 @@ lib/src/api/attendance_read_api.dart
 lib/src/api/auth_api.dart
 lib/src/api/business_api.dart
 lib/src/api/business_contact_api.dart
+lib/src/api/business_employee_api.dart
 lib/src/api/business_location_api.dart
 lib/src/api/notification_api.dart
 lib/src/api/order_api.dart
@@ -244,6 +249,8 @@ lib/src/model/availability_status.dart
 lib/src/model/business_contact_index_business200_response.dart
 lib/src/model/business_contact_resource.dart
 lib/src/model/business_contact_store_business201_response.dart
+lib/src/model/business_employee_resource.dart
+lib/src/model/business_employee_store201_response.dart
 lib/src/model/business_index200_response.dart
 lib/src/model/business_location_index200_response.dart
 lib/src/model/business_location_resource.dart
@@ -297,6 +304,7 @@ lib/src/model/register_request.dart
 lib/src/model/register_request_contact_value.dart
 lib/src/model/select_order_supplier_responses_request.dart
 lib/src/model/select_order_supplier_responses_request_selections_inner.dart
+lib/src/model/store_business_employee_request.dart
 lib/src/model/submit_supplier_order_response_request.dart
 lib/src/model/submit_supplier_order_response_request_items_inner.dart
 lib/src/model/supplier_approval_admin_approve200_response.dart

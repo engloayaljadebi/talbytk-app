@@ -59,11 +59,12 @@ final class UserIdentityCreationService
     public function create(array $data): User
     {
         return DB::transaction(function () use ($data): User {
+            $contactType = isset($data['contact_type']) ? (string) $data['contact_type'] : null;
+            $contactValue = isset($data['contact_value']) ? (string) $data['contact_value'] : null;
+
             $this->assertUnambiguousLoginIdentifiers(
                 (string) $data['username'],
-                $data['contact_type'] === 'phone'
-                    ? (string) $data['contact_value']
-                    : null,
+                $contactType === 'phone' ? $contactValue : null,
             );
 
             $user = User::query()->create([
@@ -73,12 +74,14 @@ final class UserIdentityCreationService
                 'status' => 'active',
             ]);
 
-            $user->contacts()->create([
-                'type' => $data['contact_type'],
-                'value' => $data['contact_value'],
-                'is_primary' => true,
-                'verified_at' => null,
-            ]);
+            if ($contactType !== null && $contactValue !== null && $contactValue !== '') {
+                $user->contacts()->create([
+                    'type' => $contactType,
+                    'value' => $contactValue,
+                    'is_primary' => true,
+                    'verified_at' => null,
+                ]);
+            }
 
             return $user->load('contacts');
         });

@@ -18,5 +18,6 @@ abstract final class RouteNames {
   static const String orders = '/orders';
   static const String notifications = '/notifications';
   static const String attendanceKiosk = '/attendance/kiosk';
+  static const String attendanceManagement = '/attendance/management';
   static const String settings = '/settings';
 }

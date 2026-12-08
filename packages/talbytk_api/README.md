@@ -88,7 +88,7 @@ try {
 
 ## Documentation for API Endpoints
 
-All URIs are relative to *http://localhost/api/v1*
+All URIs are relative to *http://127.0.0.1:8000/api/v1*
 
 Class | Method | HTTP request | Description
 ------------ | ------------- | ------------- | -------------
@@ -126,6 +126,7 @@ Class | Method | HTTP request | Description
 [*BusinessContactApi*](doc/BusinessContactApi.md) | [**businessContactStoreLocation**](doc/BusinessContactApi.md#businesscontactstorelocation) | **POST** /businesses/{business}/locations/{location}/contacts | إنشاء وسيلة اتصال خاصة بفرع
 [*BusinessContactApi*](doc/BusinessContactApi.md) | [**businessContactUpdateBusiness**](doc/BusinessContactApi.md#businesscontactupdatebusiness) | **PATCH** /businesses/{business}/contacts/{contact} | تعديل وسيلة اتصال عامة
 [*BusinessContactApi*](doc/BusinessContactApi.md) | [**businessContactUpdateLocation**](doc/BusinessContactApi.md#businesscontactupdatelocation) | **PATCH** /businesses/{business}/locations/{location}/contacts/{contact} | تعديل وسيلة اتصال خاصة بفرع
+[*BusinessEmployeeApi*](doc/BusinessEmployeeApi.md) | [**businessEmployeeStore**](doc/BusinessEmployeeApi.md#businessemployeestore) | **POST** /businesses/{business}/employees | إضافة موظف جديد وربطه بالنشاط مباشرة
 [*BusinessLocationApi*](doc/BusinessLocationApi.md) | [**businessLocationDestroy**](doc/BusinessLocationApi.md#businesslocationdestroy) | **DELETE** /businesses/{business}/locations/{location} | حذف موقع حذفًا منطقيًا
 [*BusinessLocationApi*](doc/BusinessLocationApi.md) | [**businessLocationIndex**](doc/BusinessLocationApi.md#businesslocationindex) | **GET** /businesses/{business}/locations | عرض جميع مواقع النشاط
 [*BusinessLocationApi*](doc/BusinessLocationApi.md) | [**businessLocationSetPrimary**](doc/BusinessLocationApi.md#businesslocationsetprimary) | **POST** /businesses/{business}/locations/{location}/primary | تعيين موقع باعتباره الموقع الرئيسي
@@ -219,6 +220,8 @@ Class | Method | HTTP request | Description
  - [BusinessContactIndexBusiness200Response](doc/BusinessContactIndexBusiness200Response.md)
  - [BusinessContactResource](doc/BusinessContactResource.md)
  - [BusinessContactStoreBusiness201Response](doc/BusinessContactStoreBusiness201Response.md)
+ - [BusinessEmployeeResource](doc/BusinessEmployeeResource.md)
+ - [BusinessEmployeeStore201Response](doc/BusinessEmployeeStore201Response.md)
  - [BusinessIndex200Response](doc/BusinessIndex200Response.md)
  - [BusinessLocationIndex200Response](doc/BusinessLocationIndex200Response.md)
  - [BusinessLocationResource](doc/BusinessLocationResource.md)
@@ -271,6 +274,7 @@ Class | Method | HTTP request | Description
  - [RegisterRequestContactValue](doc/RegisterRequestContactValue.md)
  - [SelectOrderSupplierResponsesRequest](doc/SelectOrderSupplierResponsesRequest.md)
  - [SelectOrderSupplierResponsesRequestSelectionsInner](doc/SelectOrderSupplierResponsesRequestSelectionsInner.md)
+ - [StoreBusinessEmployeeRequest](doc/StoreBusinessEmployeeRequest.md)
  - [SubmitSupplierOrderResponseRequest](doc/SubmitSupplierOrderResponseRequest.md)
  - [SubmitSupplierOrderResponseRequestItemsInner](doc/SubmitSupplierOrderResponseRequestItemsInner.md)
  - [SupplierApprovalAdminApprove200Response](doc/SupplierApprovalAdminApprove200Response.md)

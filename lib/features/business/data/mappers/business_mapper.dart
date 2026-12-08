@@ -7,6 +7,7 @@ abstract final class BusinessMapper {
     final resolvedLegalName = _clean(resource.legalName);
     final resolvedDescription = _clean(resource.description);
     final resolvedLocation = _resolveLocation(resource.primaryLocation);
+    final roleCodes = _resolveRoleCodes(resource.membership);
 
     return BusinessEntity(
       id: resource.id,
@@ -14,7 +15,24 @@ abstract final class BusinessMapper {
       legalName: resolvedLegalName,
       description: resolvedDescription,
       location: resolvedLocation,
+      roleCodes: roleCodes,
     );
+  }
+
+  static List<String> _resolveRoleCodes(BusinessResourceMembership? membership) {
+    if (membership == null) {
+      return const [];
+    }
+    final codes = <String>[];
+    for (final role in membership.roles) {
+      if (role == null) continue;
+      final value = role.isString ? role.asString : role.value.toString();
+      final trimmed = value.trim();
+      if (trimmed.isNotEmpty) {
+        codes.add(trimmed);
+      }
+    }
+    return List<String>.unmodifiable(codes);
   }
 
   static String? _clean(String? value) {

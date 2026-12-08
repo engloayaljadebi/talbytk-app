@@ -30,6 +30,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/attendance/presentation/pages/attendance_kiosk_screen.dart';
+import '../../features/attendance/presentation/pages/attendance_management_screen.dart';
 import '../../features/auth/presentation/pages/auth_session_page.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
@@ -68,6 +69,18 @@ final attendanceKioskRoutePageFactoryProvider =
       (ref) =>
           (initialBusinessId) =>
               AttendanceKioskScreen(initialBusinessId: initialBusinessId),
+    );
+
+typedef AttendanceManagementRoutePageFactory =
+    Widget Function(String? initialBusinessId, String initialTab);
+
+final attendanceManagementRoutePageFactoryProvider =
+    Provider<AttendanceManagementRoutePageFactory>(
+      (ref) =>
+          (initialBusinessId, initialTab) => AttendanceManagementScreen(
+            initialBusinessId: initialBusinessId,
+            initialTab: initialTab,
+          ),
     );
 
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -191,6 +204,23 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
           final businessId = state.uri.queryParameters['businessId'];
           return ref.read(attendanceKioskRoutePageFactoryProvider)(businessId);
+        },
+      ),
+      GoRoute(
+        path: RouteNames.attendanceManagement,
+        builder: (context, state) {
+          final userId = authController.state.user?.id;
+
+          if (userId == null || userId.isEmpty) {
+            return const AuthSessionPage();
+          }
+
+          final businessId = state.uri.queryParameters['businessId'];
+          final tab = state.uri.queryParameters['tab'] ?? 'history';
+          return ref.read(attendanceManagementRoutePageFactoryProvider)(
+            businessId,
+            tab,
+          );
         },
       ),
       GoRoute(

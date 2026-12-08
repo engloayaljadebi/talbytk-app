@@ -73,6 +73,8 @@ import 'package:talbytk_api/src/model/availability_status.dart';
 import 'package:talbytk_api/src/model/business_contact_index_business200_response.dart';
 import 'package:talbytk_api/src/model/business_contact_resource.dart';
 import 'package:talbytk_api/src/model/business_contact_store_business201_response.dart';
+import 'package:talbytk_api/src/model/business_employee_resource.dart';
+import 'package:talbytk_api/src/model/business_employee_store201_response.dart';
 import 'package:talbytk_api/src/model/business_index200_response.dart';
 import 'package:talbytk_api/src/model/business_location_index200_response.dart';
 import 'package:talbytk_api/src/model/business_location_resource.dart';
@@ -125,6 +127,7 @@ import 'package:talbytk_api/src/model/register_request.dart';
 import 'package:talbytk_api/src/model/register_request_contact_value.dart';
 import 'package:talbytk_api/src/model/select_order_supplier_responses_request.dart';
 import 'package:talbytk_api/src/model/select_order_supplier_responses_request_selections_inner.dart';
+import 'package:talbytk_api/src/model/store_business_employee_request.dart';
 import 'package:talbytk_api/src/model/submit_supplier_order_response_request.dart';
 import 'package:talbytk_api/src/model/submit_supplier_order_response_request_items_inner.dart';
 import 'package:talbytk_api/src/model/supplier_approval_admin_approve200_response.dart';
@@ -217,6 +220,8 @@ part 'serializers.g.dart';
   BusinessContactIndexBusiness200Response,
   BusinessContactResource,
   BusinessContactStoreBusiness201Response,
+  BusinessEmployeeResource,
+  BusinessEmployeeStore201Response,
   BusinessIndex200Response,
   BusinessLocationIndex200Response,
   BusinessLocationResource,
@@ -269,6 +274,7 @@ part 'serializers.g.dart';
   RegisterRequestContactValue,
   SelectOrderSupplierResponsesRequest,
   SelectOrderSupplierResponsesRequestSelectionsInner,
+  StoreBusinessEmployeeRequest,
   SubmitSupplierOrderResponseRequest,
   SubmitSupplierOrderResponseRequestItemsInner,
   SupplierApprovalAdminApprove200Response,
