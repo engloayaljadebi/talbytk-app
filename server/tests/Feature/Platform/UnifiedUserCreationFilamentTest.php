@@ -109,7 +109,7 @@ final class UnifiedUserCreationFilamentTest extends TestCase
         }
     }
 
-    public function test_shop_can_be_created_from_user_management_with_pending_approval(): void
+    public function test_shop_can_be_created_from_user_management_with_approved_capabilities(): void
     {
         $this->loginAdmin();
         $payload = $this->payload('shop');
@@ -120,7 +120,7 @@ final class UnifiedUserCreationFilamentTest extends TestCase
             ->callAction('createUser', data: $payload)
             ->assertHasNoActionErrors();
 
-        $this->assertCreatedBusinessAndPendingApproval($payload, 'shop', 'shop_approval');
+        $this->assertCreatedBusinessAndApprovedCapabilities($payload, 'shop_approval');
     }
 
     public function test_supplier_can_be_created_from_the_same_user_management_action(): void
@@ -134,7 +134,7 @@ final class UnifiedUserCreationFilamentTest extends TestCase
             ->callAction('createUser', data: $payload)
             ->assertHasNoActionErrors();
 
-        $this->assertCreatedBusinessAndPendingApproval($payload, 'supplier', 'supplier_approval');
+        $this->assertCreatedBusinessAndApprovedCapabilities($payload, 'supplier_approval');
     }
 
     public function test_supplier_creation_still_requires_supplier_review_permission(): void
@@ -249,9 +249,8 @@ final class UnifiedUserCreationFilamentTest extends TestCase
         ]);
     }
 
-    private function assertCreatedBusinessAndPendingApproval(
+    private function assertCreatedBusinessAndApprovedCapabilities(
         array $payload,
-        string $capability,
         string $verificationType,
     ): void {
         $user = User::query()
@@ -318,15 +317,17 @@ final class UnifiedUserCreationFilamentTest extends TestCase
             Verification::query()
                 ->where('business_id', $businessId)
                 ->where('verification_type_code', $verificationType)
-                ->where('status', 'pending')
+                ->where('status', 'approved')
                 ->count(),
         );
 
-        $this->assertDatabaseMissing('business_capability_assignments', [
-            'business_id' => $businessId,
-            'capability_code' => $capability,
-            'disabled_at' => null,
-        ]);
+        foreach (['supplier', 'shop'] as $expectedCapability) {
+            $this->assertDatabaseHas('business_capability_assignments', [
+                'business_id' => $businessId,
+                'capability_code' => $expectedCapability,
+                'disabled_at' => null,
+            ]);
+        }
 
         $verification = Verification::query()
             ->where('business_id', $businessId)
