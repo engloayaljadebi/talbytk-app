@@ -31,6 +31,7 @@
 namespace App\Services\Business;
 
 use App\Models\Business;
+use App\Models\BusinessCapability;
 use App\Models\BusinessRole;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -173,33 +174,40 @@ class BusinessOnboardingService
 
             /*
              * ------------------------------------------------------------
-             * 6. تفعيل قدرات النشاط
+             * 6. تفعيل قدرات النشاط واعتمادها تلقائيًا
              * ------------------------------------------------------------
              *
-             * مثال:
-             *
-             * supplier
-             * shop
-             *
-             * تم التحقق من وجود الأكواد مسبقًا
-             * داخل CreateBusinessRequest.
+             * يتم منح القدرتين التجاريتين (supplier و shop) واعتمادهما
+             * تلقائيًا لكل نشاط جديد، بالإضافة إلى أي قدرات أخرى مطلوبة.
              */
-            $approvalTypes = [
+            $commercialCapabilities = [
                 'supplier' => 'supplier_approval',
                 'shop' => 'shop_approval',
             ];
 
+            $capabilitiesToEnable = array_values(array_unique([
+                ...$data['capabilities'],
+                ...array_keys($commercialCapabilities),
+            ]));
+
+            $now = now();
             $capabilityAssignments = [];
 
-            foreach ($data['capabilities'] as $capabilityCode) {
-                // Commercial capabilities are granted only after approval.
-                if (isset($approvalTypes[$capabilityCode])) {
-                    continue;
+            foreach ($capabilitiesToEnable as $capabilityCode) {
+                $capabilityIsAvailable = BusinessCapability::query()
+                    ->where('code', $capabilityCode)
+                    ->whereNull('retired_at')
+                    ->exists();
+
+                if (! $capabilityIsAvailable) {
+                    throw new RuntimeException(
+                        "Required business capability is unavailable: {$capabilityCode}"
+                    );
                 }
 
                 $capabilityAssignments[$capabilityCode] = [
                     'enabled_by_membership_id' => $membership->id,
-                    'enabled_at' => now(),
+                    'enabled_at' => $now,
                     'disabled_at' => null,
                 ];
             }
@@ -208,14 +216,7 @@ class BusinessOnboardingService
                 $business->capabilities()->attach($capabilityAssignments);
             }
 
-            // Create one pending request for each requested commercial capability.
-            foreach ($data['capabilities'] as $capabilityCode) {
-                $verificationType = $approvalTypes[$capabilityCode] ?? null;
-
-                if ($verificationType === null) {
-                    continue;
-                }
-
+            foreach ($commercialCapabilities as $verificationType) {
                 $typeIsAvailable = DB::table('verification_types')
                     ->where('code', $verificationType)
                     ->where('subject_kind', 'business')
@@ -231,8 +232,11 @@ class BusinessOnboardingService
                 $business->verifications()->create([
                     'verification_type_code' => $verificationType,
                     'requested_by_user_id' => $user->id,
-                    'status' => 'pending',
-                    'requested_at' => now(),
+                    'status' => 'approved',
+                    'requested_at' => $now,
+                    'reviewed_by_user_id' => null,
+                    'reviewed_at' => $now,
+                    'review_note' => 'Auto-approved upon business creation',
                 ]);
             }
 
