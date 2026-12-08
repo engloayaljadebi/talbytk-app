@@ -62,7 +62,7 @@ final class AdminUserManagementTest extends TestCase
         );
     }
 
-    public function test_admin_can_create_shop_account_with_business_and_pending_approval(): void
+    public function test_admin_can_create_shop_account_with_business_and_approved_capabilities(): void
     {
         $admin = $this->loginAdmin();
 
@@ -128,7 +128,25 @@ final class AdminUserManagementTest extends TestCase
         $this->assertDatabaseHas('verifications', [
             'business_id' => $businessId,
             'verification_type_code' => 'shop_approval',
-            'status' => 'pending',
+            'status' => 'approved',
+        ]);
+
+        $this->assertDatabaseHas('verifications', [
+            'business_id' => $businessId,
+            'verification_type_code' => 'supplier_approval',
+            'status' => 'approved',
+        ]);
+
+        $this->assertDatabaseHas('business_capability_assignments', [
+            'business_id' => $businessId,
+            'capability_code' => 'supplier',
+            'disabled_at' => null,
+        ]);
+
+        $this->assertDatabaseHas('business_capability_assignments', [
+            'business_id' => $businessId,
+            'capability_code' => 'shop',
+            'disabled_at' => null,
         ]);
     }
 

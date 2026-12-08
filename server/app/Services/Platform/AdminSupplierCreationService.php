@@ -269,18 +269,12 @@ final class AdminSupplierCreationService
                 ]);
             }
 
-            if (! $business->verifications()
-                ->where('verification_type_code', $verificationType)
-                ->where('status', 'pending')
-                ->exists()) {
-                throw new RuntimeException('Pending business approval was not created.');
+            if (! $business->memberships()->where('user_id', $user->id)
+                ->where('status', 'active')->whereHas('roles', fn ($query) => $query->where('business_roles.code', 'owner'))->exists()) {
+                throw new RuntimeException('Owner membership was not created.');
             }
 
-            if ($business->capabilities()
-                ->where('business_capabilities.code', $capability)
-                ->exists()) {
-                throw new RuntimeException('Commercial capability was enabled before approval.');
-            }
+            $this->assertCommercialPermissionsActivated($business);
 
             return $business;
         }, 3);
@@ -408,13 +402,8 @@ final class AdminSupplierCreationService
                     ->where('status', 'active')->whereHas('roles', fn ($query) => $query->where('business_roles.code', 'owner'))->exists()) {
                     throw new RuntimeException('Owner membership was not created.');
                 }
-                if (! $business->verifications()->where('verification_type_code', 'supplier_approval')
-                    ->where('status', 'pending')->exists()) {
-                    throw new RuntimeException('Pending supplier approval was not created.');
-                }
-                if ($business->capabilities()->where('business_capabilities.code', 'supplier')->exists()) {
-                    throw new RuntimeException('Supplier capability enabled before approval.');
-                }
+
+                $this->assertCommercialPermissionsActivated($business);
 
                 return $business;
             }, 3);
@@ -434,6 +423,31 @@ final class AdminSupplierCreationService
             }
 
             throw $exception;
+        }
+    }
+
+    /**
+     * Verify that auto-approved commercial capabilities and records exist.
+     */
+    private function assertCommercialPermissionsActivated(Business $business): void
+    {
+        foreach ([
+            'supplier' => 'supplier_approval',
+            'shop' => 'shop_approval',
+        ] as $capability => $verificationType) {
+            if (! $business->verifications()
+                ->where('verification_type_code', $verificationType)
+                ->where('status', 'approved')
+                ->exists()) {
+                throw new RuntimeException("Approved business verification was not created: {$verificationType}");
+            }
+
+            if (! $business->capabilities()
+                ->where('business_capabilities.code', $capability)
+                ->wherePivotNull('disabled_at')
+                ->exists()) {
+                throw new RuntimeException("Commercial capability was not enabled: {$capability}");
+            }
         }
     }
 }

@@ -52,7 +52,7 @@ final class AdminSupplierCreationIntegrationTest extends TestCase
         $this->testCategoryId = $category->id;
     }
 
-    public function test_admin_creates_pending_supplier(): void
+    public function test_admin_creates_auto_approved_supplier(): void
     {
         $admin = $this->admin();
 
@@ -72,12 +72,26 @@ final class AdminSupplierCreationIntegrationTest extends TestCase
         $this->assertDatabaseHas('verifications', [
             'business_id' => $business->id,
             'verification_type_code' => 'supplier_approval',
-            'status' => 'pending',
+            'status' => 'approved',
         ]);
 
-        $this->assertFalse(
+        $this->assertDatabaseHas('verifications', [
+            'business_id' => $business->id,
+            'verification_type_code' => 'shop_approval',
+            'status' => 'approved',
+        ]);
+
+        $this->assertTrue(
             $business->capabilities()
                 ->where('business_capabilities.code', 'supplier')
+                ->wherePivotNull('disabled_at')
+                ->exists()
+        );
+
+        $this->assertTrue(
+            $business->capabilities()
+                ->where('business_capabilities.code', 'shop')
+                ->wherePivotNull('disabled_at')
                 ->exists()
         );
 
