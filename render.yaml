@@ -56,3 +56,13 @@ services:
         value: product-images
       - key: SUPABASE_PRIVATE_BUCKET
         value: private-assets
+      - key: ATTENDANCE_READ_API_ENABLED
+        value: "true"
+      - key: ATTENDANCE_EVENTS_API_ENABLED
+        value: "true"
+      - key: ATTENDANCE_CALENDAR_API_ENABLED
+        value: "true"
+      - key: ATTENDANCE_PIN_API_ENABLED
+        value: "true"
+      - key: ATTENDANCE_PIN_PEPPER
+        generateValue: true
