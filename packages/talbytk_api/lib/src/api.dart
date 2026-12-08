@@ -16,6 +16,7 @@ import 'package:talbytk_api/src/api/attendance_read_api.dart';
 import 'package:talbytk_api/src/api/auth_api.dart';
 import 'package:talbytk_api/src/api/business_api.dart';
 import 'package:talbytk_api/src/api/business_contact_api.dart';
+import 'package:talbytk_api/src/api/business_employee_api.dart';
 import 'package:talbytk_api/src/api/business_location_api.dart';
 import 'package:talbytk_api/src/api/notification_api.dart';
 import 'package:talbytk_api/src/api/order_api.dart';
@@ -162,6 +163,12 @@ class TalbytkApi {
   /// by doing that all interceptors will not be executed
   BusinessContactApi getBusinessContactApi() {
     return BusinessContactApi(dio, serializers);
+  }
+
+  /// Get BusinessEmployeeApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  BusinessEmployeeApi getBusinessEmployeeApi() {
+    return BusinessEmployeeApi(dio, serializers);
   }
 
   /// Get BusinessLocationApi instance, base route and serializer can be overridden by a given but be careful,

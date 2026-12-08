@@ -11,6 +11,7 @@ import 'package:talbytk/features/attendance/data/datasources/remote/attendance_r
 import 'package:talbytk/features/attendance/data/repositories/attendance_repository.dart';
 import 'package:talbytk/features/attendance/data/sync/attendance_auto_sync_driver.dart';
 import 'package:talbytk/features/attendance/domain/services/attendance_pin_credential_manager.dart';
+import 'package:talbytk/features/attendance/domain/services/attendance_pin_management_helper.dart';
 import 'package:talbytk/features/attendance/domain/services/attendance_work_calendar.dart';
 import 'package:talbytk/features/attendance/presentation/pages/attendance_kiosk_page.dart';
 import 'package:talbytk/features/auth/domain/entities/auth_entity.dart';
@@ -164,6 +165,7 @@ final class AttendanceKioskController extends ChangeNotifier {
     required AttendanceSnapshotLocalDataSource snapshotLocalDataSource,
     required AttendancePinRemoteDataSource pinRemoteDataSource,
     required AttendancePinCredentialManager pinCredentialManager,
+    AttendancePinManagementHelper? pinManagementHelper,
     required AttendanceAutoSyncDriver autoSyncDriver,
     required this._readCurrentUser,
     required this._readLoadedBusinesses,
@@ -173,6 +175,12 @@ final class AttendanceKioskController extends ChangeNotifier {
        _snapshotLocal = snapshotLocalDataSource,
        _pinRemote = pinRemoteDataSource,
        _pinCredentials = pinCredentialManager,
+       _pinHelper =
+           pinManagementHelper ??
+           AttendancePinManagementHelper(
+             pinRemoteDataSource: pinRemoteDataSource,
+             pinCredentialManager: pinCredentialManager,
+           ),
        _autoSync = autoSyncDriver,
        _clock = clock ?? DateTime.now {
     if (!_tzReady) {
@@ -193,6 +201,7 @@ final class AttendanceKioskController extends ChangeNotifier {
   final AttendanceSnapshotLocalDataSource _snapshotLocal;
   final AttendancePinRemoteDataSource _pinRemote;
   final AttendancePinCredentialManager _pinCredentials;
+  final AttendancePinManagementHelper _pinHelper;
   final AttendanceAutoSyncDriver _autoSync;
   final AuthUserEntity? Function() _readCurrentUser;
   final List<BusinessEntity> Function() _readLoadedBusinesses;
@@ -790,17 +799,11 @@ final class AttendanceKioskController extends ChangeNotifier {
     }
 
     final lease = _sessionFence.capture();
-    final material = await _pinRemote.provisionPin(
+    await _pinHelper.provisionPin(
       lease: lease,
       businessId: businessId,
       membershipId: employee.membershipId,
       pin: pin,
-    );
-    await _pinCredentials.saveProvisionedMaterial(
-      lease: lease,
-      businessId: businessId,
-      membershipId: employee.membershipId,
-      material: material,
     );
 
     await _loadLocalBusinessContext(businessId, _generation);
@@ -820,28 +823,11 @@ final class AttendanceKioskController extends ChangeNotifier {
     }
 
     final lease = _sessionFence.capture();
-    await _pinRemote.setPin(
+    await _pinHelper.setAndProvisionPin(
       lease: lease,
       businessId: businessId,
       membershipId: employee.membershipId,
       pin: pin,
-    );
-    await _pinCredentials.invalidate(
-      lease: lease,
-      businessId: businessId,
-      membershipId: employee.membershipId,
-    );
-    final material = await _pinRemote.provisionPin(
-      lease: lease,
-      businessId: businessId,
-      membershipId: employee.membershipId,
-      pin: pin,
-    );
-    await _pinCredentials.saveProvisionedMaterial(
-      lease: lease,
-      businessId: businessId,
-      membershipId: employee.membershipId,
-      material: material,
     );
 
     await _loadLocalBusinessContext(businessId, _generation);
@@ -861,12 +847,7 @@ final class AttendanceKioskController extends ChangeNotifier {
     }
 
     final lease = _sessionFence.capture();
-    await _pinRemote.revokePin(
-      lease: lease,
-      businessId: businessId,
-      membershipId: employee.membershipId,
-    );
-    await _pinCredentials.invalidate(
+    await _pinHelper.revokePin(
       lease: lease,
       businessId: businessId,
       membershipId: employee.membershipId,
