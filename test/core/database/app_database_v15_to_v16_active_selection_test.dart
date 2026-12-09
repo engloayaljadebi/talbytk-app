@@ -114,7 +114,7 @@ void main() {
     final raw = sqlite.sqlite3.open(file.path);
 
     try {
-      expect(raw.select('PRAGMA user_version;').single.values.single, 18);
+      expect(raw.select('PRAGMA user_version;').single.values.single, 19);
 
       final selectionTable = raw.select(
         "SELECT name FROM sqlite_master "
@@ -175,14 +175,14 @@ void main() {
           .select(upgraded.cartActiveSelectionRecords)
           .get();
 
-      expect(upgraded.schemaVersion, 18);
+      expect(upgraded.schemaVersion, 19);
       expect(selections, isEmpty);
 
       final version = await upgraded
           .customSelect('PRAGMA user_version;')
           .getSingle();
 
-      expect(version.read<int>('user_version'), 18);
+      expect(version.read<int>('user_version'), 19);
 
       final carts = await upgraded
           .customSelect(

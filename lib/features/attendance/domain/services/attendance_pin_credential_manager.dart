@@ -81,7 +81,7 @@ final class AttendancePinCredentialManager {
       'iterations': attendancePinIterations,
       'pin_version': material.pinVersion,
       'expires_at_ms': material.expiresAtMs,
-      'last_seen_ms': nowMs >= material.issuedAtMs ? nowMs : material.issuedAtMs,
+      'last_seen_ms': nowMs,
       'failed_attempts': 0,
       'locked_until_ms': 0,
       'salt': material.salt,

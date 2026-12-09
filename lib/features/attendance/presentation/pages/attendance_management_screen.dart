@@ -127,6 +127,7 @@ class _AttendanceManagementScreenState
                                     'management-business-selector',
                                   ),
                                   initialValue: state.selectedBusinessId,
+                                  isExpanded: true,
                                   decoration: const InputDecoration(
                                     labelText: 'النشاط التجاري',
                                     border: OutlineInputBorder(),

@@ -589,6 +589,10 @@ final class AttendanceManagementController extends ChangeNotifier {
         lease: lease,
         businessId: businessId,
         membershipId: member.membershipId,
+        expectedPinVersion:
+            member.pinEnrolled && member.attendancePinVersion > 0
+            ? member.attendancePinVersion
+            : null,
       );
       if (_disposed || opGen != _generation || !lease.isCurrent) return;
     }
@@ -1008,11 +1012,18 @@ final class AttendanceManagementController extends ChangeNotifier {
     final businessId = _state.selectedBusinessId;
     if (businessId == null) throw StateError('اختر النشاط أولاً.');
     final lease = _sessionFence.capture();
-    await _pinHelper.provisionPin(
+    final pinVersion = await _pinHelper.provisionPin(
       lease: lease,
       businessId: businessId,
       membershipId: membershipId,
       pin: pin,
+    );
+    await _local.updateCachedMemberPinState(
+      lease: lease,
+      businessId: businessId,
+      membershipId: membershipId,
+      pinEnrolled: true,
+      pinVersion: pinVersion,
     );
     await _loadLocalState(businessId, _generation);
     _emit(
@@ -1030,11 +1041,18 @@ final class AttendanceManagementController extends ChangeNotifier {
     final businessId = _state.selectedBusinessId;
     if (businessId == null) throw StateError('اختر النشاط أولاً.');
     final lease = _sessionFence.capture();
-    await _pinHelper.setAndProvisionPin(
+    final pinVersion = await _pinHelper.setAndProvisionPin(
       lease: lease,
       businessId: businessId,
       membershipId: membershipId,
       pin: pin,
+    );
+    await _local.updateCachedMemberPinState(
+      lease: lease,
+      businessId: businessId,
+      membershipId: membershipId,
+      pinEnrolled: true,
+      pinVersion: pinVersion,
     );
     await _loadLocalState(businessId, _generation);
     _emit(
@@ -1049,10 +1067,17 @@ final class AttendanceManagementController extends ChangeNotifier {
     final businessId = _state.selectedBusinessId;
     if (businessId == null) throw StateError('اختر النشاط أولاً.');
     final lease = _sessionFence.capture();
-    await _pinHelper.revokePin(
+    final pinVersion = await _pinHelper.revokePin(
       lease: lease,
       businessId: businessId,
       membershipId: membershipId,
+    );
+    await _local.updateCachedMemberPinState(
+      lease: lease,
+      businessId: businessId,
+      membershipId: membershipId,
+      pinEnrolled: false,
+      pinVersion: pinVersion,
     );
     await _loadLocalState(businessId, _generation);
     _emit(

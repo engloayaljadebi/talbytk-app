@@ -16,6 +16,8 @@ part 'attendance_snapshot_membership.g.dart';
 /// * [userId] 
 /// * [businessId] 
 /// * [status] 
+/// * [displayName] 
+/// * [username] 
 /// * [joinedAt] 
 /// * [attendancePinVersion] 
 /// * [pinEnrolled] 
@@ -34,6 +36,12 @@ abstract class AttendanceSnapshotMembership implements Built<AttendanceSnapshotM
   @BuiltValueField(wireName: r'status')
   AttendanceSnapshotMembershipStatusEnum get status;
   // enum statusEnum {  active,  };
+
+  @BuiltValueField(wireName: r'display_name')
+  String? get displayName;
+
+  @BuiltValueField(wireName: r'username')
+  String? get username;
 
   @BuiltValueField(wireName: r'joined_at')
   String get joinedAt;
@@ -90,6 +98,20 @@ class _$AttendanceSnapshotMembershipSerializer implements PrimitiveSerializer<At
       object.status,
       specifiedType: const FullType(AttendanceSnapshotMembershipStatusEnum),
     );
+    if (object.displayName != null) {
+      yield r'display_name';
+      yield serializers.serialize(
+        object.displayName,
+        specifiedType: const FullType.nullable(String),
+      );
+    }
+    if (object.username != null) {
+      yield r'username';
+      yield serializers.serialize(
+        object.username,
+        specifiedType: const FullType.nullable(String),
+      );
+    }
     yield r'joined_at';
     yield serializers.serialize(
       object.joinedAt,
@@ -160,6 +182,22 @@ class _$AttendanceSnapshotMembershipSerializer implements PrimitiveSerializer<At
             specifiedType: const FullType(AttendanceSnapshotMembershipStatusEnum),
           ) as AttendanceSnapshotMembershipStatusEnum;
           result.status = valueDes;
+          break;
+        case r'display_name':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.displayName = valueDes;
+          break;
+        case r'username':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.username = valueDes;
           break;
         case r'joined_at':
           final valueDes = serializers.deserialize(

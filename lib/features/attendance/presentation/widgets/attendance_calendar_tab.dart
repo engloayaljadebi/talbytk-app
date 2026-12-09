@@ -494,6 +494,7 @@ class AttendanceCalendarTab extends StatelessWidget {
           DropdownButtonFormField<String>(
             key: const ValueKey('attendance-calendar-employee-selector'),
             initialValue: selectedMembershipId,
+            isExpanded: true,
             decoration: const InputDecoration(
               labelText: 'الموظف',
               border: OutlineInputBorder(),

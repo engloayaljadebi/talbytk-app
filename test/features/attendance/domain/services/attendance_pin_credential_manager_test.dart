@@ -166,4 +166,33 @@ void main() {
       AttendancePinCredentialState.missing,
     );
   });
+
+  test('verify succeeds when server issuedAtMs is ahead of local clock', () async {
+    final material = await _makeMaterial(
+      ownerId: ownerId,
+      businessId: businessId,
+      membershipId: membershipId,
+      pin: '5678',
+      pinVersion: 2,
+      issuedAt: now.add(const Duration(seconds: 5)),
+      expiresAt: now.add(const Duration(hours: 24)),
+    );
+    final lease = fence.capture();
+    await manager.saveProvisionedMaterial(
+      lease: lease,
+      businessId: businessId,
+      membershipId: membershipId,
+      material: material,
+    );
+
+    expect(
+      await verifier.verify(
+        lease: lease,
+        businessId: businessId,
+        membershipId: membershipId,
+        pin: '5678',
+      ),
+      isTrue,
+    );
+  });
 }

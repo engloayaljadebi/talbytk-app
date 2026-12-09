@@ -302,11 +302,14 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                     .where((product) => product.isAvailable)
                     .length,
                 orderCount: orderList.length,
+                accountDisplayName: displayName,
+                accountUsername: user?.username.trim(),
                 onEdit: () => _openBusinessProfileSettings(selectedBusiness),
               )
             else
               _ProfileCard(
                 displayName: displayName,
+                username: user?.username.trim(),
                 businessName: headerBusinessName,
                 onEdit: () => selectedBusiness != null
                     ? _openBusinessProfileSettings(selectedBusiness)
@@ -345,6 +348,13 @@ class _AccountPageState extends ConsumerState<AccountPage> {
               _AccountSection(
                 title: 'بيانات الحساب',
                 children: [
+                  if (user != null && user.username.trim().isNotEmpty)
+                    _AccountOptionTile(
+                      icon: Icons.alternate_email_rounded,
+                      title: 'اسم المستخدم',
+                      subtitle: '@${user.username.trim()}',
+                      showArrow: false,
+                    ),
                   _AccountOptionTile(
                     icon: Icons.phone_outlined,
                     title: 'رقم الهاتف',
@@ -587,11 +597,13 @@ class _AccountPageState extends ConsumerState<AccountPage> {
 class _ProfileCard extends StatelessWidget {
   const _ProfileCard({
     required this.displayName,
+    this.username,
     required this.businessName,
     required this.onEdit,
   });
 
   final String displayName;
+  final String? username;
   final String businessName;
   final VoidCallback onEdit;
 
@@ -602,6 +614,7 @@ class _ProfileCard extends StatelessWidget {
     final initial = displayName.trim().isEmpty
         ? 'ط'
         : displayName.trim().characters.first;
+    final cleanUsername = username?.trim();
 
     // Compact identity row: avatar, name + business, icon-only edit action.
     // The account type is shown once, in the account-data section below.
@@ -635,6 +648,17 @@ class _ProfileCard extends StatelessWidget {
                     color: colors.onSurfaceVariant,
                   ),
                 ),
+                if (cleanUsername != null && cleanUsername.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    '@$cleanUsername',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -697,6 +721,8 @@ class _SupplierProfileHeader extends StatelessWidget {
     required this.productCount,
     required this.availableCount,
     required this.orderCount,
+    this.accountDisplayName,
+    this.accountUsername,
     this.onEdit,
   });
 
@@ -704,6 +730,8 @@ class _SupplierProfileHeader extends StatelessWidget {
   final int productCount;
   final int availableCount;
   final int? orderCount;
+  final String? accountDisplayName;
+  final String? accountUsername;
 
   /// Shown as an icon-only edit action; null for the public store view.
   final VoidCallback? onEdit;
@@ -765,6 +793,23 @@ class _SupplierProfileHeader extends StatelessWidget {
               if (onEdit != null) ProfileEditIconButton(onPressed: onEdit!),
             ],
           ),
+          if ((accountUsername?.trim().isNotEmpty ?? false) ||
+              (accountDisplayName?.trim().isNotEmpty ?? false)) ...[
+            const SizedBox(height: 3),
+            Text(
+              [
+                if (accountDisplayName?.trim().isNotEmpty ?? false)
+                  accountDisplayName!.trim(),
+                if (accountUsername?.trim().isNotEmpty ?? false)
+                  '@${accountUsername!.trim()}',
+              ].join(' · '),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+          ],
           if (description != null && description.isNotEmpty) ...[
             const SizedBox(height: 5),
             Text(

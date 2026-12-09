@@ -23,6 +23,14 @@ final class AttendanceSnapshotLocalDataSource {
   final DateTime Function() _clock;
   static bool _tzReady = false;
 
+  String? _normalizeOptionalText(String? raw) {
+    final trimmed = raw?.trim();
+    if (trimmed == null || trimmed.isEmpty) {
+      return null;
+    }
+    return trimmed;
+  }
+
   void _require(bool condition) {
     if (!condition) throw StateError('Invalid attendance snapshot.');
   }
@@ -107,6 +115,10 @@ final class AttendanceSnapshotLocalDataSource {
         businessId: businessId,
         status: 'active',
         roleCodesJson: jsonEncode(roles),
+        displayName: Value(_normalizeOptionalText(m.displayName)),
+        username: Value(_normalizeOptionalText(m.username)),
+        pinEnrolled: Value(m.pinEnrolled),
+        attendancePinVersion: Value(m.attendancePinVersion),
         joinedAt: joined,
         cacheExpiresAt: expires,
         // Server generation is the freshness watermark, not device arrival time.

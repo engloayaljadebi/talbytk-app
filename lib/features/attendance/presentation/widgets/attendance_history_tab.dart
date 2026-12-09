@@ -55,6 +55,7 @@ class AttendanceHistoryTab extends StatelessWidget {
         DropdownButtonFormField<String?>(
           key: const ValueKey('attendance-history-employee-filter'),
           initialValue: state.selectedMembershipFilterId,
+          isExpanded: true,
           decoration: const InputDecoration(
             labelText: 'تصفية حسب الموظف',
             border: OutlineInputBorder(),

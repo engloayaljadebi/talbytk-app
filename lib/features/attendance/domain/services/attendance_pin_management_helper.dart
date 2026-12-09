@@ -14,7 +14,7 @@ final class AttendancePinManagementHelper {
   final AttendancePinRemoteDataSource _pinRemote;
   final AttendancePinCredentialManager _pinCredentials;
 
-  Future<void> provisionPin({
+  Future<int> provisionPin({
     required AccountSessionLease lease,
     required String businessId,
     required String membershipId,
@@ -32,9 +32,10 @@ final class AttendancePinManagementHelper {
       membershipId: membershipId,
       material: material,
     );
+    return material.pinVersion;
   }
 
-  Future<void> setAndProvisionPin({
+  Future<int> setAndProvisionPin({
     required AccountSessionLease lease,
     required String businessId,
     required String membershipId,
@@ -51,7 +52,7 @@ final class AttendancePinManagementHelper {
       businessId: businessId,
       membershipId: membershipId,
     );
-    await provisionPin(
+    return provisionPin(
       lease: lease,
       businessId: businessId,
       membershipId: membershipId,
@@ -59,12 +60,12 @@ final class AttendancePinManagementHelper {
     );
   }
 
-  Future<void> revokePin({
+  Future<int> revokePin({
     required AccountSessionLease lease,
     required String businessId,
     required String membershipId,
   }) async {
-    await _pinRemote.revokePin(
+    final newVersion = await _pinRemote.revokePin(
       lease: lease,
       businessId: businessId,
       membershipId: membershipId,
@@ -74,5 +75,6 @@ final class AttendancePinManagementHelper {
       businessId: businessId,
       membershipId: membershipId,
     );
+    return newVersion;
   }
 }

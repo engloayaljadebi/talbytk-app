@@ -43,6 +43,14 @@ class _AttendanceKioskPageState extends State<AttendanceKioskPage> {
   }
 
   @override
+  void didUpdateWidget(covariant AttendanceKioskPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialStatus != widget.initialStatus && !_busy) {
+      _status = widget.initialStatus;
+    }
+  }
+
+  @override
   void dispose() {
     _pin.dispose();
     super.dispose();
@@ -81,11 +89,24 @@ class _AttendanceKioskPageState extends State<AttendanceKioskPage> {
             ? 'تم حفظ الانصراف محلياً.'
             : 'تم حفظ الحضور محلياً.';
       });
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return;
+      final String message;
+      final errorText = error.toString();
+      if (errorText.contains('No matching work shift')) {
+        message = 'لا يوجد جدول دوام فعّال لهذا الموظف الآن — أضف جدول دوام أولاً.';
+      } else if (errorText.contains('active full-day leave')) {
+        message = 'الموظف لديه إجازة معتمدة لهذا اليوم.';
+      } else if (errorText.contains('PIN verification failed')) {
+        message = 'الرقم السري (PIN) غير صحيح أو مقفل مؤقتاً بعد محاولات خاطئة.';
+      } else if (errorText.contains('Attendance PIN operation failed')) {
+        message = 'تعذر التحقق من الرقم السري مع الخادم — تأكد من الاتصال بالإنترنت أو الرقم السري.';
+      } else {
+        message = 'تعذر تسجيل العملية. تحقق من الرقم السري أو جدول الدوام والصلاحية.';
+      }
       setState(() {
         _error = true;
-        _message = 'تعذر تسجيل العملية. تحقق من الرقم السري أو الصلاحية.';
+        _message = message;
       });
     } finally {
       if (mounted) setState(() => _busy = false);
