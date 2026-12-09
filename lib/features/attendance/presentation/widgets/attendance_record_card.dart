@@ -4,6 +4,7 @@ import 'package:talbytk/core/theme/app_radius.dart';
 import 'package:talbytk/core/theme/app_spacing.dart';
 import 'package:talbytk/core/theme/app_text_styles.dart';
 import 'package:talbytk/features/attendance/data/datasources/local/attendance_management_local_datasource.dart';
+import 'package:talbytk/features/attendance/domain/services/attendance_report_calculator.dart';
 
 /// Shared attendance record summary card used in both History and Review tabs.
 class AttendanceRecordCard extends StatelessWidget {
@@ -25,6 +26,8 @@ class AttendanceRecordCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final record = item.record;
+
+    final durationInfo = AttendanceReportCalculator.evaluateRecord(record);
 
     final (syncLabel, syncColor) = switch (item.syncState) {
       AttendanceRecordSyncState.synced => ('متزامن', AppColors.successStrong),
@@ -92,6 +95,24 @@ class AttendanceRecordCard extends StatelessWidget {
                   _StatusBadge(
                     label: 'يحتاج مراجعة',
                     color: AppColors.warningStrong,
+                  ),
+                if (durationInfo.duration != null)
+                  _StatusBadge(
+                    label:
+                        'المدة: ${AttendanceReportCalculator.formatDurationCompact(durationInfo.duration!)}',
+                    color: durationInfo.isApproved
+                        ? AppColors.successStrong
+                        : colors.primary,
+                  )
+                else if (durationInfo.isOpen)
+                  _StatusBadge(
+                    label: 'مفتوح (لم ينصرف بعد)',
+                    color: AppColors.warningStrong,
+                  )
+                else if (durationInfo.isRejected)
+                  _StatusBadge(
+                    label: 'سجل مرفوض',
+                    color: colors.error,
                   ),
               ],
             ),
