@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:cryptography/cryptography.dart';
@@ -25,8 +26,44 @@ import '../../../../widget_test.dart' show FakeSecureKeyValueStore;
 import '../../data/datasources/local/attendance_local_datasource_test.dart'
     show makeSession;
 
-String _id(int n) =>
-    '00000000-0000-4000-8000-${n.toString().padLeft(12, '0')}';
+Future<void> waitForAttendanceSync(AttendanceAutoSyncDriver driver) async {
+  final completed = Completer<void>();
+
+  void listener() {
+    final status = driver.state.status;
+    if (status != AttendanceAutoSyncStatus.idle &&
+        status != AttendanceAutoSyncStatus.syncing &&
+        !completed.isCompleted) {
+      completed.complete();
+    }
+  }
+
+  driver.addListener(listener);
+
+  try {
+    listener();
+
+    await completed.future.timeout(
+      const Duration(seconds: 10),
+      onTimeout: () {
+        throw TimeoutException(
+          'Attendance sync did not finish. Status: ${driver.state.status}; '
+          'Reason: ${driver.state.lastFailureReason}',
+        );
+      },
+    );
+
+    expect(
+      driver.state.status,
+      AttendanceAutoSyncStatus.succeeded,
+      reason: 'Sync failure: ${driver.state.lastFailureReason}',
+    );
+  } finally {
+    driver.removeListener(listener);
+  }
+}
+
+String _id(int n) => '00000000-0000-4000-8000-${n.toString().padLeft(12, '0')}';
 
 final class _FakeAuthRepository implements AuthRepository {
   _FakeAuthRepository(this.apiClient);
@@ -36,8 +73,8 @@ final class _FakeAuthRepository implements AuthRepository {
   AuthSessionEntity? loginSession;
 
   @override
-  Future<List<({String id, String name})>> fetchRegistrationCategories() async =>
-      const [];
+  Future<List<({String id, String name})>>
+  fetchRegistrationCategories() async => const [];
 
   @override
   Future<AuthUserEntity> getCurrentUser() async =>
@@ -284,7 +321,7 @@ void main() {
     );
     expect(ok, isTrue);
 
-    await Future<void>.delayed(const Duration(milliseconds: 450));
+    await waitForAttendanceSync(driver);
     expect(historyCalls, 2);
     expect(syncCalls, 1);
     expect(driver.state.status, AttendanceAutoSyncStatus.succeeded);
@@ -313,8 +350,9 @@ void main() {
 
       final repo = container.read(attendanceRepositoryProvider);
       final driver = container.read(attendanceAutoSyncDriverProvider);
-      final lease = AccountSessionFence(() => authController.state.session)
-          .capture();
+      final lease = AccountSessionFence(
+        () => authController.state.session,
+      ).capture();
 
       await repo.checkIn(
         lease: lease,
@@ -323,7 +361,7 @@ void main() {
         pin: '1234',
       );
 
-      await Future<void>.delayed(const Duration(milliseconds: 450));
+      await waitForAttendanceSync(driver);
       expect(syncCalls, 1);
       expect(driver.state.status, AttendanceAutoSyncStatus.succeeded);
       expect(await driver.hasDuePendingOperations(), isFalse);

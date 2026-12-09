@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:talbytk/core/theme/app_radius.dart';
 import 'package:talbytk/core/theme/app_spacing.dart';
+import 'package:talbytk/core/theme/app_text_styles.dart';
 import 'package:talbytk/features/attendance/domain/services/attendance_report_calculator.dart';
 import 'package:talbytk/features/attendance/domain/services/attendance_work_calendar.dart';
 import 'package:talbytk/features/attendance/presentation/controllers/attendance_management_controller.dart';
@@ -173,7 +174,9 @@ class AttendanceHistoryTab extends StatelessWidget {
             AttendanceRecordCard(
               item: item,
               employeeName:
-                  state.findMember(item.record.businessMembershipId)?.displayName ??
+                  state
+                      .findMember(item.record.businessMembershipId)
+                      ?.displayName ??
                   '#${item.record.businessMembershipId.substring(item.record.businessMembershipId.length - 6)}',
               formatInstant: controller.formatInstant,
             ),
@@ -238,8 +241,8 @@ class _PeriodAttendanceSummaryCard extends StatelessWidget {
                     key: const ValueKey('report-business-open-days'),
                     label: 'فتح النشاط (باليوم)',
                     value: '${report.businessOpenDays} يوم',
-                    subtitle: report.businessCompletedDays ==
-                            report.businessOpenDays
+                    subtitle:
+                        report.businessCompletedDays == report.businessOpenDays
                         ? null
                         : 'مكتمل الانصراف: ${report.businessCompletedDays}',
                   ),
@@ -252,7 +255,8 @@ class _PeriodAttendanceSummaryCard extends StatelessWidget {
                     value: AttendanceReportCalculator.formatDurationCompact(
                       report.businessOpenDuration,
                     ),
-                    subtitle: report.approvedBusinessOpenDuration ==
+                    subtitle:
+                        report.approvedBusinessOpenDuration ==
                             report.businessOpenDuration
                         ? null
                         : 'معتمد: ${AttendanceReportCalculator.formatDurationCompact(report.approvedBusinessOpenDuration)}',
@@ -273,10 +277,7 @@ class _PeriodAttendanceSummaryCard extends StatelessWidget {
               const SizedBox(height: AppSpacing.sm),
               const Divider(height: 1),
               const SizedBox(height: AppSpacing.sm),
-              Text(
-                'ساعات دوام الموظفين',
-                style: theme.textTheme.labelLarge,
-              ),
+              Text('ساعات دوام الموظفين', style: theme.textTheme.labelLarge),
               const SizedBox(height: AppSpacing.xs),
               for (final emp in employeeSummaries)
                 Padding(
@@ -345,7 +346,7 @@ class _ReportMetricBox extends StatelessWidget {
             value,
             style: theme.textTheme.titleMedium?.copyWith(
               color: colors.primary,
-              fontWeight: FontWeight.w700,
+              fontWeight: AppFontWeights.bold,
             ),
           ),
           if (subtitle != null)
