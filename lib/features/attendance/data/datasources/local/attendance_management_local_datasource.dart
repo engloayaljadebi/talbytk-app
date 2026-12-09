@@ -16,6 +16,9 @@ final class AttendanceMemberSummary {
     required this.membershipId,
     required this.userId,
     required this.displayName,
+    this.username,
+    this.pinEnrolled = false,
+    this.attendancePinVersion = 0,
     required this.roleCodes,
     required this.isManagerOrOwner,
   });
@@ -23,6 +26,9 @@ final class AttendanceMemberSummary {
   final String membershipId;
   final String userId;
   final String displayName;
+  final String? username;
+  final bool pinEnrolled;
+  final int attendancePinVersion;
   final List<String> roleCodes;
   final bool isManagerOrOwner;
 }
@@ -98,6 +104,8 @@ final class AttendanceManagementLocalDataSource {
     required String membershipId,
     required String memberUserId,
     required List<String> roles,
+    String? cachedDisplayName,
+    String? cachedUsername,
     AuthUserEntity? currentUser,
   }) {
     final roleLabel = roles.contains('owner')
@@ -105,14 +113,61 @@ final class AttendanceManagementLocalDataSource {
         : roles.contains('manager')
         ? 'مدير'
         : 'موظف';
-    if (currentUser != null &&
-        memberUserId == currentUser.id &&
-        currentUser.displayName.trim().isNotEmpty) {
-      return '${currentUser.displayName.trim()} ($roleLabel)';
+    final isCurrent = currentUser != null && memberUserId == currentUser.id;
+    final resolvedName = _firstNonEmpty([
+      cachedDisplayName,
+      if (isCurrent) currentUser.displayName,
+    ]);
+    final resolvedUsername = _firstNonEmpty([
+      cachedUsername,
+      if (isCurrent) currentUser.username,
+    ]);
+    if (resolvedName != null) {
+      if (resolvedUsername != null && resolvedUsername != resolvedName) {
+        return '$resolvedName (@$resolvedUsername · $roleLabel)';
+      }
+      return '$resolvedName ($roleLabel)';
+    }
+    if (resolvedUsername != null) {
+      return '@$resolvedUsername ($roleLabel)';
     }
     final id = membershipId.trim();
+    // UUIDv7 shares its leading timestamp prefix across coworkers; tail hex differentiates rows.
     final shortId = id.length > 6 ? id.substring(id.length - 6) : id;
     return '$roleLabel #$shortId';
+  }
+
+  static String? _firstNonEmpty(List<String?> candidates) {
+    for (final candidate in candidates) {
+      final trimmed = candidate?.trim();
+      if (trimmed != null && trimmed.isNotEmpty) {
+        return trimmed;
+      }
+    }
+    return null;
+  }
+
+  Future<void> updateCachedMemberPinState({
+    required AccountSessionLease lease,
+    required String businessId,
+    required String membershipId,
+    required bool pinEnrolled,
+    required int pinVersion,
+  }) async {
+    lease.ensureCurrent();
+    await (_db.update(_db.businessMembershipCacheRecords)..where(
+          (t) =>
+              t.ownerUserId.equals(lease.ownerUserId) &
+              t.businessId.equals(businessId) &
+              t.businessMembershipId.equals(membershipId),
+        ))
+        .write(
+          BusinessMembershipCacheRecordsCompanion(
+            pinEnrolled: Value(pinEnrolled),
+            attendancePinVersion: Value(pinVersion),
+          ),
+        );
+    lease.ensureCurrent();
   }
 
   /// Returns a cached business ID where [ownerUserId] holds an active
@@ -196,6 +251,11 @@ final class AttendanceManagementLocalDataSource {
       if (member.userId == lease.ownerUserId && isMgr) {
         actorIsManager = true;
       }
+      final username = _firstNonEmpty([
+        member.username,
+        if (currentUser != null && member.userId == currentUser.id)
+          currentUser.username,
+      ]);
       members.add(
         AttendanceMemberSummary(
           membershipId: member.businessMembershipId,
@@ -204,8 +264,13 @@ final class AttendanceManagementLocalDataSource {
             membershipId: member.businessMembershipId,
             memberUserId: member.userId,
             roles: roles,
+            cachedDisplayName: member.displayName,
+            cachedUsername: member.username,
             currentUser: currentUser,
           ),
+          username: username,
+          pinEnrolled: member.pinEnrolled,
+          attendancePinVersion: member.attendancePinVersion,
           roleCodes: roles,
           isManagerOrOwner: isMgr,
         ),

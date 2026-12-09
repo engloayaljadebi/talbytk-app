@@ -83,6 +83,7 @@ Future<void> showAttendanceCreateEmployeeSheet({
                   DropdownButtonFormField<StoreBusinessEmployeeRequestRoleCodeEnum>(
                     key: const ValueKey('attendance-create-employee-role'),
                     initialValue: roleCode,
+                    isExpanded: true,
                     decoration: const InputDecoration(
                       labelText: 'الدور',
                       border: OutlineInputBorder(),

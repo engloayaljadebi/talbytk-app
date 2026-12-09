@@ -252,6 +252,18 @@ void main() {
     expect(approveBtn.onPressed, isNull);
     expect(find.textContaining('بانتظار المزامنة'), findsWidgets);
 
+    // Switch to History tab and verify monthly report & preset chips render cleanly.
+    await tester.tap(find.text('السجل'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(const ValueKey('attendance-preset-current-month')), findsOneWidget);
+    expect(find.byKey(const ValueKey('attendance-preset-previous-month')), findsOneWidget);
+    expect(find.byKey(const ValueKey('attendance-preset-last-14')), findsOneWidget);
+    expect(find.byKey(const ValueKey('attendance-period-report-card')), findsOneWidget);
+    expect(find.byKey(const ValueKey('report-business-open-days')), findsOneWidget);
+    expect(find.byKey(const ValueKey('report-business-open-hours')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
     // Switch to Calendar tab and verify no overflow.
     await tester.tap(find.text('الجداول والإجازات'));
     await tester.pump();

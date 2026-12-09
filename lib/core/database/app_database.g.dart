@@ -11756,6 +11756,54 @@ class $BusinessMembershipCacheRecordsTable
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _displayNameMeta = const VerificationMeta(
+    'displayName',
+  );
+  @override
+  late final GeneratedColumn<String> displayName = GeneratedColumn<String>(
+    'display_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _usernameMeta = const VerificationMeta(
+    'username',
+  );
+  @override
+  late final GeneratedColumn<String> username = GeneratedColumn<String>(
+    'username',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _pinEnrolledMeta = const VerificationMeta(
+    'pinEnrolled',
+  );
+  @override
+  late final GeneratedColumn<bool> pinEnrolled = GeneratedColumn<bool>(
+    'pin_enrolled',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("pin_enrolled" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _attendancePinVersionMeta =
+      const VerificationMeta('attendancePinVersion');
+  @override
+  late final GeneratedColumn<int> attendancePinVersion = GeneratedColumn<int>(
+    'attendance_pin_version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _joinedAtMeta = const VerificationMeta(
     'joinedAt',
   );
@@ -11810,6 +11858,10 @@ class $BusinessMembershipCacheRecordsTable
     businessId,
     status,
     roleCodesJson,
+    displayName,
+    username,
+    pinEnrolled,
+    attendancePinVersion,
     joinedAt,
     version,
     cacheExpiresAt,
@@ -11884,6 +11936,39 @@ class $BusinessMembershipCacheRecordsTable
     } else if (isInserting) {
       context.missing(_roleCodesJsonMeta);
     }
+    if (data.containsKey('display_name')) {
+      context.handle(
+        _displayNameMeta,
+        displayName.isAcceptableOrUnknown(
+          data['display_name']!,
+          _displayNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('username')) {
+      context.handle(
+        _usernameMeta,
+        username.isAcceptableOrUnknown(data['username']!, _usernameMeta),
+      );
+    }
+    if (data.containsKey('pin_enrolled')) {
+      context.handle(
+        _pinEnrolledMeta,
+        pinEnrolled.isAcceptableOrUnknown(
+          data['pin_enrolled']!,
+          _pinEnrolledMeta,
+        ),
+      );
+    }
+    if (data.containsKey('attendance_pin_version')) {
+      context.handle(
+        _attendancePinVersionMeta,
+        attendancePinVersion.isAcceptableOrUnknown(
+          data['attendance_pin_version']!,
+          _attendancePinVersionMeta,
+        ),
+      );
+    }
     if (data.containsKey('joined_at')) {
       context.handle(
         _joinedAtMeta,
@@ -11956,6 +12041,22 @@ class $BusinessMembershipCacheRecordsTable
         DriftSqlType.string,
         data['${effectivePrefix}role_codes_json'],
       )!,
+      displayName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}display_name'],
+      ),
+      username: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}username'],
+      ),
+      pinEnrolled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}pin_enrolled'],
+      )!,
+      attendancePinVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}attendance_pin_version'],
+      )!,
       joinedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}joined_at'],
@@ -11991,6 +12092,10 @@ class BusinessMembershipCacheRecord extends DataClass
   /// No default: missing authorization data must remain unknown, not active.
   final String status;
   final String roleCodesJson;
+  final String? displayName;
+  final String? username;
+  final bool pinEnrolled;
+  final int attendancePinVersion;
   final DateTime joinedAt;
   final int version;
   final DateTime cacheExpiresAt;
@@ -12002,6 +12107,10 @@ class BusinessMembershipCacheRecord extends DataClass
     required this.businessId,
     required this.status,
     required this.roleCodesJson,
+    this.displayName,
+    this.username,
+    required this.pinEnrolled,
+    required this.attendancePinVersion,
     required this.joinedAt,
     required this.version,
     required this.cacheExpiresAt,
@@ -12016,6 +12125,14 @@ class BusinessMembershipCacheRecord extends DataClass
     map['business_id'] = Variable<String>(businessId);
     map['status'] = Variable<String>(status);
     map['role_codes_json'] = Variable<String>(roleCodesJson);
+    if (!nullToAbsent || displayName != null) {
+      map['display_name'] = Variable<String>(displayName);
+    }
+    if (!nullToAbsent || username != null) {
+      map['username'] = Variable<String>(username);
+    }
+    map['pin_enrolled'] = Variable<bool>(pinEnrolled);
+    map['attendance_pin_version'] = Variable<int>(attendancePinVersion);
     map['joined_at'] = Variable<DateTime>(joinedAt);
     map['version'] = Variable<int>(version);
     map['cache_expires_at'] = Variable<DateTime>(cacheExpiresAt);
@@ -12031,6 +12148,14 @@ class BusinessMembershipCacheRecord extends DataClass
       businessId: Value(businessId),
       status: Value(status),
       roleCodesJson: Value(roleCodesJson),
+      displayName: displayName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(displayName),
+      username: username == null && nullToAbsent
+          ? const Value.absent()
+          : Value(username),
+      pinEnrolled: Value(pinEnrolled),
+      attendancePinVersion: Value(attendancePinVersion),
       joinedAt: Value(joinedAt),
       version: Value(version),
       cacheExpiresAt: Value(cacheExpiresAt),
@@ -12052,6 +12177,12 @@ class BusinessMembershipCacheRecord extends DataClass
       businessId: serializer.fromJson<String>(json['businessId']),
       status: serializer.fromJson<String>(json['status']),
       roleCodesJson: serializer.fromJson<String>(json['roleCodesJson']),
+      displayName: serializer.fromJson<String?>(json['displayName']),
+      username: serializer.fromJson<String?>(json['username']),
+      pinEnrolled: serializer.fromJson<bool>(json['pinEnrolled']),
+      attendancePinVersion: serializer.fromJson<int>(
+        json['attendancePinVersion'],
+      ),
       joinedAt: serializer.fromJson<DateTime>(json['joinedAt']),
       version: serializer.fromJson<int>(json['version']),
       cacheExpiresAt: serializer.fromJson<DateTime>(json['cacheExpiresAt']),
@@ -12068,6 +12199,10 @@ class BusinessMembershipCacheRecord extends DataClass
       'businessId': serializer.toJson<String>(businessId),
       'status': serializer.toJson<String>(status),
       'roleCodesJson': serializer.toJson<String>(roleCodesJson),
+      'displayName': serializer.toJson<String?>(displayName),
+      'username': serializer.toJson<String?>(username),
+      'pinEnrolled': serializer.toJson<bool>(pinEnrolled),
+      'attendancePinVersion': serializer.toJson<int>(attendancePinVersion),
       'joinedAt': serializer.toJson<DateTime>(joinedAt),
       'version': serializer.toJson<int>(version),
       'cacheExpiresAt': serializer.toJson<DateTime>(cacheExpiresAt),
@@ -12082,6 +12217,10 @@ class BusinessMembershipCacheRecord extends DataClass
     String? businessId,
     String? status,
     String? roleCodesJson,
+    Value<String?> displayName = const Value.absent(),
+    Value<String?> username = const Value.absent(),
+    bool? pinEnrolled,
+    int? attendancePinVersion,
     DateTime? joinedAt,
     int? version,
     DateTime? cacheExpiresAt,
@@ -12093,6 +12232,10 @@ class BusinessMembershipCacheRecord extends DataClass
     businessId: businessId ?? this.businessId,
     status: status ?? this.status,
     roleCodesJson: roleCodesJson ?? this.roleCodesJson,
+    displayName: displayName.present ? displayName.value : this.displayName,
+    username: username.present ? username.value : this.username,
+    pinEnrolled: pinEnrolled ?? this.pinEnrolled,
+    attendancePinVersion: attendancePinVersion ?? this.attendancePinVersion,
     joinedAt: joinedAt ?? this.joinedAt,
     version: version ?? this.version,
     cacheExpiresAt: cacheExpiresAt ?? this.cacheExpiresAt,
@@ -12116,6 +12259,16 @@ class BusinessMembershipCacheRecord extends DataClass
       roleCodesJson: data.roleCodesJson.present
           ? data.roleCodesJson.value
           : this.roleCodesJson,
+      displayName: data.displayName.present
+          ? data.displayName.value
+          : this.displayName,
+      username: data.username.present ? data.username.value : this.username,
+      pinEnrolled: data.pinEnrolled.present
+          ? data.pinEnrolled.value
+          : this.pinEnrolled,
+      attendancePinVersion: data.attendancePinVersion.present
+          ? data.attendancePinVersion.value
+          : this.attendancePinVersion,
       joinedAt: data.joinedAt.present ? data.joinedAt.value : this.joinedAt,
       version: data.version.present ? data.version.value : this.version,
       cacheExpiresAt: data.cacheExpiresAt.present
@@ -12136,6 +12289,10 @@ class BusinessMembershipCacheRecord extends DataClass
           ..write('businessId: $businessId, ')
           ..write('status: $status, ')
           ..write('roleCodesJson: $roleCodesJson, ')
+          ..write('displayName: $displayName, ')
+          ..write('username: $username, ')
+          ..write('pinEnrolled: $pinEnrolled, ')
+          ..write('attendancePinVersion: $attendancePinVersion, ')
           ..write('joinedAt: $joinedAt, ')
           ..write('version: $version, ')
           ..write('cacheExpiresAt: $cacheExpiresAt, ')
@@ -12152,6 +12309,10 @@ class BusinessMembershipCacheRecord extends DataClass
     businessId,
     status,
     roleCodesJson,
+    displayName,
+    username,
+    pinEnrolled,
+    attendancePinVersion,
     joinedAt,
     version,
     cacheExpiresAt,
@@ -12167,6 +12328,10 @@ class BusinessMembershipCacheRecord extends DataClass
           other.businessId == this.businessId &&
           other.status == this.status &&
           other.roleCodesJson == this.roleCodesJson &&
+          other.displayName == this.displayName &&
+          other.username == this.username &&
+          other.pinEnrolled == this.pinEnrolled &&
+          other.attendancePinVersion == this.attendancePinVersion &&
           other.joinedAt == this.joinedAt &&
           other.version == this.version &&
           other.cacheExpiresAt == this.cacheExpiresAt &&
@@ -12181,6 +12346,10 @@ class BusinessMembershipCacheRecordsCompanion
   final Value<String> businessId;
   final Value<String> status;
   final Value<String> roleCodesJson;
+  final Value<String?> displayName;
+  final Value<String?> username;
+  final Value<bool> pinEnrolled;
+  final Value<int> attendancePinVersion;
   final Value<DateTime> joinedAt;
   final Value<int> version;
   final Value<DateTime> cacheExpiresAt;
@@ -12193,6 +12362,10 @@ class BusinessMembershipCacheRecordsCompanion
     this.businessId = const Value.absent(),
     this.status = const Value.absent(),
     this.roleCodesJson = const Value.absent(),
+    this.displayName = const Value.absent(),
+    this.username = const Value.absent(),
+    this.pinEnrolled = const Value.absent(),
+    this.attendancePinVersion = const Value.absent(),
     this.joinedAt = const Value.absent(),
     this.version = const Value.absent(),
     this.cacheExpiresAt = const Value.absent(),
@@ -12206,6 +12379,10 @@ class BusinessMembershipCacheRecordsCompanion
     required String businessId,
     required String status,
     required String roleCodesJson,
+    this.displayName = const Value.absent(),
+    this.username = const Value.absent(),
+    this.pinEnrolled = const Value.absent(),
+    this.attendancePinVersion = const Value.absent(),
     required DateTime joinedAt,
     this.version = const Value.absent(),
     required DateTime cacheExpiresAt,
@@ -12227,6 +12404,10 @@ class BusinessMembershipCacheRecordsCompanion
     Expression<String>? businessId,
     Expression<String>? status,
     Expression<String>? roleCodesJson,
+    Expression<String>? displayName,
+    Expression<String>? username,
+    Expression<bool>? pinEnrolled,
+    Expression<int>? attendancePinVersion,
     Expression<DateTime>? joinedAt,
     Expression<int>? version,
     Expression<DateTime>? cacheExpiresAt,
@@ -12241,6 +12422,11 @@ class BusinessMembershipCacheRecordsCompanion
       if (businessId != null) 'business_id': businessId,
       if (status != null) 'status': status,
       if (roleCodesJson != null) 'role_codes_json': roleCodesJson,
+      if (displayName != null) 'display_name': displayName,
+      if (username != null) 'username': username,
+      if (pinEnrolled != null) 'pin_enrolled': pinEnrolled,
+      if (attendancePinVersion != null)
+        'attendance_pin_version': attendancePinVersion,
       if (joinedAt != null) 'joined_at': joinedAt,
       if (version != null) 'version': version,
       if (cacheExpiresAt != null) 'cache_expires_at': cacheExpiresAt,
@@ -12256,6 +12442,10 @@ class BusinessMembershipCacheRecordsCompanion
     Value<String>? businessId,
     Value<String>? status,
     Value<String>? roleCodesJson,
+    Value<String?>? displayName,
+    Value<String?>? username,
+    Value<bool>? pinEnrolled,
+    Value<int>? attendancePinVersion,
     Value<DateTime>? joinedAt,
     Value<int>? version,
     Value<DateTime>? cacheExpiresAt,
@@ -12269,6 +12459,10 @@ class BusinessMembershipCacheRecordsCompanion
       businessId: businessId ?? this.businessId,
       status: status ?? this.status,
       roleCodesJson: roleCodesJson ?? this.roleCodesJson,
+      displayName: displayName ?? this.displayName,
+      username: username ?? this.username,
+      pinEnrolled: pinEnrolled ?? this.pinEnrolled,
+      attendancePinVersion: attendancePinVersion ?? this.attendancePinVersion,
       joinedAt: joinedAt ?? this.joinedAt,
       version: version ?? this.version,
       cacheExpiresAt: cacheExpiresAt ?? this.cacheExpiresAt,
@@ -12300,6 +12494,18 @@ class BusinessMembershipCacheRecordsCompanion
     if (roleCodesJson.present) {
       map['role_codes_json'] = Variable<String>(roleCodesJson.value);
     }
+    if (displayName.present) {
+      map['display_name'] = Variable<String>(displayName.value);
+    }
+    if (username.present) {
+      map['username'] = Variable<String>(username.value);
+    }
+    if (pinEnrolled.present) {
+      map['pin_enrolled'] = Variable<bool>(pinEnrolled.value);
+    }
+    if (attendancePinVersion.present) {
+      map['attendance_pin_version'] = Variable<int>(attendancePinVersion.value);
+    }
     if (joinedAt.present) {
       map['joined_at'] = Variable<DateTime>(joinedAt.value);
     }
@@ -12327,6 +12533,10 @@ class BusinessMembershipCacheRecordsCompanion
           ..write('businessId: $businessId, ')
           ..write('status: $status, ')
           ..write('roleCodesJson: $roleCodesJson, ')
+          ..write('displayName: $displayName, ')
+          ..write('username: $username, ')
+          ..write('pinEnrolled: $pinEnrolled, ')
+          ..write('attendancePinVersion: $attendancePinVersion, ')
           ..write('joinedAt: $joinedAt, ')
           ..write('version: $version, ')
           ..write('cacheExpiresAt: $cacheExpiresAt, ')
@@ -19061,6 +19271,10 @@ typedef $$BusinessMembershipCacheRecordsTableCreateCompanionBuilder =
       required String businessId,
       required String status,
       required String roleCodesJson,
+      Value<String?> displayName,
+      Value<String?> username,
+      Value<bool> pinEnrolled,
+      Value<int> attendancePinVersion,
       required DateTime joinedAt,
       Value<int> version,
       required DateTime cacheExpiresAt,
@@ -19075,6 +19289,10 @@ typedef $$BusinessMembershipCacheRecordsTableUpdateCompanionBuilder =
       Value<String> businessId,
       Value<String> status,
       Value<String> roleCodesJson,
+      Value<String?> displayName,
+      Value<String?> username,
+      Value<bool> pinEnrolled,
+      Value<int> attendancePinVersion,
       Value<DateTime> joinedAt,
       Value<int> version,
       Value<DateTime> cacheExpiresAt,
@@ -19118,6 +19336,26 @@ class $$BusinessMembershipCacheRecordsTableFilterComposer
 
   ColumnFilters<String> get roleCodesJson => $composableBuilder(
     column: $table.roleCodesJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get username => $composableBuilder(
+    column: $table.username,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get pinEnrolled => $composableBuilder(
+    column: $table.pinEnrolled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get attendancePinVersion => $composableBuilder(
+    column: $table.attendancePinVersion,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -19181,6 +19419,26 @@ class $$BusinessMembershipCacheRecordsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get username => $composableBuilder(
+    column: $table.username,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get pinEnrolled => $composableBuilder(
+    column: $table.pinEnrolled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get attendancePinVersion => $composableBuilder(
+    column: $table.attendancePinVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get joinedAt => $composableBuilder(
     column: $table.joinedAt,
     builder: (column) => ColumnOrderings(column),
@@ -19234,6 +19492,24 @@ class $$BusinessMembershipCacheRecordsTableAnnotationComposer
 
   GeneratedColumn<String> get roleCodesJson => $composableBuilder(
     column: $table.roleCodesJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get username =>
+      $composableBuilder(column: $table.username, builder: (column) => column);
+
+  GeneratedColumn<bool> get pinEnrolled => $composableBuilder(
+    column: $table.pinEnrolled,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get attendancePinVersion => $composableBuilder(
+    column: $table.attendancePinVersion,
     builder: (column) => column,
   );
 
@@ -19306,6 +19582,10 @@ class $$BusinessMembershipCacheRecordsTableTableManager
                 Value<String> businessId = const Value.absent(),
                 Value<String> status = const Value.absent(),
                 Value<String> roleCodesJson = const Value.absent(),
+                Value<String?> displayName = const Value.absent(),
+                Value<String?> username = const Value.absent(),
+                Value<bool> pinEnrolled = const Value.absent(),
+                Value<int> attendancePinVersion = const Value.absent(),
                 Value<DateTime> joinedAt = const Value.absent(),
                 Value<int> version = const Value.absent(),
                 Value<DateTime> cacheExpiresAt = const Value.absent(),
@@ -19318,6 +19598,10 @@ class $$BusinessMembershipCacheRecordsTableTableManager
                 businessId: businessId,
                 status: status,
                 roleCodesJson: roleCodesJson,
+                displayName: displayName,
+                username: username,
+                pinEnrolled: pinEnrolled,
+                attendancePinVersion: attendancePinVersion,
                 joinedAt: joinedAt,
                 version: version,
                 cacheExpiresAt: cacheExpiresAt,
@@ -19332,6 +19616,10 @@ class $$BusinessMembershipCacheRecordsTableTableManager
                 required String businessId,
                 required String status,
                 required String roleCodesJson,
+                Value<String?> displayName = const Value.absent(),
+                Value<String?> username = const Value.absent(),
+                Value<bool> pinEnrolled = const Value.absent(),
+                Value<int> attendancePinVersion = const Value.absent(),
                 required DateTime joinedAt,
                 Value<int> version = const Value.absent(),
                 required DateTime cacheExpiresAt,
@@ -19344,6 +19632,10 @@ class $$BusinessMembershipCacheRecordsTableTableManager
                 businessId: businessId,
                 status: status,
                 roleCodesJson: roleCodesJson,
+                displayName: displayName,
+                username: username,
+                pinEnrolled: pinEnrolled,
+                attendancePinVersion: attendancePinVersion,
                 joinedAt: joinedAt,
                 version: version,
                 cacheExpiresAt: cacheExpiresAt,

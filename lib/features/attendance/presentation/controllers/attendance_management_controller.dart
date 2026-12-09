@@ -12,6 +12,7 @@ import 'package:talbytk/features/attendance/data/datasources/remote/attendance_r
 import 'package:talbytk/features/attendance/data/sync/attendance_auto_sync_driver.dart';
 import 'package:talbytk/features/attendance/domain/services/attendance_pin_credential_manager.dart';
 import 'package:talbytk/features/attendance/domain/services/attendance_pin_management_helper.dart';
+import 'package:talbytk/features/attendance/domain/services/attendance_report_calculator.dart';
 import 'package:talbytk/features/attendance/domain/services/attendance_work_calendar.dart';
 import 'package:talbytk/features/attendance/presentation/controllers/attendance_kiosk_controller.dart';
 import 'package:talbytk/features/auth/domain/entities/auth_entity.dart';
@@ -22,6 +23,8 @@ import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 enum AttendanceHistoryStatusFilter { all, needsReview, pendingSync }
+
+enum AttendanceDatePreset { currentMonth, previousMonth, last14Days, custom }
 
 final class AttendanceManagementState {
   const AttendanceManagementState({
@@ -39,9 +42,19 @@ final class AttendanceManagementState {
     this.pinStatusByMembershipId = const {},
     required this.fromWorkDate,
     required this.toWorkDate,
+    this.datePreset = AttendanceDatePreset.currentMonth,
     this.selectedMembershipFilterId,
     this.statusFilter = AttendanceHistoryStatusFilter.all,
     this.records = const [],
+    this.periodReport = const AttendancePeriodReport(
+      businessOpenDays: 0,
+      businessCompletedDays: 0,
+      openRecordsCount: 0,
+      businessOpenDuration: Duration.zero,
+      approvedBusinessOpenDuration: Duration.zero,
+      totalEmployeesWorkedDuration: Duration.zero,
+      employeeSummaries: [],
+    ),
     this.hasDeferredImport = false,
     this.deferredSummary,
     this.selectedCalendarMembershipId,
@@ -65,9 +78,11 @@ final class AttendanceManagementState {
   final Map<String, AttendancePinLocalStatus> pinStatusByMembershipId;
   final String fromWorkDate;
   final String toWorkDate;
+  final AttendanceDatePreset datePreset;
   final String? selectedMembershipFilterId;
   final AttendanceHistoryStatusFilter statusFilter;
   final List<AttendanceManagedRecordItem> records;
+  final AttendancePeriodReport periodReport;
   final bool hasDeferredImport;
   final String? deferredSummary;
   final String? selectedCalendarMembershipId;
@@ -132,9 +147,11 @@ final class AttendanceManagementState {
     Map<String, AttendancePinLocalStatus>? pinStatusByMembershipId,
     String? fromWorkDate,
     String? toWorkDate,
+    AttendanceDatePreset? datePreset,
     String? selectedMembershipFilterId,
     AttendanceHistoryStatusFilter? statusFilter,
     List<AttendanceManagedRecordItem>? records,
+    AttendancePeriodReport? periodReport,
     bool? hasDeferredImport,
     String? deferredSummary,
     String? selectedCalendarMembershipId,
@@ -169,11 +186,13 @@ final class AttendanceManagementState {
           pinStatusByMembershipId ?? this.pinStatusByMembershipId,
       fromWorkDate: fromWorkDate ?? this.fromWorkDate,
       toWorkDate: toWorkDate ?? this.toWorkDate,
+      datePreset: datePreset ?? this.datePreset,
       selectedMembershipFilterId: clearMembershipFilter
           ? null
           : (selectedMembershipFilterId ?? this.selectedMembershipFilterId),
       statusFilter: statusFilter ?? this.statusFilter,
       records: records ?? this.records,
+      periodReport: periodReport ?? this.periodReport,
       hasDeferredImport: clearDeferred
           ? false
           : (hasDeferredImport ?? this.hasDeferredImport),
@@ -249,11 +268,16 @@ final class AttendanceManagementController extends ChangeNotifier {
   int _generation = 0;
 
   AttendanceManagementState _initialState() {
-    final today = AttendanceWorkCalendar.formatDate(_clock().toUtc());
+    final nowUtc = _clock().toUtc();
+    final today = AttendanceWorkCalendar.formatDate(nowUtc);
     final from = AttendanceWorkCalendar.formatDate(
-      _clock().toUtc().subtract(const Duration(days: 13)),
+      DateTime.utc(nowUtc.year, nowUtc.month, 1),
     );
-    return AttendanceManagementState(fromWorkDate: from, toWorkDate: today);
+    return AttendanceManagementState(
+      fromWorkDate: from,
+      toWorkDate: today,
+      datePreset: AttendanceDatePreset.currentMonth,
+    );
   }
 
   void _emit(AttendanceManagementState next) {
@@ -447,13 +471,16 @@ final class AttendanceManagementController extends ChangeNotifier {
           );
           final localToday = AttendanceWorkCalendar.formatDate(wallNow);
           final localFrom = AttendanceWorkCalendar.formatDate(
-            DateTime.utc(wallNow.year, wallNow.month, wallNow.day)
-                .subtract(const Duration(days: 13)),
+            DateTime.utc(wallNow.year, wallNow.month, 1),
           );
           if (localToday != _state.toWorkDate ||
               localFrom != _state.fromWorkDate) {
             _emit(
-              _state.copyWith(fromWorkDate: localFrom, toWorkDate: localToday),
+              _state.copyWith(
+                fromWorkDate: localFrom,
+                toWorkDate: localToday,
+                datePreset: AttendanceDatePreset.currentMonth,
+              ),
             );
           }
         }
@@ -589,6 +616,10 @@ final class AttendanceManagementController extends ChangeNotifier {
         lease: lease,
         businessId: businessId,
         membershipId: member.membershipId,
+        expectedPinVersion:
+            member.pinEnrolled && member.attendancePinVersion > 0
+            ? member.attendancePinVersion
+            : null,
       );
       if (_disposed || opGen != _generation || !lease.isCurrent) return;
     }
@@ -611,14 +642,25 @@ final class AttendanceManagementController extends ChangeNotifier {
               ? overview.members.first.membershipId
               : null);
 
-    final records = await _local.loadHistoryRecords(
+    final allPeriodRecords = await _local.loadHistoryRecords(
       lease: lease,
       businessId: businessId,
       fromWorkDate: _state.fromWorkDate,
       toWorkDate: _state.toWorkDate,
-      membershipIdFilter: memberFilter,
+      membershipIdFilter: null,
     );
     if (_disposed || opGen != _generation || !lease.isCurrent) return;
+
+    final records = memberFilter == null
+        ? allPeriodRecords
+        : allPeriodRecords
+              .where((item) => item.record.businessMembershipId == memberFilter)
+              .toList(growable: false);
+
+    final periodReport = AttendanceReportCalculator.buildReport(
+      members: overview.members,
+      periodRecords: allPeriodRecords,
+    );
 
     final schedules = await _local.loadSchedules(
       lease: lease,
@@ -651,9 +693,58 @@ final class AttendanceManagementController extends ChangeNotifier {
         selectedCalendarMembershipId: calendarMembership,
         clearCalendarMembership: calendarMembership == null,
         records: records,
+        periodReport: periodReport,
         schedules: schedules,
         leaves: leaves,
       ),
+    );
+  }
+
+  DateTime _currentBusinessCivilDate() {
+    final tzName = _state.timezone;
+    final utcNow = _clock().toUtc();
+    if (tzName != null && tzName.isNotEmpty) {
+      try {
+        final wall = tz.TZDateTime.from(utcNow, tz.getLocation(tzName));
+        return DateTime.utc(wall.year, wall.month, wall.day);
+      } catch (_) {}
+    }
+    return DateTime.utc(utcNow.year, utcNow.month, utcNow.day);
+  }
+
+  Future<void> selectCurrentMonth({bool fetchRemote = true}) async {
+    final today = _currentBusinessCivilDate();
+    final first = DateTime.utc(today.year, today.month, 1);
+    await setDateRange(
+      fromWorkDate: AttendanceWorkCalendar.formatDate(first),
+      toWorkDate: AttendanceWorkCalendar.formatDate(today),
+      fetchRemote: fetchRemote,
+      preset: AttendanceDatePreset.currentMonth,
+      markCustomRange: false,
+    );
+  }
+
+  Future<void> selectPreviousMonth({bool fetchRemote = true}) async {
+    final today = _currentBusinessCivilDate();
+    final firstOfCurrent = DateTime.utc(today.year, today.month, 1);
+    final lastOfPrev = firstOfCurrent.subtract(const Duration(days: 1));
+    final firstOfPrev = DateTime.utc(lastOfPrev.year, lastOfPrev.month, 1);
+    await setDateRange(
+      fromWorkDate: AttendanceWorkCalendar.formatDate(firstOfPrev),
+      toWorkDate: AttendanceWorkCalendar.formatDate(lastOfPrev),
+      fetchRemote: fetchRemote,
+      preset: AttendanceDatePreset.previousMonth,
+    );
+  }
+
+  Future<void> selectLast14Days({bool fetchRemote = true}) async {
+    final today = _currentBusinessCivilDate();
+    final from = today.subtract(const Duration(days: 13));
+    await setDateRange(
+      fromWorkDate: AttendanceWorkCalendar.formatDate(from),
+      toWorkDate: AttendanceWorkCalendar.formatDate(today),
+      fetchRemote: fetchRemote,
+      preset: AttendanceDatePreset.last14Days,
     );
   }
 
@@ -661,6 +752,8 @@ final class AttendanceManagementController extends ChangeNotifier {
     required String fromWorkDate,
     required String toWorkDate,
     bool fetchRemote = true,
+    AttendanceDatePreset preset = AttendanceDatePreset.custom,
+    bool markCustomRange = true,
   }) async {
     try {
       AttendanceRemoteSupport.requireDateRangeWithin31Days(
@@ -678,11 +771,12 @@ final class AttendanceManagementController extends ChangeNotifier {
       return;
     }
 
-    _hasCustomDateRange = true;
+    _hasCustomDateRange = markCustomRange;
     _emit(
       _state.copyWith(
         fromWorkDate: fromWorkDate,
         toWorkDate: toWorkDate,
+        datePreset: preset,
         clearBanner: true,
       ),
     );
@@ -1008,11 +1102,18 @@ final class AttendanceManagementController extends ChangeNotifier {
     final businessId = _state.selectedBusinessId;
     if (businessId == null) throw StateError('اختر النشاط أولاً.');
     final lease = _sessionFence.capture();
-    await _pinHelper.provisionPin(
+    final pinVersion = await _pinHelper.provisionPin(
       lease: lease,
       businessId: businessId,
       membershipId: membershipId,
       pin: pin,
+    );
+    await _local.updateCachedMemberPinState(
+      lease: lease,
+      businessId: businessId,
+      membershipId: membershipId,
+      pinEnrolled: true,
+      pinVersion: pinVersion,
     );
     await _loadLocalState(businessId, _generation);
     _emit(
@@ -1030,11 +1131,18 @@ final class AttendanceManagementController extends ChangeNotifier {
     final businessId = _state.selectedBusinessId;
     if (businessId == null) throw StateError('اختر النشاط أولاً.');
     final lease = _sessionFence.capture();
-    await _pinHelper.setAndProvisionPin(
+    final pinVersion = await _pinHelper.setAndProvisionPin(
       lease: lease,
       businessId: businessId,
       membershipId: membershipId,
       pin: pin,
+    );
+    await _local.updateCachedMemberPinState(
+      lease: lease,
+      businessId: businessId,
+      membershipId: membershipId,
+      pinEnrolled: true,
+      pinVersion: pinVersion,
     );
     await _loadLocalState(businessId, _generation);
     _emit(
@@ -1049,10 +1157,17 @@ final class AttendanceManagementController extends ChangeNotifier {
     final businessId = _state.selectedBusinessId;
     if (businessId == null) throw StateError('اختر النشاط أولاً.');
     final lease = _sessionFence.capture();
-    await _pinHelper.revokePin(
+    final pinVersion = await _pinHelper.revokePin(
       lease: lease,
       businessId: businessId,
       membershipId: membershipId,
+    );
+    await _local.updateCachedMemberPinState(
+      lease: lease,
+      businessId: businessId,
+      membershipId: membershipId,
+      pinEnrolled: false,
+      pinVersion: pinVersion,
     );
     await _loadLocalState(businessId, _generation);
     _emit(

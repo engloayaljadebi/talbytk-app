@@ -35,6 +35,7 @@ final class AttendanceSnapshotService
                 WHERE l.is_primary AND l.status = 'active' AND l.deleted_at IS NULL
             ), members AS (
                 SELECT m.id, m.user_id, m.business_id, m.status, m.joined_at,
+                       u.display_name, u.username,
                        m.attendance_pin_version,
                        (m.attendance_pin_hash IS NOT NULL AND m.attendance_pin_version > 0) AS pin_enrolled
                 FROM business_memberships m JOIN actor a ON a.business_id = m.business_id
@@ -55,6 +56,7 @@ final class AttendanceSnapshotService
                     'memberships', COALESCE((SELECT jsonb_agg(jsonb_build_object(
                         'business_membership_id', m.id, 'user_id', m.user_id,
                         'business_id', m.business_id, 'status', m.status,
+                        'display_name', m.display_name, 'username', m.username,
                         'joined_at', to_char(m.joined_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
                         'attendance_pin_version', m.attendance_pin_version, 'pin_enrolled', m.pin_enrolled,
                         'role_codes', COALESCE((SELECT jsonb_agg(r.code ORDER BY r.code)

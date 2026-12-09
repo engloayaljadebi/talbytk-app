@@ -528,6 +528,10 @@ class BusinessMembershipCacheRecords extends Table {
   /// No default: missing authorization data must remain unknown, not active.
   TextColumn get status => text().withLength(min: 1, max: 20)();
   TextColumn get roleCodesJson => text()();
+  TextColumn get displayName => text().nullable()();
+  TextColumn get username => text().nullable()();
+  BoolColumn get pinEnrolled => boolean().withDefault(const Constant(false))();
+  IntColumn get attendancePinVersion => integer().withDefault(const Constant(0))();
 
   DateTimeColumn get joinedAt => dateTime()();
   IntColumn get version => integer().withDefault(const Constant(1))();
@@ -581,7 +585,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 18;
+  int get schemaVersion => 19;
 
   @override
   MigrationStrategy get migration {
@@ -708,6 +712,10 @@ class AppDatabase extends _$AppDatabase {
         if (from < 18 && to >= 18) {
           await _migrateToV18(m);
         }
+
+        if (from < 19 && to >= 19) {
+          await _migrateToV19();
+        }
       },
       beforeOpen: (details) async {
         if (!details.wasCreated && !details.hadUpgrade) {
@@ -747,6 +755,38 @@ class AppDatabase extends _$AppDatabase {
         validateExisting: true,
       );
     });
+  }
+
+  Future<void> _migrateToV19() async {
+    if (!await _tableExists('business_membership_cache_records')) {
+      return;
+    }
+
+    final rows = await customSelect(
+      "PRAGMA table_info('business_membership_cache_records');",
+    ).get();
+    final existingColumns = rows.map((r) => r.read<String>('name')).toSet();
+
+    if (!existingColumns.contains('display_name')) {
+      await customStatement(
+        'ALTER TABLE business_membership_cache_records ADD COLUMN display_name TEXT;',
+      );
+    }
+    if (!existingColumns.contains('username')) {
+      await customStatement(
+        'ALTER TABLE business_membership_cache_records ADD COLUMN username TEXT;',
+      );
+    }
+    if (!existingColumns.contains('pin_enrolled')) {
+      await customStatement(
+        'ALTER TABLE business_membership_cache_records ADD COLUMN pin_enrolled INTEGER NOT NULL DEFAULT 0;',
+      );
+    }
+    if (!existingColumns.contains('attendance_pin_version')) {
+      await customStatement(
+        'ALTER TABLE business_membership_cache_records ADD COLUMN attendance_pin_version INTEGER NOT NULL DEFAULT 0;',
+      );
+    }
   }
 
   Future<bool> _tableExists(String tableName) async {

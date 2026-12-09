@@ -70,6 +70,10 @@ class _$AttendanceSnapshotMembership extends AttendanceSnapshotMembership {
   @override
   final AttendanceSnapshotMembershipStatusEnum status;
   @override
+  final String? displayName;
+  @override
+  final String? username;
+  @override
   final String joinedAt;
   @override
   final int attendancePinVersion;
@@ -87,6 +91,8 @@ class _$AttendanceSnapshotMembership extends AttendanceSnapshotMembership {
       required this.userId,
       required this.businessId,
       required this.status,
+      this.displayName,
+      this.username,
       required this.joinedAt,
       required this.attendancePinVersion,
       required this.pinEnrolled,
@@ -109,6 +115,8 @@ class _$AttendanceSnapshotMembership extends AttendanceSnapshotMembership {
         userId == other.userId &&
         businessId == other.businessId &&
         status == other.status &&
+        displayName == other.displayName &&
+        username == other.username &&
         joinedAt == other.joinedAt &&
         attendancePinVersion == other.attendancePinVersion &&
         pinEnrolled == other.pinEnrolled &&
@@ -122,6 +130,8 @@ class _$AttendanceSnapshotMembership extends AttendanceSnapshotMembership {
     _$hash = $jc(_$hash, userId.hashCode);
     _$hash = $jc(_$hash, businessId.hashCode);
     _$hash = $jc(_$hash, status.hashCode);
+    _$hash = $jc(_$hash, displayName.hashCode);
+    _$hash = $jc(_$hash, username.hashCode);
     _$hash = $jc(_$hash, joinedAt.hashCode);
     _$hash = $jc(_$hash, attendancePinVersion.hashCode);
     _$hash = $jc(_$hash, pinEnrolled.hashCode);
@@ -137,6 +147,8 @@ class _$AttendanceSnapshotMembership extends AttendanceSnapshotMembership {
           ..add('userId', userId)
           ..add('businessId', businessId)
           ..add('status', status)
+          ..add('displayName', displayName)
+          ..add('username', username)
           ..add('joinedAt', joinedAt)
           ..add('attendancePinVersion', attendancePinVersion)
           ..add('pinEnrolled', pinEnrolled)
@@ -169,6 +181,14 @@ class AttendanceSnapshotMembershipBuilder
   set status(AttendanceSnapshotMembershipStatusEnum? status) =>
       _$this._status = status;
 
+  String? _displayName;
+  String? get displayName => _$this._displayName;
+  set displayName(String? displayName) => _$this._displayName = displayName;
+
+  String? _username;
+  String? get username => _$this._username;
+  set username(String? username) => _$this._username = username;
+
   String? _joinedAt;
   String? get joinedAt => _$this._joinedAt;
   set joinedAt(String? joinedAt) => _$this._joinedAt = joinedAt;
@@ -199,6 +219,8 @@ class AttendanceSnapshotMembershipBuilder
       _userId = $v.userId;
       _businessId = $v.businessId;
       _status = $v.status;
+      _displayName = $v.displayName;
+      _username = $v.username;
       _joinedAt = $v.joinedAt;
       _attendancePinVersion = $v.attendancePinVersion;
       _pinEnrolled = $v.pinEnrolled;
@@ -236,6 +258,8 @@ class AttendanceSnapshotMembershipBuilder
                 businessId, r'AttendanceSnapshotMembership', 'businessId'),
             status: BuiltValueNullFieldError.checkNotNull(
                 status, r'AttendanceSnapshotMembership', 'status'),
+            displayName: displayName,
+            username: username,
             joinedAt: BuiltValueNullFieldError.checkNotNull(
                 joinedAt, r'AttendanceSnapshotMembership', 'joinedAt'),
             attendancePinVersion: BuiltValueNullFieldError.checkNotNull(

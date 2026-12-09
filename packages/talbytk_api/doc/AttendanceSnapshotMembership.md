@@ -12,6 +12,8 @@ Name | Type | Description | Notes
 **userId** | **String** |  | 
 **businessId** | **String** |  | 
 **status** | **String** |  | 
+**displayName** | **String** |  | [optional] 
+**username** | **String** |  | [optional] 
 **joinedAt** | **String** |  | 
 **attendancePinVersion** | **int** |  | 
 **pinEnrolled** | **bool** |  | 

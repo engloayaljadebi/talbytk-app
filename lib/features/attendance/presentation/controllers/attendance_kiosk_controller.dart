@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:talbytk/core/database/app_database.dart';
 import 'package:talbytk/features/attendance/data/datasources/local/attendance_local_datasource.dart';
+import 'package:talbytk/features/attendance/data/datasources/local/attendance_management_local_datasource.dart';
 import 'package:talbytk/features/attendance/data/datasources/local/attendance_snapshot_local_datasource.dart';
 import 'package:talbytk/features/attendance/data/datasources/remote/attendance_pin_remote_datasource.dart';
 import 'package:talbytk/features/attendance/data/datasources/remote/attendance_remote_datasource.dart';
@@ -516,6 +517,9 @@ final class AttendanceKioskController extends ChangeNotifier {
         lease: lease,
         businessId: businessId,
         membershipId: member.businessMembershipId,
+        expectedPinVersion: member.pinEnrolled && member.attendancePinVersion > 0
+            ? member.attendancePinVersion
+            : null,
       );
       lease.ensureCurrent();
 
@@ -527,11 +531,15 @@ final class AttendanceKioskController extends ChangeNotifier {
       );
       lease.ensureCurrent();
 
-      final displayName = _formatMemberDisplayName(
-        member: member,
-        roles: roles,
-        currentUser: currentUser,
-      );
+      final displayName =
+          AttendanceManagementLocalDataSource.formatMemberDisplayName(
+            membershipId: member.businessMembershipId,
+            memberUserId: member.userId,
+            roles: roles,
+            cachedDisplayName: member.displayName,
+            cachedUsername: member.username,
+            currentUser: currentUser,
+          );
 
       options.add(
         AttendanceKioskEmployeeOption(
@@ -581,27 +589,6 @@ final class AttendanceKioskController extends ChangeNotifier {
       }
     } catch (_) {}
     return const [];
-  }
-
-  String _formatMemberDisplayName({
-    required BusinessMembershipCacheRecord member,
-    required List<String> roles,
-    required AuthUserEntity? currentUser,
-  }) {
-    final roleLabel = roles.contains('owner')
-        ? 'مالك'
-        : roles.contains('manager')
-        ? 'مدير'
-        : 'موظف';
-    if (currentUser != null &&
-        member.userId == currentUser.id &&
-        currentUser.displayName.trim().isNotEmpty) {
-      return '${currentUser.displayName.trim()} ($roleLabel)';
-    }
-    final id = member.businessMembershipId.trim();
-    // UUIDv7 shares its leading timestamp prefix across coworkers; tail hex differentiates rows.
-    final shortId = id.length > 6 ? id.substring(id.length - 6) : id;
-    return '$roleLabel #$shortId';
   }
 
   Future<
@@ -764,10 +751,28 @@ final class AttendanceKioskController extends ChangeNotifier {
     required String membershipId,
     required String pin,
   }) async {
+    final cachedMember =
+        await (_db.select(_db.businessMembershipCacheRecords)..where(
+              (t) =>
+                  t.ownerUserId.equals(lease.ownerUserId) &
+                  t.businessId.equals(businessId) &
+                  t.businessMembershipId.equals(membershipId),
+            ))
+            .getSingleOrNull();
+    lease.ensureCurrent();
+
+    final expectedPinVersion =
+        cachedMember != null &&
+            cachedMember.pinEnrolled &&
+            cachedMember.attendancePinVersion > 0
+        ? cachedMember.attendancePinVersion
+        : null;
+
     final pinStatus = await _pinCredentials.inspectStatus(
       lease: lease,
       businessId: businessId,
       membershipId: membershipId,
+      expectedPinVersion: expectedPinVersion,
     );
 
     if (pinStatus.state == AttendancePinCredentialState.active ||
@@ -789,6 +794,13 @@ final class AttendanceKioskController extends ChangeNotifier {
       membershipId: membershipId,
       material: material,
     );
+    await AttendanceManagementLocalDataSource(_db).updateCachedMemberPinState(
+      lease: lease,
+      businessId: businessId,
+      membershipId: membershipId,
+      pinEnrolled: true,
+      pinVersion: material.pinVersion,
+    );
   }
 
   Future<void> provisionSelectedEmployeePin(String pin) async {
@@ -799,11 +811,18 @@ final class AttendanceKioskController extends ChangeNotifier {
     }
 
     final lease = _sessionFence.capture();
-    await _pinHelper.provisionPin(
+    final pinVersion = await _pinHelper.provisionPin(
       lease: lease,
       businessId: businessId,
       membershipId: employee.membershipId,
       pin: pin,
+    );
+    await AttendanceManagementLocalDataSource(_db).updateCachedMemberPinState(
+      lease: lease,
+      businessId: businessId,
+      membershipId: employee.membershipId,
+      pinEnrolled: true,
+      pinVersion: pinVersion,
     );
 
     await _loadLocalBusinessContext(businessId, _generation);
@@ -823,11 +842,18 @@ final class AttendanceKioskController extends ChangeNotifier {
     }
 
     final lease = _sessionFence.capture();
-    await _pinHelper.setAndProvisionPin(
+    final pinVersion = await _pinHelper.setAndProvisionPin(
       lease: lease,
       businessId: businessId,
       membershipId: employee.membershipId,
       pin: pin,
+    );
+    await AttendanceManagementLocalDataSource(_db).updateCachedMemberPinState(
+      lease: lease,
+      businessId: businessId,
+      membershipId: employee.membershipId,
+      pinEnrolled: true,
+      pinVersion: pinVersion,
     );
 
     await _loadLocalBusinessContext(businessId, _generation);
@@ -847,10 +873,17 @@ final class AttendanceKioskController extends ChangeNotifier {
     }
 
     final lease = _sessionFence.capture();
-    await _pinHelper.revokePin(
+    final pinVersion = await _pinHelper.revokePin(
       lease: lease,
       businessId: businessId,
       membershipId: employee.membershipId,
+    );
+    await AttendanceManagementLocalDataSource(_db).updateCachedMemberPinState(
+      lease: lease,
+      businessId: businessId,
+      membershipId: employee.membershipId,
+      pinEnrolled: false,
+      pinVersion: pinVersion,
     );
 
     await _loadLocalBusinessContext(businessId, _generation);

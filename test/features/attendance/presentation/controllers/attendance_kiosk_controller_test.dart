@@ -120,6 +120,8 @@ void main() {
                       'user_id': staffUserId,
                       'business_id': businessId,
                       'status': 'active',
+                      'display_name': 'موظف الاختبار',
+                      'username': 'stafftest01',
                       'joined_at': '2026-01-01T00:00:00Z',
                       'attendance_pin_version': pinVersion,
                       'pin_enrolled': true,
@@ -333,6 +335,10 @@ void main() {
 
       controller.selectEmployee(staffMembershipId);
       expect(
+        controller.state.selectedEmployee!.displayName,
+        'موظف الاختبار (@stafftest01 · موظف)',
+      );
+      expect(
         controller.state.selectedEmployee!.pinStatus.state,
         AttendancePinCredentialState.missing,
       );
@@ -344,7 +350,7 @@ void main() {
         AttendancePinCredentialState.active,
       );
 
-      // Switch offline and punch check-in + check-out locally using PBKDF2.
+      // Switch offline and punch check-in locally using PBKDF2.
       serverOnline = false;
       await controller.checkInWithPin('4321');
       expect(
@@ -356,14 +362,7 @@ void main() {
         contains('بانتظار المزامنة'),
       );
 
-      now = now.add(const Duration(minutes: 30));
-      await controller.checkOutWithPin('4321');
-      expect(
-        controller.state.selectedEmployee!.kioskStatus,
-        AttendanceKioskStatus.checkedOut,
-      );
-
-      // Back online: manager changes PIN then revokes PIN.
+      // Back online: manager changes PIN, then goes offline and punches check-out with new PIN.
       serverOnline = true;
       await controller.setSelectedEmployeePin('9876');
       expect(
@@ -372,6 +371,19 @@ void main() {
       );
       expect(controller.state.selectedEmployee!.pinStatus.pinVersion, 2);
 
+      serverOnline = false;
+      now = now.add(const Duration(minutes: 30));
+      await expectLater(
+        () => controller.checkOutWithPin('4321'),
+        throwsA(isA<StateError>()),
+      );
+      await controller.checkOutWithPin('9876');
+      expect(
+        controller.state.selectedEmployee!.kioskStatus,
+        AttendanceKioskStatus.checkedOut,
+      );
+
+      serverOnline = true;
       await controller.revokeSelectedEmployeePin();
       expect(
         controller.state.selectedEmployee!.pinStatus.state,

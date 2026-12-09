@@ -205,6 +205,8 @@ final class AttendanceApiIntegrationTest extends TestCase
             ->firstWhere('business_membership_id', $staffMembershipId);
         $this->assertFalse($staffSnap['pin_enrolled']);
         $this->assertSame(2, $staffSnap['attendance_pin_version']);
+        $this->assertSame($ctx['staff']->display_name, $staffSnap['display_name']);
+        $this->assertSame($ctx['staff']->username, $staffSnap['username']);
     }
 
     public function test_calendar_snapshot_offline_sync_idempotency_history_and_review(): void

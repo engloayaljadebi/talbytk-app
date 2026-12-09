@@ -130,6 +130,7 @@ class _AttendanceKioskScreenState extends ConsumerState<AttendanceKioskScreen> {
                             DropdownButtonFormField<String>(
                               key: const ValueKey('kiosk-business-selector'),
                               initialValue: state.selectedBusinessId,
+                              isExpanded: true,
                               decoration: const InputDecoration(
                                 labelText: 'النشاط التجاري',
                                 border: OutlineInputBorder(),
@@ -158,6 +159,7 @@ class _AttendanceKioskScreenState extends ConsumerState<AttendanceKioskScreen> {
                             DropdownButtonFormField<String>(
                               key: const ValueKey('kiosk-employee-selector'),
                               initialValue: state.selectedMembershipId,
+                              isExpanded: true,
                               decoration: const InputDecoration(
                                 labelText: 'الموظف',
                                 border: OutlineInputBorder(),
