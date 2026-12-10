@@ -33,6 +33,7 @@ import '../extensions/order_status_presentation.dart';
 import '../providers/orders_provider.dart';
 import '../providers/order_delivery_status_provider.dart';
 import '../widgets/order_delivery_badge.dart';
+import '../widgets/order_item_metadata.dart';
 
 /// صفحة التفاصيل الكاملة لطلبية واحدة.
 /// صفحة التفاصيل الكاملة لطلبية واحدة.
@@ -653,7 +654,6 @@ class _SupplierResponsesCard extends StatelessWidget {
           const SizedBox(height: 16),
           SizedBox(
             width: double.infinity,
-            height: 50,
             child: FilledButton(
               key: const Key('open-supplier-responses'),
               onPressed: isSyncPending ? null : onOpen,
@@ -661,6 +661,7 @@ class _SupplierResponsesCard extends StatelessWidget {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppRadius.lg),
                 ),
+                minimumSize: const Size(0, 50),
                 textStyle: const TextStyle(fontWeight: AppFontWeights.bold),
               ),
               child: Row(
@@ -673,10 +674,14 @@ class _SupplierResponsesCard extends StatelessWidget {
                     size: 19,
                   ),
                   const SizedBox(width: 8),
-                  Text(
-                    isSyncPending
-                        ? 'بانتظار اكتمال المزامنة'
-                        : 'عرض ردود الموردين',
+                  Flexible(
+                    child: Text(
+                      isSyncPending
+                          ? 'بانتظار اكتمال المزامنة'
+                          : 'عرض ردود الموردين',
+                      textAlign: TextAlign.center,
+                      softWrap: true,
+                    ),
                   ),
                 ],
               ),
@@ -763,7 +768,17 @@ class _OrderItemsCard extends StatelessWidget {
     return _SectionCard(
       title: 'المنتجات (${items.length})',
       child: SizedBox(
-        height: 216,
+        height: OrderItemMetadata.cardHeight(
+          context,
+          baseHeight: 216,
+          hasMetadata: items.any(
+            (item) => OrderItemMetadata.hasMetadata(
+              item.itemType,
+              item.unit,
+              item.note,
+            ),
+          ),
+        ),
         child: ListView.separated(
           key: const ValueKey<String>('sent-order-details-items-horizontal'),
           scrollDirection: Axis.horizontal,
@@ -808,6 +823,12 @@ class _OrderItemTile extends StatelessWidget {
               fontWeight: AppFontWeights.bold,
               height: 1.35,
             ),
+          ),
+          OrderItemMetadata(
+            itemType: item.itemType,
+            unit: item.unit,
+            note: item.note,
+            compact: true,
           ),
           const Spacer(),
           Text(
@@ -990,24 +1011,31 @@ class _SummaryRow extends StatelessWidget {
 
     return Row(
       children: [
-        Text(
-          label,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: emphasize ? colors.onSurface : colors.onSurfaceVariant,
-            fontWeight: emphasize ? FontWeight.w700 : FontWeight.w500,
+        Expanded(
+          child: Text(
+            label,
+            softWrap: true,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: emphasize ? colors.onSurface : colors.onSurfaceVariant,
+              fontWeight: emphasize ? FontWeight.w700 : FontWeight.w500,
+            ),
           ),
         ),
-        const Spacer(),
-        Text(
-          value,
-          style: emphasize
-              ? theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: AppFontWeights.extraBold,
-                  letterSpacing: -0.2,
-                )
-              : theme.textTheme.bodyMedium?.copyWith(
-                  fontWeight: AppFontWeights.bold,
-                ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            value,
+            textAlign: TextAlign.end,
+            softWrap: true,
+            style: emphasize
+                ? theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: AppFontWeights.extraBold,
+                    letterSpacing: -0.2,
+                  )
+                : theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: AppFontWeights.bold,
+                  ),
+          ),
         ),
       ],
     );

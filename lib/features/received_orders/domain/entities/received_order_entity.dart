@@ -29,6 +29,9 @@ final class ReceivedOrderItemEntity {
     required this.id,
     required this.productId,
     required this.productName,
+    this.itemType = 'catalog',
+    this.unit,
+    this.note,
     required this.unitPrice,
     required this.requestedQuantity,
     this.selectedQuantity,
@@ -38,6 +41,9 @@ final class ReceivedOrderItemEntity {
   final String id;
   final String? productId;
   final String productName;
+  final String itemType;
+  final String? unit;
+  final String? note;
   final String unitPrice;
   final int requestedQuantity;
   final int? selectedQuantity;

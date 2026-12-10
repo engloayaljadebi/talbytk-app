@@ -6,6 +6,7 @@ import 'package:talbytk/core/theme/app_text_styles.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/widgets/app_widgets.dart';
+import '../../../orders/presentation/widgets/order_item_metadata.dart';
 import '../../domain/entities/order_response_comparison_entity.dart';
 import '../providers/order_response_comparison_provider.dart';
 
@@ -316,6 +317,11 @@ class _ResponseItemCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          OrderItemMetadata(
+            itemType: item.itemType,
+            unit: item.unit,
+            note: item.note,
+          ),
           _InfoRow(label: 'المورد', value: item.supplier.supplierName),
           const SizedBox(height: 10),
           _InfoRow(

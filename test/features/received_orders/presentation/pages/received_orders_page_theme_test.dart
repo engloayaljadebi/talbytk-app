@@ -232,6 +232,141 @@ void main() {
       );
     });
 
+    for (final (width, brightness, unit) in [
+      (390.0, Brightness.light, 'كرتون'),
+      (800.0, Brightness.light, 'كرتون'),
+      (390.0, Brightness.dark, 'كرتون'),
+      (800.0, Brightness.dark, 'كرتون'),
+      (390.0, Brightness.light, null),
+      (390.0, Brightness.light, '   '),
+    ]) {
+      testWidgets(
+        'received metadata and response editor at width $width ($brightness, unit: "$unit")',
+        (tester) async {
+          await tester.binding.setSurfaceSize(Size(width, 1000));
+          addTearDown(() => tester.binding.setSurfaceSize(null));
+
+          repository.orders = [
+            ReceivedOrderEntity(
+              id: 'recipient-manual-1',
+              orderId: 'order-manual-1',
+              supplierId: 'business-1',
+              supplierName: 'مورد تجريبي',
+              orderStatus: 'pending',
+              fulfillmentStatus: null,
+              notes: 'ملاحظة الطلب المستقلة',
+              items: [
+                ReceivedOrderItemEntity(
+                  id: 'manual-item-1',
+                  productId: null,
+                  productName: 'صنف تجريبي يدوي',
+                  itemType: 'manual',
+                  unit: unit,
+                  note: 'الحجم الكبير',
+                  unitPrice: '25.50',
+                  requestedQuantity: 3,
+                ),
+              ],
+            ),
+          ];
+
+          final controller = ReceivedOrdersController(
+            'business-1',
+            ReceivedOrdersUseCase(repository),
+            autoLoad: false,
+          );
+
+          await controller.loadReceivedOrders();
+
+          await tester.pumpWidget(
+            ProviderScope(
+              overrides: [
+                receivedOrdersControllerProvider(
+                  'business-1',
+                ).overrideWith((ref) => controller),
+              ],
+              child: MaterialApp(
+                theme: brightness == Brightness.dark
+                    ? ThemeData(
+                        brightness: Brightness.dark,
+                        useMaterial3: true,
+                        colorScheme: ColorScheme.fromSeed(
+                          seedColor: const Color(0xFFE53935),
+                          brightness: Brightness.dark,
+                        ),
+                      )
+                    : AppTheme.light,
+                builder: (context, child) => Directionality(
+                  textDirection: TextDirection.rtl,
+                  child: child!,
+                ),
+                home: const ReceivedOrdersPage(businessId: 'business-1'),
+              ),
+            ),
+          );
+
+          await tester.pumpAndSettle();
+
+          final details = find.text('عرض التفاصيل');
+
+          await tester.ensureVisible(details);
+          await tester.tap(details);
+          await tester.pumpAndSettle();
+
+          expect(find.text('صنف يدوي'), findsOneWidget);
+          expect(
+            find.text('الوحدة: كرتون'),
+            unit?.trim().isNotEmpty == true ? findsOneWidget : findsNothing,
+          );
+          expect(
+            Theme.of(tester.element(find.text('صنف يدوي'))).brightness,
+            brightness,
+          );
+          expect(find.text('ملاحظة الصنف: الحجم الكبير'), findsOneWidget);
+          expect(find.text('ملاحظة الطلب المستقلة'), findsOneWidget);
+          expect(
+            find.text(
+              unit?.trim().isNotEmpty == true ? 'الكمية: 3 كرتون' : 'الكمية: 3',
+            ),
+            findsOneWidget,
+          );
+          expect(tester.takeException(), isNull);
+
+          await tester.ensureVisible(details);
+          await tester.tap(details);
+          await tester.pumpAndSettle();
+
+          final respond = find.text('الرد على الطلب');
+
+          await tester.ensureVisible(respond);
+          await tester.tap(respond);
+          await tester.pumpAndSettle();
+
+          expect(find.text('رد المورد'), findsOneWidget);
+          expect(find.text('صنف يدوي'), findsOneWidget);
+          expect(
+            find.text('الوحدة: كرتون'),
+            unit?.trim().isNotEmpty == true ? findsOneWidget : findsNothing,
+          );
+          expect(
+            Theme.of(tester.element(find.text('صنف يدوي'))).brightness,
+            brightness,
+          );
+          expect(find.text('ملاحظة الصنف: الحجم الكبير'), findsOneWidget);
+          expect(
+            find.text(
+              unit?.trim().isNotEmpty == true
+                  ? 'الكمية المطلوبة: 3 كرتون'
+                  : 'الكمية المطلوبة: 3',
+            ),
+            findsOneWidget,
+          );
+          expect(find.text('إرسال الرد'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+
     testWidgets('renders empty state in Light and Dark Mode', (tester) async {
       final darkTheme = ThemeData(
         brightness: Brightness.dark,
