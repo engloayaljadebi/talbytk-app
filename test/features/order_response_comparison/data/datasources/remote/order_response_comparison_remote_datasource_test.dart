@@ -106,6 +106,7 @@ void main() {
               version: 1,
               aggregateStatus: 'responses_received',
               selection: null,
+              manual: true,
             ),
           ),
         );
@@ -122,6 +123,10 @@ void main() {
         final item = result.items.single;
 
         expect(item.id, itemId);
+        expect(item.itemType, 'manual');
+        expect(item.productId, isNull);
+        expect(item.unit, 'Box');
+        expect(item.note, 'Check size');
         expect(item.supplier.supplierId, supplierId);
         expect(item.selection, isNull);
         expect(item.response, isNotNull);
@@ -215,6 +220,9 @@ void main() {
         final result = await resultFuture;
 
         expect(result.version, 2);
+        expect(result.items.single.itemType, 'catalog');
+        expect(result.items.single.unit, isNull);
+        expect(result.items.single.note, isNull);
         expect(result.items.single.selection, isNotNull);
 
         expect(result.items.single.selection!.selectedQuantity, 1);
@@ -302,6 +310,7 @@ Map<String, dynamic> _comparisonResponse({
   required int version,
   required String aggregateStatus,
   required Map<String, dynamic>? selection,
+  bool manual = false,
 }) {
   return {
     'data': {
@@ -313,8 +322,10 @@ Map<String, dynamic> _comparisonResponse({
       'items': [
         {
           'id': itemId,
-          'item_type': 'catalog',
-          'product_id': 'product-1',
+          'item_type': manual ? 'manual' : 'catalog',
+          'product_id': manual ? null : 'product-1',
+          'unit': manual ? 'Box' : null,
+          'note': manual ? 'Check size' : null,
           'product_name': 'Product One',
           'requested_quantity': 3,
           'order_unit_price': '12.50',

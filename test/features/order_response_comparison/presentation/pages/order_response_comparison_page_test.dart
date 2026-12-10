@@ -59,6 +59,61 @@ void main() {
     expect(repository.lastSelections.single.selectedQuantity, 1);
   });
 
+  testWidgets('manual metadata is separate from supplier response', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 1200));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final repository = _FakeRepository(manual: true);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          orderResponseComparisonRepositoryProvider.overrideWithValue(
+            repository,
+          ),
+        ],
+        child: MaterialApp(
+          builder: (context, child) =>
+              Directionality(textDirection: TextDirection.rtl, child: child!),
+          home: const OrderResponseComparisonPage(orderId: 'order-1'),
+        ),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+
+    expect(find.text('صنف يدوي'), findsOneWidget);
+    expect(find.text('الوحدة: علبة'), findsOneWidget);
+    expect(find.text('ملاحظة الصنف: الحجم الكبير'), findsOneWidget);
+    expect(find.text('ملاحظة المورد المستقلة'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    final increment = find.byKey(
+      const Key('selection-increment-response-item-1'),
+    );
+    await tester.ensureVisible(increment);
+    await tester.pumpAndSettle();
+    await tester.tap(increment);
+    await tester.pump();
+
+    final save = find.descendant(
+      of: find.byKey(const Key('save-supplier-selections')),
+      matching: find.byType(FilledButton),
+    );
+
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+
+    expect(repository.replaceCalls, 1);
+    expect(repository.lastSelections.single.selectedQuantity, 1);
+    expect(find.text('ملاحظة الصنف: الحجم الكبير'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('long supplier name fits narrow RTL comparison at large scale', (
     tester,
   ) async {
@@ -94,7 +149,9 @@ void main() {
 }
 
 final class _FakeRepository implements OrderResponseComparisonRepository {
-  _FakeRepository({this.supplierName = 'Supplier One'});
+  _FakeRepository({this.supplierName = 'Supplier One', this.manual = false});
+
+  final bool manual;
 
   final String supplierName;
   int replaceCalls = 0;
@@ -106,7 +163,7 @@ final class _FakeRepository implements OrderResponseComparisonRepository {
   Future<OrderResponseComparisonEntity> getComparison({
     required String orderId,
   }) async {
-    return _comparison(version: 1, supplierName: supplierName);
+    return _comparison(version: 1, supplierName: supplierName, manual: manual);
   }
 
   @override
@@ -124,6 +181,7 @@ final class _FakeRepository implements OrderResponseComparisonRepository {
       version: expectedVersion + 1,
       supplierName: supplierName,
       selectedQuantity: selections.single.selectedQuantity,
+      manual: manual,
     );
   }
 }
@@ -132,6 +190,7 @@ OrderResponseComparisonEntity _comparison({
   required int version,
   String supplierName = 'Supplier One',
   int? selectedQuantity,
+  bool manual = false,
 }) {
   return OrderResponseComparisonEntity(
     id: 'order-1',
@@ -144,8 +203,11 @@ OrderResponseComparisonEntity _comparison({
     items: [
       OrderResponseComparisonItemEntity(
         id: 'order-item-1',
-        productId: 'product-1',
+        productId: manual ? null : 'product-1',
         productName: 'Product One',
+        itemType: manual ? 'manual' : 'catalog',
+        unit: manual ? 'علبة' : null,
+        note: manual ? 'الحجم الكبير' : null,
         requestedQuantity: 3,
         orderUnitPrice: '12.50',
         supplier: OrderResponseSupplierEntity(
@@ -153,14 +215,14 @@ OrderResponseComparisonEntity _comparison({
           supplierId: 'supplier-1',
           supplierName: supplierName,
         ),
-        response: const OrderResponseItemResponseEntity(
+        response: OrderResponseItemResponseEntity(
           id: 'response-item-1',
           orderRecipientItemId: 'recipient-item-1',
           requestedQuantity: 3,
           availableQuantity: 2,
           availability: OrderResponseAvailability.partial,
           offeredUnitPrice: '11.25',
-          responseNotes: null,
+          responseNotes: manual ? 'ملاحظة المورد المستقلة' : null,
           createdAt: null,
           updatedAt: null,
         ),

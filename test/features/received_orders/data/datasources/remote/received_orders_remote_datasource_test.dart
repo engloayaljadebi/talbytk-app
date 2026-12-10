@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:talbytk/core/network/generated_api_client.dart';
 import 'package:talbytk/features/received_orders/data/datasources/remote/received_orders_remote_datasource.dart';
 import 'package:talbytk/features/received_orders/domain/entities/received_order_entity.dart';
+import 'package:talbytk/features/received_orders/data/mappers/received_orders_mapper.dart';
 import 'package:talbytk/features/received_orders/domain/errors/stale_recipient_fulfillment_version_exception.dart';
 
 void main() {
@@ -106,6 +107,11 @@ void main() {
       expect(recipient.items, hasLength(1));
       expect(recipient.items.single.requestedQuantity, 3);
       expect(recipient.items.single.selectedQuantity, isNull);
+
+      final mapped = ReceivedOrdersMapper.fromResource(recipient);
+      expect(mapped.items.single.itemType, 'catalog');
+      expect(mapped.items.single.unit, isNull);
+      expect(mapped.items.single.note, isNull);
     });
 
     test(
@@ -275,12 +281,14 @@ void main() {
               'items': [
                 {
                   'id': itemId,
-                  'item_type': 'catalog',
-                  'product_id': '55555555-5555-4555-8555-555555555555',
+                  'item_type': 'manual',
+                  'product_id': null,
                   'product_name': 'Product One',
                   'unit_price': '12.50',
                   'requested_quantity': 3,
                   'selected_quantity': 2,
+                  'unit': 'Box',
+                  'note': 'Check size',
                 },
               ],
               'created_at': '2026-08-30T01:00:00+03:00',
@@ -298,6 +306,12 @@ void main() {
         expect(result.fulfillmentVersion, 3);
         expect(result.items, hasLength(1));
         expect(result.items.single.selectedQuantity, 2);
+
+        final mapped = ReceivedOrdersMapper.fromResource(result);
+        expect(mapped.items.single.itemType, 'manual');
+        expect(mapped.items.single.productId, isNull);
+        expect(mapped.items.single.unit, 'Box');
+        expect(mapped.items.single.note, 'Check size');
       },
     );
 

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/widgets/app_widgets.dart';
 import '../../../orders/presentation/widgets/order_card_surface.dart';
+import '../../../orders/presentation/widgets/order_item_metadata.dart';
 import '../../domain/entities/received_order_entity.dart';
 import '../controllers/received_orders_controller.dart';
 import '../providers/received_orders_provider.dart';
@@ -619,7 +620,17 @@ final class _OrderItemsSection extends StatelessWidget {
               ),
               if (order.items.isNotEmpty)
                 SizedBox(
-                  height: 152,
+                  height: OrderItemMetadata.cardHeight(
+                    context,
+                    baseHeight: 152,
+                    hasMetadata: order.items.any(
+                      (item) => OrderItemMetadata.hasMetadata(
+                        item.itemType,
+                        item.unit,
+                        item.note,
+                      ),
+                    ),
+                  ),
                   child: ListView.separated(
                     // Keep the scroll offset separate from the tile's expanded state.
                     key: const PageStorageKey<String>(
@@ -723,9 +734,15 @@ final class _OrderItemRow extends StatelessWidget {
                     height: 1.25,
                   ),
                 ),
+                OrderItemMetadata(
+                  itemType: item.itemType,
+                  unit: item.unit,
+                  note: item.note,
+                  compact: true,
+                ),
                 const SizedBox(height: 6),
                 Text(
-                  '${selected ? 'الكمية المختارة' : 'الكمية'}: $quantity',
+                  '${selected ? 'الكمية المختارة' : 'الكمية'}: ${_formatItemQuantity(quantity, item.unit)}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.labelSmall?.copyWith(
@@ -1410,6 +1427,11 @@ final class _ResponseItemEditor extends StatelessWidget {
                         fontWeight: AppFontWeights.extraBold,
                       ),
                     ),
+                    OrderItemMetadata(
+                      itemType: item.itemType,
+                      unit: item.unit,
+                      note: item.note,
+                    ),
                     const SizedBox(height: 6),
                     Container(
                       padding: const EdgeInsets.symmetric(
@@ -1421,7 +1443,7 @@ final class _ResponseItemEditor extends StatelessWidget {
                         borderRadius: BorderRadius.circular(AppRadius.sm),
                       ),
                       child: Text(
-                        'الكمية المطلوبة: ${item.requestedQuantity}',
+                        'الكمية المطلوبة: ${_formatItemQuantity(item.requestedQuantity, item.unit)}',
                         style: theme.textTheme.labelMedium?.copyWith(
                           color: colors.onSurfaceVariant,
                         ),
@@ -1563,6 +1585,11 @@ final class _ResponseItemEditor extends StatelessWidget {
       ),
     );
   }
+}
+
+String _formatItemQuantity(int quantity, String? unit) {
+  final normalizedUnit = unit?.trim() ?? '';
+  return normalizedUnit.isEmpty ? '$quantity' : '$quantity $normalizedUnit';
 }
 
 InputDecoration _fieldDecoration(

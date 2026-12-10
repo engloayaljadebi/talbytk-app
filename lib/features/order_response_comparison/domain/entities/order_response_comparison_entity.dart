@@ -34,6 +34,9 @@ final class OrderResponseComparisonItemEntity {
     required this.id,
     required this.productId,
     required this.productName,
+    this.itemType = 'catalog',
+    this.unit,
+    this.note,
     required this.requestedQuantity,
     required this.orderUnitPrice,
     required this.supplier,
@@ -44,6 +47,9 @@ final class OrderResponseComparisonItemEntity {
   final String id;
   final String? productId;
   final String productName;
+  final String itemType;
+  final String? unit;
+  final String? note;
   final int requestedQuantity;
   final String orderUnitPrice;
   final OrderResponseSupplierEntity supplier;

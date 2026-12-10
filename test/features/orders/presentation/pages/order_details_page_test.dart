@@ -159,6 +159,45 @@ void main() {
     },
   );
 
+  testWidgets('sent manual item displays its own metadata', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 1600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final order = OrderEntity(
+      id: 'local-order-1727829102000',
+      status: OrderStatus.pending,
+      items: const [
+        OrderItemEntity(
+          productId: null,
+          productName: 'صنف تجريبي يدوي',
+          itemType: 'manual',
+          unit: 'علبة',
+          note: 'الحجم الكبير',
+          unitPrice: 100,
+          quantity: 2,
+          supplierId: 'supplier-1',
+          supplierName: 'مورد تجريبي',
+        ),
+      ],
+      createdAt: DateTime.utc(2026, 9, 26),
+      notes: 'ملاحظة الطلب المستقلة',
+    );
+
+    await tester.pumpWidget(createSubject(order: order));
+    await tester.pumpAndSettle();
+
+    final noteFinder = find.text('ملاحظة الصنف: الحجم الكبير');
+    await tester.ensureVisible(noteFinder);
+    await tester.pumpAndSettle();
+
+    expect(find.text('صنف يدوي'), findsOneWidget);
+    expect(find.text('الوحدة: علبة'), findsOneWidget);
+    expect(noteFinder, findsOneWidget);
+    expect(find.text('الكمية: 2'), findsOneWidget);
+    expect(find.text('ملاحظة الطلب المستقلة'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('disables supplier responses action when order ID is empty', (
     tester,
   ) async {
