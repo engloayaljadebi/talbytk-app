@@ -3,6 +3,8 @@ import 'package:talbytk/core/theme/app_spacing.dart';
 import 'package:talbytk/core/theme/app_text_styles.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:talbytk/features/auth/domain/services/account_session_fence.dart';
+import 'package:talbytk/features/auth/presentation/providers/account_session_fence_provider.dart';
 import 'package:talbytk/features/cart/domain/entities/cart_item_entity.dart';
 import 'package:talbytk/features/cart/presentation/controllers/cart_controller.dart';
 import 'package:talbytk/features/cart/presentation/providers/cart_provider.dart';
@@ -13,11 +15,20 @@ import 'package:talbytk/features/supplier_discovery/domain/entities/supplier_can
 import 'package:talbytk/features/supplier_discovery/presentation/providers/supplier_discovery_provider.dart';
 import 'package:talbytk/features/cart/presentation/widgets/cart_management_bar.dart';
 import 'package:talbytk/features/cart/presentation/widgets/cart_share_button.dart';
+import 'package:talbytk/features/cart/presentation/widgets/order_submission_review_dialog.dart';
 import 'package:talbytk/core/theme/app_colors.dart';
 import 'package:talbytk/core/theme/app_radius.dart';
 import 'package:talbytk/core/theme/app_shadows.dart';
 import 'package:talbytk/core/widgets/app_button.dart';
 import 'package:talbytk/core/widgets/app_card.dart';
+
+/// ملاحظات الطلبية العامة المحفوظة مؤقتًا عند فشل الإرسال،
+/// لاستعادتها في حوار المراجعة التالي دون فقدان نص المستخدم.
+final _pendingSubmissionNotesProvider =
+    Provider<Map<(String, String?), String>>((ref) {
+      ref.watch(cartLocalDataSourceProvider);
+      return <(String, String?), String>{};
+    });
 
 /// صفحة سلة المشتريات.
 ///
@@ -332,6 +343,14 @@ class CartPage extends ConsumerWidget {
     WidgetRef ref,
     CartController cart,
   ) async {
+    final sessionFence = ref.read(accountSessionFenceProvider);
+    late final AccountSessionLease sessionLease;
+    try {
+      sessionLease = sessionFence.capture();
+    } on StateError {
+      return;
+    }
+
     await cart.ready;
     if (!context.mounted || cart.isEmpty || cart.isSwitching) {
       return;
@@ -411,8 +430,38 @@ class CartPage extends ConsumerWidget {
     }
 
     final submittedItems = List<CartItemEntity>.unmodifiable(currentItems);
+
+    // حوار المراجعة قبل الإرسال: ملاحظة عامة اختيارية تُشارك مع جميع الموردين.
+    // عند الإلغاء لا تُرسل الطلبية ولا تُمسح السلة.
+    final drafts = ref.read(_pendingSubmissionNotesProvider);
+    final draftKey = (sessionLease.ownerUserId, submittingCartId);
+    final pendingNotes = sessionLease.isCurrent ? drafts[draftKey] : null;
+    final reviewResult = await showDialog<String?>(
+      context: context,
+      builder: (dialogContext) =>
+          OrderSubmissionReviewDialog(initialNotes: pendingNotes),
+    );
+
+    if (!context.mounted) {
+      return;
+    }
+
+    if (reviewResult == null) {
+      // المستخدم ألغى المراجعة: لا إرسال، ولا حذف للسلة، ولا تغيير في المحتوى.
+      return;
+    }
+
+    // التحقق من أن السلة لم تتغير أثناء عرض الحوار (تبديل حساب أو سلة).
+    if (!sessionLease.isCurrent ||
+        !identical(ref.read(cartProvider), cart) ||
+        cart.isSwitching ||
+        cart.activeCartId != submittingCartId) {
+      return;
+    }
+
     final request = CreateOrderRequest(
       supplierIds: selectedSuppliers.toList()..sort(),
+      notes: reviewResult,
       items: submittedItems
           .map((item) {
             if (item.isManual) {
@@ -446,11 +495,21 @@ class CartPage extends ConsumerWidget {
 
     final createdOrder = await ordersController.createOrder(request);
 
-    if (!context.mounted) {
+    if (!context.mounted ||
+        !sessionLease.isCurrent ||
+        !identical(ref.read(cartProvider), cart)) {
       return;
     }
 
     if (createdOrder == null) {
+      // احتفظ بنص الملاحظة عند الفشل لإعادة عرضه في حوار المراجعة التالي،
+      // دون استبدال ملاحظات الأصناف (item.note).
+      if (reviewResult.isEmpty) {
+        drafts.remove(draftKey);
+      } else {
+        drafts[draftKey] = reviewResult;
+      }
+
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -467,6 +526,9 @@ class CartPage extends ConsumerWidget {
     }
 
     cart.removeSubmittedItems(submittingCartId, submittedItems);
+
+    // مسح الملاحظات المعلقة بعد الإرسال الناجح.
+    drafts.remove(draftKey);
 
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
