@@ -11,20 +11,20 @@ use App\Models\Product;
 use App\Models\User;
 use App\Services\Order\OrderService;
 use Database\Seeders\BusinessCapabilitySeeder;
-use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\Concurrency;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
+use Tests\Concerns\CleansOrdersBeforeRollback;
 use Tests\Support\BuildsBusinessMarkets;
 use Tests\TestCase;
 
 class OrderResponseComparisonConcurrencyTest extends TestCase
 {
     use BuildsBusinessMarkets;
-    use DatabaseMigrations;
+    use CleansOrdersBeforeRollback;
 
     private const PRODUCT_ID =
         '30000000-0000-4000-8000-000000000299';

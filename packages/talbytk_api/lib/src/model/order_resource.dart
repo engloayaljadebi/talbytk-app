@@ -15,6 +15,7 @@ part 'order_resource.g.dart';
 ///
 /// Properties:
 /// * [id] 
+/// * [orderNumber] 
 /// * [status] 
 /// * [aggregateStatus] 
 /// * [notes] 
@@ -25,6 +26,9 @@ part 'order_resource.g.dart';
 abstract class OrderResource implements Built<OrderResource, OrderResourceBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
+
+  @BuiltValueField(wireName: r'order_number')
+  String? get orderNumber;
 
   @BuiltValueField(wireName: r'status')
   String get status;
@@ -73,6 +77,11 @@ class _$OrderResourceSerializer implements PrimitiveSerializer<OrderResource> {
     yield serializers.serialize(
       object.id,
       specifiedType: const FullType(String),
+    );
+    yield r'order_number';
+    yield object.orderNumber == null ? null : serializers.serialize(
+      object.orderNumber,
+      specifiedType: const FullType.nullable(String),
     );
     yield r'status';
     yield serializers.serialize(
@@ -133,6 +142,14 @@ class _$OrderResourceSerializer implements PrimitiveSerializer<OrderResource> {
             specifiedType: const FullType(String),
           ) as String;
           result.id = valueDes;
+          break;
+        case r'order_number':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.orderNumber = valueDes;
           break;
         case r'status':
           final valueDes = serializers.deserialize(

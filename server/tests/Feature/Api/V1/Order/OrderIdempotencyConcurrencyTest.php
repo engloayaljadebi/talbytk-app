@@ -7,7 +7,7 @@ use App\Models\Product;
 use App\Models\User;
 use App\Services\Order\OrderService;
 use Database\Seeders\BusinessCapabilitySeeder;
-use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Support\Facades\Concurrency;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -18,7 +18,16 @@ use Tests\TestCase;
 class OrderIdempotencyConcurrencyTest extends TestCase
 {
     use BuildsBusinessMarkets;
-    use DatabaseMigrations;
+    use DatabaseTruncation;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->beforeApplicationDestroyed(function (): void {
+            $this->truncateTablesForAllConnections();
+        });
+    }
 
     private const IDEMPOTENCY_KEY = '550e8400-e29b-41d4-a716-446655440099';
 
@@ -62,7 +71,7 @@ class OrderIdempotencyConcurrencyTest extends TestCase
                 $userId,
                 $payload,
                 $idempotencyKey,
-            ): string {
+            ): array {
                 $user = User::query()->findOrFail($userId);
 
                 file_put_contents(
@@ -96,12 +105,12 @@ class OrderIdempotencyConcurrencyTest extends TestCase
                     $idempotencyKey,
                 );
 
-                return (string) $order->getKey();
+                return [(string) $order->getKey(), $order->order_number];
             };
         };
 
         try {
-            [$firstOrderId, $secondOrderId] = Concurrency::driver('process')->run(
+            [$first, $second] = Concurrency::driver('process')->run(
                 [
                     $makeTask('worker-a'),
                     $makeTask('worker-b'),
@@ -111,6 +120,13 @@ class OrderIdempotencyConcurrencyTest extends TestCase
         } finally {
             File::deleteDirectory($barrierDirectory);
         }
+
+        [$firstOrderId, $firstNumber] = $first;
+        [$secondOrderId, $secondNumber] = $second;
+
+        $this->assertIsString($firstNumber);
+        $this->assertMatchesRegularExpression('/^TK-[0-9]{12}$/D', $firstNumber);
+        $this->assertSame($firstNumber, $secondNumber);
 
         $this->assertSame(
             $firstOrderId,
@@ -123,6 +139,7 @@ class OrderIdempotencyConcurrencyTest extends TestCase
 
         $this->assertDatabaseHas('orders', [
             'id' => $firstOrderId,
+            'order_number' => $firstNumber,
             'user_id' => $userId,
             'idempotency_key' => $idempotencyKey,
         ]);

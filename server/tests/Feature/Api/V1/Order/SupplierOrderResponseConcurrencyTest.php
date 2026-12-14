@@ -9,19 +9,19 @@ use App\Models\Product;
 use App\Models\User;
 use App\Services\Order\OrderService;
 use Database\Seeders\BusinessCapabilitySeeder;
-use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\Concurrency;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use RuntimeException;
+use Tests\Concerns\CleansOrdersBeforeRollback;
 use Tests\Support\BuildsBusinessMarkets;
 use Tests\TestCase;
 
 class SupplierOrderResponseConcurrencyTest extends TestCase
 {
     use BuildsBusinessMarkets;
-    use DatabaseMigrations;
+    use CleansOrdersBeforeRollback;
 
     private const IDEMPOTENCY_KEY = '650e8400-e29b-41d4-a716-446655440099';
 

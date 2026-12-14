@@ -17,6 +17,9 @@ class OrderResource extends JsonResource
             /** @format uuid */
             'id' => $this->id,
 
+            /** @var string|null */
+            'order_number' => $this->order_number,
+
             'status' => $this->status,
 
             /** @var OrderAggregateStatus */

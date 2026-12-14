@@ -8253,6 +8253,12 @@
                         "type": "string",
                         "format": "uuid"
                     },
+                    "order_number": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "status": {
                         "type": "string"
                     },
@@ -8289,6 +8295,7 @@
                 },
                 "required": [
                     "id",
+                    "order_number",
                     "status",
                     "aggregate_status",
                     "notes",

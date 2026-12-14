@@ -14,20 +14,20 @@ use App\Services\Order\OrderService;
 use Database\Seeders\BusinessCapabilitySeeder;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
-use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use RuntimeException;
+use Tests\Concerns\CleansOrdersBeforeRollback;
 use Tests\Support\BuildsBusinessMarkets;
 use Tests\TestCase;
 
 final class OrderResponseNotificationLifecycleTest extends TestCase
 {
     use BuildsBusinessMarkets;
-    use DatabaseMigrations;
+    use CleansOrdersBeforeRollback;
 
     private const IDEMPOTENCY_KEY =
         '72000000-0000-4000-8000-000000000001';

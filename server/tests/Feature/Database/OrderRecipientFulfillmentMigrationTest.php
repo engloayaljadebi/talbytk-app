@@ -5,15 +5,15 @@ namespace Tests\Feature\Database;
 use App\Models\Business;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Tests\Concerns\CleansOrdersBeforeRollback;
 use Tests\TestCase;
 
 class OrderRecipientFulfillmentMigrationTest extends TestCase
 {
-    use DatabaseMigrations;
+    use CleansOrdersBeforeRollback;
 
     public function test_migration_preserves_existing_recipient_and_adds_fulfillment_foundation(): void
     {

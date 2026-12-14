@@ -608,6 +608,90 @@ class OrderApiTest extends TestCase
      * Create a Sanctum token using the same authentication
      * flow used by the real API middleware.
      */
+    public function test_order_number_is_server_generated_and_stable_across_retries(): void
+    {
+        $user = User::factory()->create();
+
+        $this->joinMarket($user, $this->market());
+
+        $supplier = $this->createSupplier(
+            name: 'Order reference supplier',
+        );
+
+        $payload = $this->orderPayload($supplier);
+
+        $payload['order_number'] = 'TK-999999999999';
+
+        $token = $this->tokenFor($user);
+
+        $firstResponse = $this
+            ->withToken($token)
+            ->withHeader('Idempotency-Key', self::IDEMPOTENCY_KEY)
+            ->postJson('/api/v1/orders', $payload)
+            ->assertCreated()
+            ->assertJsonPath('data.notes', 'Test order')
+            ->assertJsonCount(1, 'data.items');
+
+        $orderId = $firstResponse->json('data.id');
+        $orderNumber = $firstResponse->json('data.order_number');
+
+        $this->assertIsString($orderId);
+        $this->assertIsString($orderNumber);
+
+        $this->assertMatchesRegularExpression(
+            '/^TK-[0-9]{12}$/D',
+            $orderNumber,
+        );
+
+        $this->assertNotSame('TK-000000000000', $orderNumber);
+        $this->assertNotSame($payload['order_number'], $orderNumber);
+
+        $this->assertDatabaseHas('orders', [
+            'id' => $orderId,
+            'user_id' => $user->id,
+            'order_number' => $orderNumber,
+            'idempotency_key' => self::IDEMPOTENCY_KEY,
+        ]);
+
+        unset($payload['order_number']);
+
+        $this
+            ->withToken($token)
+            ->withHeader('Idempotency-Key', self::IDEMPOTENCY_KEY)
+            ->postJson('/api/v1/orders', $payload)
+            ->assertCreated()
+            ->assertJsonPath('data.id', $orderId)
+            ->assertJsonPath('data.order_number', $orderNumber);
+
+        $this->assertDatabaseCount('orders', 1);
+        $this->assertDatabaseCount('order_items', 1);
+
+        $changedPayload = $payload;
+        $changedPayload['notes'] = 'Different order notes';
+
+        $this
+            ->withToken($token)
+            ->withHeader('Idempotency-Key', self::IDEMPOTENCY_KEY)
+            ->postJson('/api/v1/orders', $changedPayload)
+            ->assertStatus(409);
+
+        $this->assertDatabaseCount('orders', 1);
+
+        $this
+            ->withToken($token)
+            ->getJson('/api/v1/orders')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $orderId)
+            ->assertJsonPath('data.0.order_number', $orderNumber);
+
+        $this->assertDatabaseHas('orders', [
+            'id' => $orderId,
+            'order_number' => $orderNumber,
+            'notes' => 'Test order',
+        ]);
+    }
+
     private function tokenFor(User $user): string
     {
         return $user

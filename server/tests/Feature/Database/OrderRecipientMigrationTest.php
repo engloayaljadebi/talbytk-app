@@ -4,16 +4,16 @@ namespace Tests\Feature\Database;
 
 use App\Models\Business;
 use App\Models\User;
-use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Tests\Concerns\CleansOrdersBeforeRollback;
 use Tests\TestCase;
 
 class OrderRecipientMigrationTest extends TestCase
 {
-    use DatabaseMigrations;
+    use CleansOrdersBeforeRollback;
 
     public function test_migration_backfills_existing_order_history(): void
     {
