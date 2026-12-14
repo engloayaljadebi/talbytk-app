@@ -10,6 +10,8 @@ class _$OrderResource extends OrderResource {
   @override
   final String id;
   @override
+  final String? orderNumber;
+  @override
   final String status;
   @override
   final OrderAggregateStatus aggregateStatus;
@@ -27,6 +29,7 @@ class _$OrderResource extends OrderResource {
 
   _$OrderResource._(
       {required this.id,
+      this.orderNumber,
       required this.status,
       required this.aggregateStatus,
       this.notes,
@@ -46,6 +49,7 @@ class _$OrderResource extends OrderResource {
     if (identical(other, this)) return true;
     return other is OrderResource &&
         id == other.id &&
+        orderNumber == other.orderNumber &&
         status == other.status &&
         aggregateStatus == other.aggregateStatus &&
         notes == other.notes &&
@@ -58,6 +62,7 @@ class _$OrderResource extends OrderResource {
   int get hashCode {
     var _$hash = 0;
     _$hash = $jc(_$hash, id.hashCode);
+    _$hash = $jc(_$hash, orderNumber.hashCode);
     _$hash = $jc(_$hash, status.hashCode);
     _$hash = $jc(_$hash, aggregateStatus.hashCode);
     _$hash = $jc(_$hash, notes.hashCode);
@@ -72,6 +77,7 @@ class _$OrderResource extends OrderResource {
   String toString() {
     return (newBuiltValueToStringHelper(r'OrderResource')
           ..add('id', id)
+          ..add('orderNumber', orderNumber)
           ..add('status', status)
           ..add('aggregateStatus', aggregateStatus)
           ..add('notes', notes)
@@ -89,6 +95,10 @@ class OrderResourceBuilder
   String? _id;
   String? get id => _$this._id;
   set id(String? id) => _$this._id = id;
+
+  String? _orderNumber;
+  String? get orderNumber => _$this._orderNumber;
+  set orderNumber(String? orderNumber) => _$this._orderNumber = orderNumber;
 
   String? _status;
   String? get status => _$this._status;
@@ -124,6 +134,7 @@ class OrderResourceBuilder
     final $v = _$v;
     if ($v != null) {
       _id = $v.id;
+      _orderNumber = $v.orderNumber;
       _status = $v.status;
       _aggregateStatus = $v.aggregateStatus;
       _notes = $v.notes;
@@ -155,6 +166,7 @@ class OrderResourceBuilder
           _$OrderResource._(
             id: BuiltValueNullFieldError.checkNotNull(
                 id, r'OrderResource', 'id'),
+            orderNumber: orderNumber,
             status: BuiltValueNullFieldError.checkNotNull(
                 status, r'OrderResource', 'status'),
             aggregateStatus: BuiltValueNullFieldError.checkNotNull(

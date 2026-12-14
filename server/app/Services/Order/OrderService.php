@@ -144,7 +144,7 @@ class OrderService
                 }
             }
 
-            return $order->load('items');
+            return $order->refresh()->load('items');
         });
 
         return $this->withAggregateStatus($order);

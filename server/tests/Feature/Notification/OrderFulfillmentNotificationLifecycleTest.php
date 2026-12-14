@@ -16,19 +16,19 @@ use App\Services\Order\OrderService;
 use Database\Seeders\BusinessCapabilitySeeder;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
-use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
+use Tests\Concerns\CleansOrdersBeforeRollback;
 use Tests\Support\BuildsBusinessMarkets;
 use Tests\TestCase;
 
 final class OrderFulfillmentNotificationLifecycleTest extends TestCase
 {
     use BuildsBusinessMarkets;
-    use DatabaseMigrations;
+    use CleansOrdersBeforeRollback;
 
     protected function setUp(): void
     {
