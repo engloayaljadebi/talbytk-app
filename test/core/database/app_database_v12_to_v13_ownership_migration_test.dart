@@ -93,7 +93,7 @@ void main() {
 
       final operations = await upgraded.select(upgraded.syncOperations).get();
 
-      expect(upgraded.schemaVersion, 19);
+      expect(upgraded.schemaVersion, 20);
 
       expect(orders, hasLength(1));
       expect(orders.single.id, 'legacy-order-A');

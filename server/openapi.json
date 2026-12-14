@@ -8137,6 +8137,12 @@
                         "type": "string",
                         "format": "uuid"
                     },
+                    "order_number": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "supplier_id": {
                         "type": "string",
                         "format": "uuid"
@@ -8193,6 +8199,7 @@
                 "required": [
                     "id",
                     "order_id",
+                    "order_number",
                     "supplier_id",
                     "supplier_name",
                     "fulfillment_status",
@@ -8406,6 +8413,12 @@
                         "type": "string",
                         "format": "uuid"
                     },
+                    "order_number": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "version": {
                         "type": "integer"
                     },
@@ -8444,6 +8457,7 @@
                 },
                 "required": [
                     "id",
+                    "order_number",
                     "version",
                     "status",
                     "aggregate_status",

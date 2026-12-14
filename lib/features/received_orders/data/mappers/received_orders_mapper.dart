@@ -7,6 +7,7 @@ abstract final class ReceivedOrdersMapper {
     return ReceivedOrderEntity(
       id: resource.id,
       orderId: resource.orderId,
+      orderNumber: resource.orderNumber,
       supplierId: resource.supplierId,
       supplierName: resource.supplierName,
       orderStatus: resource.orderStatus,

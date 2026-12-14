@@ -3430,6 +3430,17 @@ class $OrderRecordsTable extends OrderRecords
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _orderNumberMeta = const VerificationMeta(
+    'orderNumber',
+  );
+  @override
+  late final GeneratedColumn<String> orderNumber = GeneratedColumn<String>(
+    'order_number',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _statusMeta = const VerificationMeta('status');
   @override
   late final GeneratedColumn<String> status = GeneratedColumn<String>(
@@ -3488,6 +3499,7 @@ class $OrderRecordsTable extends OrderRecords
   List<GeneratedColumn> get $columns => [
     id,
     ownerUserId,
+    orderNumber,
     status,
     aggregateStatus,
     notes,
@@ -3517,6 +3529,15 @@ class $OrderRecordsTable extends OrderRecords
         ownerUserId.isAcceptableOrUnknown(
           data['owner_user_id']!,
           _ownerUserIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('order_number')) {
+      context.handle(
+        _orderNumberMeta,
+        orderNumber.isAcceptableOrUnknown(
+          data['order_number']!,
+          _orderNumberMeta,
         ),
       );
     }
@@ -3574,6 +3595,10 @@ class $OrderRecordsTable extends OrderRecords
         DriftSqlType.string,
         data['${effectivePrefix}owner_user_id'],
       ),
+      orderNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}order_number'],
+      ),
       status: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}status'],
@@ -3608,6 +3633,9 @@ class OrderRecord extends DataClass implements Insertable<OrderRecord> {
 
   /// Null is reserved for legacy records with unknown ownership.
   final String? ownerUserId;
+
+  /// Server-issued reference, absent until the order is synchronized.
+  final String? orderNumber;
   final String status;
   final String aggregateStatus;
   final String notes;
@@ -3616,6 +3644,7 @@ class OrderRecord extends DataClass implements Insertable<OrderRecord> {
   const OrderRecord({
     required this.id,
     this.ownerUserId,
+    this.orderNumber,
     required this.status,
     required this.aggregateStatus,
     required this.notes,
@@ -3628,6 +3657,9 @@ class OrderRecord extends DataClass implements Insertable<OrderRecord> {
     map['id'] = Variable<String>(id);
     if (!nullToAbsent || ownerUserId != null) {
       map['owner_user_id'] = Variable<String>(ownerUserId);
+    }
+    if (!nullToAbsent || orderNumber != null) {
+      map['order_number'] = Variable<String>(orderNumber);
     }
     map['status'] = Variable<String>(status);
     map['aggregate_status'] = Variable<String>(aggregateStatus);
@@ -3643,6 +3675,9 @@ class OrderRecord extends DataClass implements Insertable<OrderRecord> {
       ownerUserId: ownerUserId == null && nullToAbsent
           ? const Value.absent()
           : Value(ownerUserId),
+      orderNumber: orderNumber == null && nullToAbsent
+          ? const Value.absent()
+          : Value(orderNumber),
       status: Value(status),
       aggregateStatus: Value(aggregateStatus),
       notes: Value(notes),
@@ -3659,6 +3694,7 @@ class OrderRecord extends DataClass implements Insertable<OrderRecord> {
     return OrderRecord(
       id: serializer.fromJson<String>(json['id']),
       ownerUserId: serializer.fromJson<String?>(json['ownerUserId']),
+      orderNumber: serializer.fromJson<String?>(json['orderNumber']),
       status: serializer.fromJson<String>(json['status']),
       aggregateStatus: serializer.fromJson<String>(json['aggregateStatus']),
       notes: serializer.fromJson<String>(json['notes']),
@@ -3672,6 +3708,7 @@ class OrderRecord extends DataClass implements Insertable<OrderRecord> {
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
       'ownerUserId': serializer.toJson<String?>(ownerUserId),
+      'orderNumber': serializer.toJson<String?>(orderNumber),
       'status': serializer.toJson<String>(status),
       'aggregateStatus': serializer.toJson<String>(aggregateStatus),
       'notes': serializer.toJson<String>(notes),
@@ -3683,6 +3720,7 @@ class OrderRecord extends DataClass implements Insertable<OrderRecord> {
   OrderRecord copyWith({
     String? id,
     Value<String?> ownerUserId = const Value.absent(),
+    Value<String?> orderNumber = const Value.absent(),
     String? status,
     String? aggregateStatus,
     String? notes,
@@ -3691,6 +3729,7 @@ class OrderRecord extends DataClass implements Insertable<OrderRecord> {
   }) => OrderRecord(
     id: id ?? this.id,
     ownerUserId: ownerUserId.present ? ownerUserId.value : this.ownerUserId,
+    orderNumber: orderNumber.present ? orderNumber.value : this.orderNumber,
     status: status ?? this.status,
     aggregateStatus: aggregateStatus ?? this.aggregateStatus,
     notes: notes ?? this.notes,
@@ -3703,6 +3742,9 @@ class OrderRecord extends DataClass implements Insertable<OrderRecord> {
       ownerUserId: data.ownerUserId.present
           ? data.ownerUserId.value
           : this.ownerUserId,
+      orderNumber: data.orderNumber.present
+          ? data.orderNumber.value
+          : this.orderNumber,
       status: data.status.present ? data.status.value : this.status,
       aggregateStatus: data.aggregateStatus.present
           ? data.aggregateStatus.value
@@ -3718,6 +3760,7 @@ class OrderRecord extends DataClass implements Insertable<OrderRecord> {
     return (StringBuffer('OrderRecord(')
           ..write('id: $id, ')
           ..write('ownerUserId: $ownerUserId, ')
+          ..write('orderNumber: $orderNumber, ')
           ..write('status: $status, ')
           ..write('aggregateStatus: $aggregateStatus, ')
           ..write('notes: $notes, ')
@@ -3731,6 +3774,7 @@ class OrderRecord extends DataClass implements Insertable<OrderRecord> {
   int get hashCode => Object.hash(
     id,
     ownerUserId,
+    orderNumber,
     status,
     aggregateStatus,
     notes,
@@ -3743,6 +3787,7 @@ class OrderRecord extends DataClass implements Insertable<OrderRecord> {
       (other is OrderRecord &&
           other.id == this.id &&
           other.ownerUserId == this.ownerUserId &&
+          other.orderNumber == this.orderNumber &&
           other.status == this.status &&
           other.aggregateStatus == this.aggregateStatus &&
           other.notes == this.notes &&
@@ -3753,6 +3798,7 @@ class OrderRecord extends DataClass implements Insertable<OrderRecord> {
 class OrderRecordsCompanion extends UpdateCompanion<OrderRecord> {
   final Value<String> id;
   final Value<String?> ownerUserId;
+  final Value<String?> orderNumber;
   final Value<String> status;
   final Value<String> aggregateStatus;
   final Value<String> notes;
@@ -3762,6 +3808,7 @@ class OrderRecordsCompanion extends UpdateCompanion<OrderRecord> {
   const OrderRecordsCompanion({
     this.id = const Value.absent(),
     this.ownerUserId = const Value.absent(),
+    this.orderNumber = const Value.absent(),
     this.status = const Value.absent(),
     this.aggregateStatus = const Value.absent(),
     this.notes = const Value.absent(),
@@ -3772,6 +3819,7 @@ class OrderRecordsCompanion extends UpdateCompanion<OrderRecord> {
   OrderRecordsCompanion.insert({
     required String id,
     this.ownerUserId = const Value.absent(),
+    this.orderNumber = const Value.absent(),
     this.status = const Value.absent(),
     this.aggregateStatus = const Value.absent(),
     this.notes = const Value.absent(),
@@ -3784,6 +3832,7 @@ class OrderRecordsCompanion extends UpdateCompanion<OrderRecord> {
   static Insertable<OrderRecord> custom({
     Expression<String>? id,
     Expression<String>? ownerUserId,
+    Expression<String>? orderNumber,
     Expression<String>? status,
     Expression<String>? aggregateStatus,
     Expression<String>? notes,
@@ -3794,6 +3843,7 @@ class OrderRecordsCompanion extends UpdateCompanion<OrderRecord> {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (ownerUserId != null) 'owner_user_id': ownerUserId,
+      if (orderNumber != null) 'order_number': orderNumber,
       if (status != null) 'status': status,
       if (aggregateStatus != null) 'aggregate_status': aggregateStatus,
       if (notes != null) 'notes': notes,
@@ -3806,6 +3856,7 @@ class OrderRecordsCompanion extends UpdateCompanion<OrderRecord> {
   OrderRecordsCompanion copyWith({
     Value<String>? id,
     Value<String?>? ownerUserId,
+    Value<String?>? orderNumber,
     Value<String>? status,
     Value<String>? aggregateStatus,
     Value<String>? notes,
@@ -3816,6 +3867,7 @@ class OrderRecordsCompanion extends UpdateCompanion<OrderRecord> {
     return OrderRecordsCompanion(
       id: id ?? this.id,
       ownerUserId: ownerUserId ?? this.ownerUserId,
+      orderNumber: orderNumber ?? this.orderNumber,
       status: status ?? this.status,
       aggregateStatus: aggregateStatus ?? this.aggregateStatus,
       notes: notes ?? this.notes,
@@ -3833,6 +3885,9 @@ class OrderRecordsCompanion extends UpdateCompanion<OrderRecord> {
     }
     if (ownerUserId.present) {
       map['owner_user_id'] = Variable<String>(ownerUserId.value);
+    }
+    if (orderNumber.present) {
+      map['order_number'] = Variable<String>(orderNumber.value);
     }
     if (status.present) {
       map['status'] = Variable<String>(status.value);
@@ -3860,6 +3915,7 @@ class OrderRecordsCompanion extends UpdateCompanion<OrderRecord> {
     return (StringBuffer('OrderRecordsCompanion(')
           ..write('id: $id, ')
           ..write('ownerUserId: $ownerUserId, ')
+          ..write('orderNumber: $orderNumber, ')
           ..write('status: $status, ')
           ..write('aggregateStatus: $aggregateStatus, ')
           ..write('notes: $notes, ')
@@ -14748,6 +14804,7 @@ typedef $$OrderRecordsTableCreateCompanionBuilder =
     OrderRecordsCompanion Function({
       required String id,
       Value<String?> ownerUserId,
+      Value<String?> orderNumber,
       Value<String> status,
       Value<String> aggregateStatus,
       Value<String> notes,
@@ -14759,6 +14816,7 @@ typedef $$OrderRecordsTableUpdateCompanionBuilder =
     OrderRecordsCompanion Function({
       Value<String> id,
       Value<String?> ownerUserId,
+      Value<String?> orderNumber,
       Value<String> status,
       Value<String> aggregateStatus,
       Value<String> notes,
@@ -14808,6 +14866,11 @@ class $$OrderRecordsTableFilterComposer
 
   ColumnFilters<String> get ownerUserId => $composableBuilder(
     column: $table.ownerUserId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get orderNumber => $composableBuilder(
+    column: $table.orderNumber,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -14881,6 +14944,11 @@ class $$OrderRecordsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get orderNumber => $composableBuilder(
+    column: $table.orderNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get status => $composableBuilder(
     column: $table.status,
     builder: (column) => ColumnOrderings(column),
@@ -14921,6 +14989,11 @@ class $$OrderRecordsTableAnnotationComposer
 
   GeneratedColumn<String> get ownerUserId => $composableBuilder(
     column: $table.ownerUserId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get orderNumber => $composableBuilder(
+    column: $table.orderNumber,
     builder: (column) => column,
   );
 
@@ -14997,6 +15070,7 @@ class $$OrderRecordsTableTableManager
               ({
                 Value<String> id = const Value.absent(),
                 Value<String?> ownerUserId = const Value.absent(),
+                Value<String?> orderNumber = const Value.absent(),
                 Value<String> status = const Value.absent(),
                 Value<String> aggregateStatus = const Value.absent(),
                 Value<String> notes = const Value.absent(),
@@ -15006,6 +15080,7 @@ class $$OrderRecordsTableTableManager
               }) => OrderRecordsCompanion(
                 id: id,
                 ownerUserId: ownerUserId,
+                orderNumber: orderNumber,
                 status: status,
                 aggregateStatus: aggregateStatus,
                 notes: notes,
@@ -15017,6 +15092,7 @@ class $$OrderRecordsTableTableManager
               ({
                 required String id,
                 Value<String?> ownerUserId = const Value.absent(),
+                Value<String?> orderNumber = const Value.absent(),
                 Value<String> status = const Value.absent(),
                 Value<String> aggregateStatus = const Value.absent(),
                 Value<String> notes = const Value.absent(),
@@ -15026,6 +15102,7 @@ class $$OrderRecordsTableTableManager
               }) => OrderRecordsCompanion.insert(
                 id: id,
                 ownerUserId: ownerUserId,
+                orderNumber: orderNumber,
                 status: status,
                 aggregateStatus: aggregateStatus,
                 notes: notes,

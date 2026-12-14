@@ -85,6 +85,7 @@ class OrderItemDto {
 class OrderDto {
   OrderDto({
     required this.id,
+    this.orderNumber,
     required this.status,
     required List<OrderItemDto> items,
     required this.createdAt,
@@ -101,6 +102,7 @@ class OrderDto {
 
     return OrderDto(
       id: _requiredString(json, const ['id']),
+      orderNumber: json['order_number'] as String?,
       status: _requiredString(json, const ['status']),
       items: itemsValue
           .map((Object? item) {
@@ -124,6 +126,7 @@ class OrderDto {
   }
 
   final String id;
+  final String? orderNumber;
   final String status;
   final List<OrderItemDto> items;
   final DateTime createdAt;

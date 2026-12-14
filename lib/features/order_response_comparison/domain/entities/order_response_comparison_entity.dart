@@ -6,6 +6,7 @@ final class OrderResponseComparisonEntity {
   const OrderResponseComparisonEntity({
     required this.id,
     required this.version,
+    this.orderNumber,
     required this.status,
     required this.aggregateStatus,
     required this.notes,
@@ -16,6 +17,7 @@ final class OrderResponseComparisonEntity {
 
   final String id;
   final int version;
+  final String? orderNumber;
 
   /// Legacy server field retained for compatibility.
   final String status;

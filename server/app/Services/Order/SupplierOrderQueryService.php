@@ -21,7 +21,7 @@ class SupplierOrderQueryService
         return OrderRecipient::query()
             ->where('supplier_id', $business->id)
             ->with([
-                'order:id,status,notes,created_at,updated_at',
+                'order:id,order_number,status,notes,created_at,updated_at',
                 'items.orderItem:id,order_id,product_id,product_name,unit_price,quantity,image_url,item_type,unit,note',
                 'items.response.selection',
                 'response.items',

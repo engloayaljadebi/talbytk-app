@@ -23,6 +23,156 @@ void main() {
       await database.close();
     });
 
+    const officialNumber = 'TK-000000000125';
+    const differentNumber = 'TK-000000000126';
+
+    OrderModel referenceOrder({
+      String id = 'server-order-125',
+      String? number,
+      String notes = 'Original notes',
+    }) {
+      return OrderModel(
+        id: id,
+        orderNumber: number,
+        status: 'pending',
+        createdAt: DateTime.utc(2026, 12, 15),
+        notes: notes,
+        items: const [
+          OrderItemModel(
+            productId: 'product-reference',
+            productName: 'Reference product',
+            supplierId: 'supplier-reference',
+            supplierName: 'Reference supplier',
+            quantity: 2,
+            unitPrice: 100,
+          ),
+        ],
+      );
+    }
+
+    test('stores and returns the official order number', () async {
+      final saved = await dataSource.saveOrder(
+        referenceOrder(number: officialNumber),
+      );
+
+      expect(saved.orderNumber, officialNumber);
+      expect(saved.id, 'server-order-125');
+
+      final rows = await database.select(database.orderRecords).get();
+
+      expect(rows, hasLength(1));
+      expect(rows.single.orderNumber, officialNumber);
+    });
+
+    test('reads the official number from local orders', () async {
+      await dataSource.saveOrder(referenceOrder(number: officialNumber));
+
+      final orders = await dataSource.getOrders();
+
+      expect(orders.single.orderNumber, officialNumber);
+      expect(orders.single.id, 'server-order-125');
+      expect(orders.single.items.single.quantity, 2);
+    });
+
+    test('preserves the official number in pagination', () async {
+      await dataSource.saveOrder(referenceOrder(number: officialNumber));
+
+      final page = await dataSource.getOrdersPage(page: 1);
+
+      expect(page.items.single.orderNumber, officialNumber);
+      expect(page.items.single.id, 'server-order-125');
+    });
+
+    test('accepts legacy orders without an official number', () async {
+      final saved = await dataSource.saveOrder(referenceOrder());
+
+      expect(saved.orderNumber, isNull);
+
+      final orders = await dataSource.getOrders();
+
+      expect(orders.single.orderNumber, isNull);
+    });
+
+    test('allows the server to assign a missing reference', () async {
+      await dataSource.saveOrder(referenceOrder());
+
+      await dataSource.saveOrder(referenceOrder(number: officialNumber));
+
+      final orders = await dataSource.getOrders();
+
+      expect(orders, hasLength(1));
+      expect(orders.single.orderNumber, officialNumber);
+    });
+
+    test('a legacy response cannot erase a known reference', () async {
+      await dataSource.saveOrder(referenceOrder(number: officialNumber));
+
+      final saved = await dataSource.saveOrder(
+        referenceOrder(notes: 'Updated notes'),
+      );
+
+      expect(saved.orderNumber, officialNumber);
+
+      final orders = await dataSource.getOrders();
+
+      expect(orders.single.orderNumber, officialNumber);
+      expect(orders.single.notes, 'Updated notes');
+    });
+
+    test('rejects a conflicting reference without changing data', () async {
+      await dataSource.saveOrder(referenceOrder(number: officialNumber));
+
+      await expectLater(
+        dataSource.saveOrder(
+          referenceOrder(number: differentNumber, notes: 'Rejected notes'),
+        ),
+        throwsStateError,
+      );
+
+      final orders = await dataSource.getOrders();
+
+      expect(orders, hasLength(1));
+      expect(orders.single.orderNumber, officialNumber);
+      expect(orders.single.notes, 'Original notes');
+      expect(orders.single.items.single.quantity, 2);
+    });
+
+    test('snapshot refresh preserves a known reference', () async {
+      await dataSource.saveOrder(referenceOrder(number: officialNumber));
+
+      await dataSource.replaceServerSnapshotPreservingPendingCreates([
+        referenceOrder(notes: 'Snapshot notes'),
+      ]);
+
+      final orders = await dataSource.getOrders();
+
+      expect(orders, hasLength(1));
+      expect(orders.single.orderNumber, officialNumber);
+      expect(orders.single.notes, 'Snapshot notes');
+    });
+
+    test('offline creation never invents an official number', () async {
+      final created = await dataSource.createOrder(
+        CreateOrderModel(
+          supplierIds: const ['supplier-reference'],
+          items: referenceOrder().items,
+        ),
+      );
+
+      expect(created.id, startsWith('local-order-'));
+      expect(created.orderNumber, isNull);
+
+      final pending = await dataSource.getPendingCreateOrders();
+
+      expect(pending, hasLength(1));
+      expect(pending.single.id, created.id);
+      expect(pending.single.orderNumber, isNull);
+
+      final rows = await database.select(database.orderRecords).get();
+
+      expect(rows.single.orderNumber, isNull);
+    });
+
     test(
       'persists a multi-supplier order across data source instances',
       () async {

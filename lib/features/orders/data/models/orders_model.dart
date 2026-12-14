@@ -109,6 +109,7 @@ class CreateOrderModel {
 class OrderModel {
   OrderModel({
     required this.id,
+    this.orderNumber,
     required this.status,
     this.aggregateStatus = 'pending_responses',
     required List<OrderItemModel> items,
@@ -118,6 +119,7 @@ class OrderModel {
   }) : items = List<OrderItemModel>.unmodifiable(items);
 
   final String id;
+  final String? orderNumber;
   final String status;
   final String aggregateStatus;
   final List<OrderItemModel> items;
@@ -128,6 +130,7 @@ class OrderModel {
   /// إنشاء نسخة جديدة من نموذج الطلب مع تعديل الحقول المطلوبة فقط.
   OrderModel copyWith({
     String? id,
+    String? orderNumber,
     String? status,
     String? aggregateStatus,
     List<OrderItemModel>? items,
@@ -137,6 +140,7 @@ class OrderModel {
   }) {
     return OrderModel(
       id: id ?? this.id,
+      orderNumber: orderNumber ?? this.orderNumber,
       status: status ?? this.status,
       aggregateStatus: aggregateStatus ?? this.aggregateStatus,
       items: items ?? this.items,

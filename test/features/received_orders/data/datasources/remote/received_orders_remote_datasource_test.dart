@@ -67,6 +67,7 @@ void main() {
             {
               'id': recipientId,
               'order_id': orderId,
+              'order_number': 'TK-000000000125',
               'supplier_id': businessId,
               'supplier_name': 'Supplier One',
               'fulfillment_status': null,
@@ -101,6 +102,7 @@ void main() {
 
       expect(recipient.id, recipientId);
       expect(recipient.orderId, orderId);
+      expect(recipient.orderNumber, 'TK-000000000125');
       expect(recipient.supplierId, businessId);
       expect(recipient.fulfillmentStatus, isNull);
       expect(recipient.fulfillmentVersion, 1);
@@ -109,6 +111,19 @@ void main() {
       expect(recipient.items.single.selectedQuantity, isNull);
 
       final mapped = ReceivedOrdersMapper.fromResource(recipient);
+      expect(mapped.orderNumber, 'TK-000000000125');
+      expect(mapped.orderId, orderId);
+      expect(mapped.id, recipientId);
+
+      final legacyRecipient = recipient.rebuild(
+        (b) => b..orderNumber = null,
+      );
+      final legacyMapped = ReceivedOrdersMapper.fromResource(
+        legacyRecipient,
+      );
+      expect(legacyMapped.orderNumber, isNull);
+      expect(legacyMapped.orderId, orderId);
+      expect(legacyMapped.id, recipientId);
       expect(mapped.items.single.itemType, 'catalog');
       expect(mapped.items.single.unit, isNull);
       expect(mapped.items.single.note, isNull);
@@ -272,6 +287,7 @@ void main() {
             'data': {
               'id': recipientId,
               'order_id': orderId,
+              'order_number': 'TK-000000000125',
               'supplier_id': businessId,
               'supplier_name': 'Supplier One',
               'fulfillment_status': 'preparing',
@@ -302,12 +318,17 @@ void main() {
         final result = await resultFuture;
 
         expect(result.id, recipientId);
+        expect(result.orderNumber, 'TK-000000000125');
+        expect(result.orderId, orderId);
         expect(result.fulfillmentStatus?.name, 'preparing');
         expect(result.fulfillmentVersion, 3);
         expect(result.items, hasLength(1));
         expect(result.items.single.selectedQuantity, 2);
 
         final mapped = ReceivedOrdersMapper.fromResource(result);
+        expect(mapped.orderNumber, 'TK-000000000125');
+        expect(mapped.orderId, orderId);
+        expect(mapped.id, recipientId);
         expect(mapped.items.single.itemType, 'manual');
         expect(mapped.items.single.productId, isNull);
         expect(mapped.items.single.unit, 'Box');

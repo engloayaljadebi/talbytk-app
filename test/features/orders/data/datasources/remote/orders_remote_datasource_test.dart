@@ -48,6 +48,7 @@ void main() {
         final order = orders.single;
 
         expect(order.id, 'order-1');
+        expect(order.orderNumber, 'TK-000000000125');
         expect(order.status, 'pending');
         expect(order.aggregateStatus, 'responses_received');
         expect(order.createdAt, DateTime.parse('2026-08-04T00:00:00Z'));
@@ -454,6 +455,7 @@ void main() {
         });
 
         expect(created.id, 'order-1');
+        expect(created.orderNumber, 'TK-000000000125');
         expect(created.aggregateStatus, 'pending_responses');
         expect(created.items, hasLength(1));
 
@@ -495,6 +497,7 @@ Map<String, dynamic> _orderJson({
     'id': id,
     'status': 'pending',
     'aggregate_status': aggregateStatus,
+    'order_number': 'TK-000000000125',
     'notes': 'Call before delivery',
     'created_at': '2026-08-04T00:00:00Z',
     'updated_at': '2026-08-04T00:00:00Z',

@@ -29,6 +29,97 @@ class OrderSupplierSelectionFulfillmentIntegrationTest extends TestCase
         $this->seed(BusinessCapabilitySeeder::class);
     }
 
+    public function test_order_number_is_consistent_across_supplier_and_buyer_flows(): void
+    {
+        [
+            $buyer,
+            $member,
+            $supplier,
+            $order,
+            $recipient,
+            $responseItemId,
+        ] = $this->fixture();
+
+        $number = $order->fresh()->order_number;
+
+        $this->assertIsString($number);
+        $this->assertMatchesRegularExpression('/^TK-[0-9]{12}$/D', $number);
+        $this->assertNotSame('TK-000000000000', $number);
+
+        $receivedEndpoint = "/api/v1/businesses/{$supplier->id}/received-orders";
+        $comparisonEndpoint = "/api/v1/orders/{$order->id}/supplier-responses";
+
+        $this->actAs($member);
+
+        $this->getJson($receivedEndpoint)
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $recipient->id)
+            ->assertJsonPath('data.0.order_id', $order->id)
+            ->assertJsonPath('data.0.order_number', $number)
+            ->assertJsonPath('data.0.supplier_id', $supplier->id);
+
+        $this->actAs($buyer);
+
+        $this->getJson($comparisonEndpoint)
+            ->assertOk()
+            ->assertJsonPath('data.id', $order->id)
+            ->assertJsonPath('data.order_number', $number);
+
+        $this->putJson(
+            $this->selectionEndpoint($order),
+            $this->selectionPayload(
+                $responseItemId,
+                expectedVersion: 1,
+                selectedQuantity: 1,
+            ),
+        )
+            ->assertOk()
+            ->assertJsonPath('data.id', $order->id)
+            ->assertJsonPath('data.order_number', $number)
+            ->assertJsonPath('data.version', 2);
+
+        $this->actAs($member);
+
+        $this->patchJson(
+            $this->fulfillmentEndpoint($supplier, $recipient),
+            [
+                'expected_version' => 2,
+                'status' => 'preparing',
+            ],
+        )
+            ->assertOk()
+            ->assertJsonPath('data.id', $recipient->id)
+            ->assertJsonPath('data.order_id', $order->id)
+            ->assertJsonPath('data.order_number', $number)
+            ->assertJsonPath('data.fulfillment_status', 'preparing');
+
+        $this->getJson($receivedEndpoint)
+            ->assertOk()
+            ->assertJsonPath('data.0.order_number', $number);
+
+        $this->actAs($buyer);
+
+        $this->getJson($comparisonEndpoint)
+            ->assertOk()
+            ->assertJsonPath('data.id', $order->id)
+            ->assertJsonPath('data.order_number', $number);
+
+        $this->assertSame($number, $order->fresh()->order_number);
+
+        $outsider = User::factory()->create();
+
+        $this->actAs($outsider);
+
+        $this->getJson($receivedEndpoint)
+            ->assertNotFound()
+            ->assertDontSee($number);
+
+        $this->getJson($comparisonEndpoint)
+            ->assertNotFound()
+            ->assertDontSee($number);
+    }
+
     public function test_selection_changes_bump_recipient_fulfillment_version(): void
     {
         [

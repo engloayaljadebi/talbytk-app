@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:talbytk/core/widgets/order_reference_number.dart';
 import 'package:talbytk/core/router/route_names.dart';
 import 'package:talbytk/features/attendance/presentation/providers/attendance_providers.dart';
 import 'package:talbytk/core/theme/app_spacing.dart';
@@ -1071,15 +1072,7 @@ class _OrderSummaryCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(
-                  'طلب #${_shortOrderId(order.orderId)}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    color: AppColors.textPrimary,
-                    fontWeight: AppFontWeights.extraBold,
-                  ),
-                ),
+                child: OrderReferenceNumber(orderNumber: order.orderNumber),
               ),
               AppStatusBadge(label: statusLabel, tone: AppStatusTone.primary),
             ],
@@ -1178,16 +1171,6 @@ String? _nextFulfillmentLabel(ReceivedOrderEntity order) {
     ReceivedOrderFulfillmentStatus.outForDelivery => 'تسليم الطلب',
     ReceivedOrderFulfillmentStatus.delivered => 'تم التسليم',
   };
-}
-
-String _shortOrderId(String value) {
-  final normalized = value.trim();
-
-  if (normalized.length <= 8) {
-    return normalized;
-  }
-
-  return normalized.substring(0, 8);
 }
 
 String _formatOrderDate(DateTime value) {

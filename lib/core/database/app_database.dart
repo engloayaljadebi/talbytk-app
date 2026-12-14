@@ -111,6 +111,9 @@ class OrderRecords extends Table {
   /// Null is reserved for legacy records with unknown ownership.
   TextColumn get ownerUserId => text().nullable()();
 
+  /// Server-issued reference, absent until the order is synchronized.
+  TextColumn get orderNumber => text().nullable()();
+
   TextColumn get status => text().withDefault(const Constant('pending'))();
 
   TextColumn get aggregateStatus =>
@@ -585,7 +588,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 19;
+  int get schemaVersion => 20;
 
   @override
   MigrationStrategy get migration {
@@ -716,6 +719,10 @@ class AppDatabase extends _$AppDatabase {
         if (from < 19 && to >= 19) {
           await _migrateToV19();
         }
+
+        if (from < 20 && to >= 20) {
+          await _migrateToV20(m);
+        }
       },
       beforeOpen: (details) async {
         if (!details.wasCreated && !details.hadUpgrade) {
@@ -786,6 +793,34 @@ class AppDatabase extends _$AppDatabase {
       await customStatement(
         'ALTER TABLE business_membership_cache_records ADD COLUMN attendance_pin_version INTEGER NOT NULL DEFAULT 0;',
       );
+    }
+  }
+
+  /// Adds the official order reference without rebuilding existing orders.
+  Future<void> _migrateToV20(Migrator m) async {
+    final columns = await customSelect(
+      "PRAGMA table_info('order_records');",
+    ).get();
+
+    if (columns.isEmpty) {
+      throw StateError('Cannot migrate a missing order_records table.');
+    }
+
+    final existing = columns.where(
+      (row) => row.read<String>('name') == 'order_number',
+    );
+
+    if (existing.isEmpty) {
+      await m.addColumn(orderRecords, orderRecords.orderNumber);
+      return;
+    }
+
+    final column = existing.single;
+
+    if (column.read<String>('type').toUpperCase() != 'TEXT' ||
+        column.read<int>('notnull') != 0 ||
+        column.data['dflt_value'] != null) {
+      throw StateError('Unexpected existing order_number column definition.');
     }
   }
 

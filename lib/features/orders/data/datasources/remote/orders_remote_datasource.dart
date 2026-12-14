@@ -220,6 +220,7 @@ class OrdersRemoteDataSource implements OrdersDataSource {
 
     return OrderModel(
       id: resource.id,
+      orderNumber: resource.orderNumber,
       status: resource.status,
       aggregateStatus: _aggregateStatusToDataValue(resource.aggregateStatus),
       notes: resource.notes ?? '',

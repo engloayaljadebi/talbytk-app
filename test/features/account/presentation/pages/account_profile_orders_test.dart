@@ -44,6 +44,7 @@ void main() {
                   ReceivedOrderEntity(
                     id: 'recipient-a',
                     orderId: 'ABCDEF12',
+                  orderNumber: 'TK-000000000125',
                     supplierId: 'business-a',
                     supplierName: 'متجر أ',
                     orderStatus: 'paid',
@@ -68,6 +69,7 @@ void main() {
                 ReceivedOrderEntity(
                   id: 'recipient-a',
                   orderId: 'ABCDEF12',
+                  orderNumber: 'TK-000000000125',
                   supplierId: 'business-a',
                   supplierName: 'متجر أ',
                   orderStatus: 'paid',
@@ -94,6 +96,7 @@ void main() {
                   ReceivedOrderEntity(
                     id: 'recipient-b',
                     orderId: 'BCDEFG34',
+                  orderNumber: 'TK-000000000126',
                     supplierId: 'business-b',
                     supplierName: 'متجر ب',
                     orderStatus: 'paid',
@@ -118,6 +121,7 @@ void main() {
                 ReceivedOrderEntity(
                   id: 'recipient-b',
                   orderId: 'BCDEFG34',
+                  orderNumber: 'TK-000000000126',
                   supplierId: 'business-b',
                   supplierName: 'متجر ب',
                   orderStatus: 'paid',
@@ -205,7 +209,8 @@ void main() {
       await tester.tap(ordersTab);
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('ABCDEF12'), findsOneWidget);
+      expect(find.text('TK-000000000125'), findsOneWidget);
+      expect(find.textContaining('ABCDEF12'), findsNothing);
 
       // Return to the top: ListView may have disposed its off-screen child.
       final mainScroll = tester.state<ScrollableState>(
@@ -234,7 +239,8 @@ void main() {
       await tester.tap(ordersTabAfterSwitch);
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('BCDEFG34'), findsOneWidget);
+      expect(find.text('TK-000000000126'), findsOneWidget);
+      expect(find.textContaining('BCDEFG34'), findsNothing);
     },
   );
 }

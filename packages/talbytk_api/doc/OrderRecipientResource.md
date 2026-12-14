@@ -10,6 +10,7 @@ Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **id** | **String** |  | 
 **orderId** | **String** |  | 
+**orderNumber** | **String** |  | 
 **supplierId** | **String** |  | 
 **supplierName** | **String** |  | 
 **fulfillmentStatus** | [**FulfillmentStatus**](FulfillmentStatus.md) |  | 

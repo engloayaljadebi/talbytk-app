@@ -15,6 +15,7 @@ class OrdersMapper {
           ? null
           : _dtoSupplierToModel(dto.supplier!),
       notes: dto.notes,
+      orderNumber: dto.orderNumber,
     );
   }
 
@@ -51,6 +52,7 @@ class OrdersMapper {
           ? null
           : _modelSupplierToEntity(model.supplier!),
       notes: model.notes,
+      orderNumber: model.orderNumber,
     );
   }
 

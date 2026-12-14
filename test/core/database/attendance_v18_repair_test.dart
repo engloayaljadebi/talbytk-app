@@ -125,7 +125,7 @@ void main() {
       expect(
         repaired.select('PRAGMA user_version;')
             .single.values.single,
-        19,
+        20,
       );
 
       schemaCookie = repaired.select(
