@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:talbytk/core/widgets/order_reference_number.dart';
 import 'package:talbytk/core/theme/app_spacing.dart';
 import 'package:talbytk/core/theme/app_text_styles.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -536,8 +537,11 @@ class CartPage extends ConsumerWidget {
         SnackBar(
           content: Text(
             usingCachedSuppliers
-                ? 'تم حفظ الطلبية #${createdOrder.id} محليًا، وستُرسل عند عودة الاتصال.'
-                : 'تم حفظ الطلبية #${createdOrder.id}، ويمكنك متابعتها من الطلبات.',
+                ? 'تم حفظ الطلبية محليًا، وسيظهر رقم الطلب بعد المزامنة.'
+                : OrderReferenceNumber.validNumber(createdOrder.orderNumber) !=
+                      null
+                ? 'تم حفظ الطلبية رقم ${OrderReferenceNumber.validNumber(createdOrder.orderNumber)}، ويمكنك متابعتها من الطلبات.'
+                : 'تم حفظ الطلبية، وسيظهر رقم الطلب بعد المزامنة.',
           ),
           backgroundColor: AppColors.successStrong,
         ),

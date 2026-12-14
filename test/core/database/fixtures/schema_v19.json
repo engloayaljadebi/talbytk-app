@@ -1,0 +1,499 @@
+{
+  "schemaVersion": 19,
+  "objects": [
+    {
+      "type": "table",
+      "name": "attendance_records",
+      "tbl_name": "attendance_records",
+      "sql": "CREATE TABLE \"attendance_records\" (\"id\" TEXT NOT NULL, \"owner_user_id\" TEXT NOT NULL, \"server_attendance_id\" TEXT NULL, \"business_membership_id\" TEXT NOT NULL, \"business_location_id\" TEXT NOT NULL, \"timezone_at_event\" TEXT NOT NULL, \"work_date\" TEXT NOT NULL, \"check_in_reported_at\" INTEGER NULL, \"check_in_received_at\" INTEGER NULL, \"check_in_at\" INTEGER NULL, \"check_in_source\" TEXT NOT NULL, \"check_in_time_trusted\" INTEGER NOT NULL DEFAULT 0 CHECK (\"check_in_time_trusted\" IN (0, 1)), \"check_in_approval_status\" TEXT NOT NULL DEFAULT 'pending', \"check_in_approved_by_user_id\" TEXT NULL, \"check_in_approved_at\" INTEGER NULL, \"check_in_approval_reason\" TEXT NULL, \"check_out_reported_at\" INTEGER NULL, \"check_out_received_at\" INTEGER NULL, \"check_out_at\" INTEGER NULL, \"check_out_source\" TEXT NULL, \"check_out_time_trusted\" INTEGER NOT NULL DEFAULT 0 CHECK (\"check_out_time_trusted\" IN (0, 1)), \"check_out_approval_status\" TEXT NOT NULL DEFAULT 'pending', \"check_out_approved_by_user_id\" TEXT NULL, \"check_out_approved_at\" INTEGER NULL, \"check_out_approval_reason\" TEXT NULL, \"recorded_by_user_id\" TEXT NULL, \"notes\" TEXT NULL, \"corrected_by_user_id\" TEXT NULL, \"correction_reason\" TEXT NULL, \"corrected_at\" INTEGER NULL, \"requires_review\" INTEGER NOT NULL DEFAULT 0 CHECK (\"requires_review\" IN (0, 1)), \"version\" INTEGER NOT NULL DEFAULT 1, \"created_at\" INTEGER NOT NULL, \"updated_at\" INTEGER NOT NULL, PRIMARY KEY (\"id\"))"
+    },
+    {
+      "type": "table",
+      "name": "business_location_cache_records",
+      "tbl_name": "business_location_cache_records",
+      "sql": "CREATE TABLE \"business_location_cache_records\" (\"owner_user_id\" TEXT NOT NULL, \"business_id\" TEXT NOT NULL, \"location_id\" TEXT NOT NULL, \"timezone\" TEXT NOT NULL, \"name\" TEXT NOT NULL, \"version\" INTEGER NOT NULL DEFAULT 1, \"cache_expires_at\" INTEGER NOT NULL, \"last_synced_at\" INTEGER NOT NULL, PRIMARY KEY (\"owner_user_id\", \"business_id\"))"
+    },
+    {
+      "type": "table",
+      "name": "business_membership_cache_records",
+      "tbl_name": "business_membership_cache_records",
+      "sql": "CREATE TABLE \"business_membership_cache_records\" (\"owner_user_id\" TEXT NOT NULL, \"business_membership_id\" TEXT NOT NULL, \"user_id\" TEXT NOT NULL, \"business_id\" TEXT NOT NULL, \"status\" TEXT NOT NULL, \"role_codes_json\" TEXT NOT NULL, \"display_name\" TEXT NULL, \"username\" TEXT NULL, \"pin_enrolled\" INTEGER NOT NULL DEFAULT 0 CHECK (\"pin_enrolled\" IN (0, 1)), \"attendance_pin_version\" INTEGER NOT NULL DEFAULT 0, \"joined_at\" INTEGER NOT NULL, \"version\" INTEGER NOT NULL DEFAULT 1, \"cache_expires_at\" INTEGER NOT NULL, \"last_synced_at\" INTEGER NOT NULL, PRIMARY KEY (\"owner_user_id\", \"business_membership_id\"))"
+    },
+    {
+      "type": "table",
+      "name": "cart_active_selection_records",
+      "tbl_name": "cart_active_selection_records",
+      "sql": "CREATE TABLE \"cart_active_selection_records\" (\"owner_user_id\" TEXT NOT NULL, \"cart_id\" TEXT NOT NULL REFERENCES cart_records (id) ON DELETE CASCADE, \"updated_at\" INTEGER NOT NULL, PRIMARY KEY (\"owner_user_id\"))"
+    },
+    {
+      "type": "table",
+      "name": "cart_item_records",
+      "tbl_name": "cart_item_records",
+      "sql": "CREATE TABLE \"cart_item_records\" (\"id\" TEXT NOT NULL, \"cart_id\" TEXT NOT NULL REFERENCES cart_records (id) ON DELETE CASCADE, \"kind\" TEXT NOT NULL DEFAULT 'catalog', \"product_id\" TEXT NULL, \"supplier_id\" TEXT NOT NULL DEFAULT '', \"supplier_name\" TEXT NOT NULL DEFAULT '', \"product_name\" TEXT NOT NULL, \"price\" REAL NOT NULL, \"image_url\" TEXT NOT NULL DEFAULT '', \"local_image_path\" TEXT NULL, \"category\" TEXT NOT NULL DEFAULT '', \"brand\" TEXT NOT NULL DEFAULT '', \"is_available\" INTEGER NOT NULL DEFAULT 1 CHECK (\"is_available\" IN (0, 1)), \"description\" TEXT NOT NULL DEFAULT '', \"colors_json\" TEXT NOT NULL DEFAULT '[]', \"product_quantity\" INTEGER NOT NULL DEFAULT 0, \"discount\" REAL NOT NULL DEFAULT 0.0, \"rating\" REAL NOT NULL DEFAULT 0.0, \"sync_status\" TEXT NOT NULL DEFAULT 'synced', \"sync_error\" TEXT NULL, \"product_created_at\" INTEGER NULL, \"product_updated_at\" INTEGER NULL, \"cart_quantity\" INTEGER NOT NULL, \"sort_order\" INTEGER NOT NULL, \"updated_at\" INTEGER NOT NULL, \"unit\" TEXT NULL, \"note\" TEXT NULL, PRIMARY KEY (\"id\"), CHECK (kind IN ('catalog', 'manual')))"
+    },
+    {
+      "type": "table",
+      "name": "cart_records",
+      "tbl_name": "cart_records",
+      "sql": "CREATE TABLE \"cart_records\" (\"id\" TEXT NOT NULL, \"owner_user_id\" TEXT NULL, \"name\" TEXT NOT NULL, \"created_at\" INTEGER NOT NULL, \"updated_at\" INTEGER NOT NULL, PRIMARY KEY (\"id\"))"
+    },
+    {
+      "type": "table",
+      "name": "employee_leave_records",
+      "tbl_name": "employee_leave_records",
+      "sql": "CREATE TABLE \"employee_leave_records\" (\"id\" TEXT NOT NULL, \"owner_user_id\" TEXT NOT NULL, \"business_membership_id\" TEXT NOT NULL, \"type\" TEXT NOT NULL, \"starts_on\" TEXT NOT NULL, \"ends_on\" TEXT NOT NULL, \"reason\" TEXT NULL, \"recorded_by_user_id\" TEXT NULL, \"version\" INTEGER NOT NULL DEFAULT 1, \"created_at\" INTEGER NOT NULL, \"updated_at\" INTEGER NOT NULL, \"deleted_at\" INTEGER NULL, PRIMARY KEY (\"id\"))"
+    },
+    {
+      "type": "table",
+      "name": "employee_work_schedule_records",
+      "tbl_name": "employee_work_schedule_records",
+      "sql": "CREATE TABLE \"employee_work_schedule_records\" (\"id\" TEXT NOT NULL, \"owner_user_id\" TEXT NOT NULL, \"business_membership_id\" TEXT NOT NULL, \"business_location_id\" TEXT NOT NULL, \"day_of_week\" INTEGER NOT NULL, \"is_rest_day\" INTEGER NOT NULL DEFAULT 0 CHECK (\"is_rest_day\" IN (0, 1)), \"starts_at\" TEXT NULL, \"ends_at\" TEXT NULL, \"end_day_offset\" INTEGER NOT NULL DEFAULT 0, \"effective_from\" TEXT NOT NULL, \"effective_to\" TEXT NULL, \"version\" INTEGER NOT NULL DEFAULT 1, \"created_at\" INTEGER NOT NULL, \"updated_at\" INTEGER NOT NULL, PRIMARY KEY (\"id\"))"
+    },
+    {
+      "type": "table",
+      "name": "notification_records",
+      "tbl_name": "notification_records",
+      "sql": "CREATE TABLE \"notification_records\" (\"user_id\" TEXT NOT NULL, \"id\" TEXT NOT NULL, \"type\" TEXT NOT NULL, \"title\" TEXT NOT NULL, \"body\" TEXT NOT NULL, \"data_json\" TEXT NOT NULL DEFAULT '{}', \"is_read\" INTEGER NOT NULL DEFAULT 0 CHECK (\"is_read\" IN (0, 1)), \"read_at\" INTEGER NULL, \"created_at\" INTEGER NOT NULL, \"updated_at\" INTEGER NOT NULL, PRIMARY KEY (\"user_id\", \"id\"))"
+    },
+    {
+      "type": "table",
+      "name": "order_item_records",
+      "tbl_name": "order_item_records",
+      "sql": "CREATE TABLE \"order_item_records\" (\"id\" TEXT NOT NULL, \"order_id\" TEXT NOT NULL REFERENCES order_records (id) ON DELETE CASCADE, \"product_id\" TEXT NULL, \"supplier_id\" TEXT NULL, \"supplier_name\" TEXT NOT NULL DEFAULT '', \"product_name\" TEXT NOT NULL, \"unit_price\" REAL NOT NULL, \"quantity\" INTEGER NOT NULL, \"image_url\" TEXT NOT NULL DEFAULT '', \"item_type\" TEXT NOT NULL DEFAULT 'catalog', \"unit\" TEXT NULL, \"note\" TEXT NULL, PRIMARY KEY (\"id\"))"
+    },
+    {
+      "type": "table",
+      "name": "order_records",
+      "tbl_name": "order_records",
+      "sql": "CREATE TABLE \"order_records\" (\"id\" TEXT NOT NULL, \"owner_user_id\" TEXT NULL, \"status\" TEXT NOT NULL DEFAULT 'pending', \"aggregate_status\" TEXT NOT NULL DEFAULT 'pending_responses', \"notes\" TEXT NOT NULL DEFAULT '', \"created_at\" INTEGER NOT NULL, \"updated_at\" INTEGER NOT NULL, PRIMARY KEY (\"id\"))"
+    },
+    {
+      "type": "table",
+      "name": "product_discovery_records",
+      "tbl_name": "product_discovery_records",
+      "sql": "CREATE TABLE \"product_discovery_records\" (\"id\" TEXT NOT NULL, \"supplier_id\" TEXT NOT NULL, \"supplier_name\" TEXT NOT NULL, \"supplier_governorate\" TEXT NULL, \"name\" TEXT NOT NULL, \"category\" TEXT NOT NULL DEFAULT '', \"brand\" TEXT NOT NULL DEFAULT '', \"description\" TEXT NOT NULL DEFAULT '', \"price\" REAL NOT NULL, \"quantity\" INTEGER NOT NULL DEFAULT 0, \"is_available\" INTEGER NOT NULL DEFAULT 1 CHECK (\"is_available\" IN (0, 1)), \"discount\" REAL NOT NULL DEFAULT 0.0, \"rating\" REAL NOT NULL DEFAULT 0.0, \"colors_json\" TEXT NOT NULL DEFAULT '[]', \"remote_image_url\" TEXT NULL, \"created_at\" INTEGER NOT NULL, \"updated_at\" INTEGER NOT NULL, PRIMARY KEY (\"id\"))"
+    },
+    {
+      "type": "table",
+      "name": "product_publish_attempt_records",
+      "tbl_name": "product_publish_attempt_records",
+      "sql": "CREATE TABLE \"product_publish_attempt_records\" (\"idempotency_key\" TEXT NOT NULL, \"client_product_id\" TEXT NOT NULL, \"owner_user_id\" TEXT NULL, \"supplier_id\" TEXT NOT NULL, \"supplier_name\" TEXT NOT NULL, \"name\" TEXT NOT NULL, \"category\" TEXT NOT NULL, \"brand\" TEXT NOT NULL DEFAULT '', \"description\" TEXT NOT NULL DEFAULT '', \"price\" REAL NOT NULL, \"quantity\" INTEGER NOT NULL, \"is_available\" INTEGER NOT NULL CHECK (\"is_available\" IN (0, 1)), \"local_image_path\" TEXT NULL, \"status\" TEXT NOT NULL DEFAULT 'pending', \"attempts\" INTEGER NOT NULL DEFAULT 0, \"last_error\" TEXT NULL, \"next_attempt_at\" INTEGER NULL, \"server_product_id\" TEXT NULL, \"created_at\" INTEGER NOT NULL, \"updated_at\" INTEGER NOT NULL, PRIMARY KEY (\"idempotency_key\"), UNIQUE (\"owner_user_id\", \"client_product_id\"))"
+    },
+    {
+      "type": "table",
+      "name": "product_records",
+      "tbl_name": "product_records",
+      "sql": "CREATE TABLE \"product_records\" (\"id\" TEXT NOT NULL, \"owner_user_id\" TEXT NULL, \"supplier_id\" TEXT NOT NULL, \"supplier_name\" TEXT NOT NULL, \"name\" TEXT NOT NULL, \"category\" TEXT NOT NULL DEFAULT '', \"brand\" TEXT NOT NULL DEFAULT '', \"description\" TEXT NOT NULL DEFAULT '', \"price\" REAL NOT NULL, \"quantity\" INTEGER NOT NULL DEFAULT 0, \"is_available\" INTEGER NOT NULL DEFAULT 1 CHECK (\"is_available\" IN (0, 1)), \"discount\" REAL NOT NULL DEFAULT 0.0, \"rating\" REAL NOT NULL DEFAULT 0.0, \"colors_json\" TEXT NOT NULL DEFAULT '[]', \"local_image_path\" TEXT NULL, \"remote_image_url\" TEXT NULL, \"server_version\" INTEGER NULL, \"sync_status\" TEXT NOT NULL DEFAULT 'pendingCreate', \"sync_error\" TEXT NULL, \"sync_attempts\" INTEGER NOT NULL DEFAULT 0, \"created_at\" INTEGER NOT NULL, \"updated_at\" INTEGER NOT NULL, \"deleted_at\" INTEGER NULL, UNIQUE (\"owner_user_id\", \"id\"))"
+    },
+    {
+      "type": "table",
+      "name": "supplier_discovery_cache",
+      "tbl_name": "supplier_discovery_cache",
+      "sql": "CREATE TABLE supplier_discovery_cache (\n      user_id TEXT NOT NULL,\n      supplier_id TEXT NOT NULL,\n      name TEXT NOT NULL,\n      PRIMARY KEY (user_id, supplier_id)\n    )"
+    },
+    {
+      "type": "table",
+      "name": "sync_operations",
+      "tbl_name": "sync_operations",
+      "sql": "CREATE TABLE \"sync_operations\" (\"id\" TEXT NOT NULL, \"owner_user_id\" TEXT NULL, \"entity_type\" TEXT NOT NULL, \"entity_id\" TEXT NOT NULL, \"operation\" TEXT NOT NULL, \"payload_json\" TEXT NOT NULL, \"status\" TEXT NOT NULL DEFAULT 'pending', \"attempts\" INTEGER NOT NULL DEFAULT 0, \"last_error\" TEXT NULL, \"next_attempt_at\" INTEGER NULL, \"created_at\" INTEGER NOT NULL, PRIMARY KEY (\"id\"))"
+    },
+    {
+      "type": "index",
+      "name": "attendance_membership_workdate_unique",
+      "tbl_name": "attendance_records",
+      "sql": "CREATE UNIQUE INDEX attendance_membership_workdate_unique\n      ON attendance_records(business_membership_id, work_date)"
+    },
+    {
+      "type": "index",
+      "name": "attendance_owner_membership_index",
+      "tbl_name": "attendance_records",
+      "sql": "CREATE INDEX attendance_owner_membership_index\n      ON attendance_records(owner_user_id, business_membership_id)"
+    },
+    {
+      "type": "index",
+      "name": "attendance_owner_server_id_unique",
+      "tbl_name": "attendance_records",
+      "sql": "CREATE UNIQUE INDEX attendance_owner_server_id_unique\n      ON attendance_records(owner_user_id, server_attendance_id)\n      WHERE server_attendance_id IS NOT NULL"
+    },
+    {
+      "type": "index",
+      "name": "attendance_owner_workdate_index",
+      "tbl_name": "attendance_records",
+      "sql": "CREATE INDEX attendance_owner_workdate_index\n      ON attendance_records(owner_user_id, work_date)"
+    },
+    {
+      "type": "index",
+      "name": "business_location_cache_owner_index",
+      "tbl_name": "business_location_cache_records",
+      "sql": "CREATE INDEX business_location_cache_owner_index\n      ON business_location_cache_records(owner_user_id, business_id)"
+    },
+    {
+      "type": "index",
+      "name": "business_membership_cache_owner_business_index",
+      "tbl_name": "business_membership_cache_records",
+      "sql": "CREATE INDEX business_membership_cache_owner_business_index\n      ON business_membership_cache_records(owner_user_id, business_id)"
+    },
+    {
+      "type": "index",
+      "name": "business_membership_cache_owner_user_index",
+      "tbl_name": "business_membership_cache_records",
+      "sql": "CREATE INDEX business_membership_cache_owner_user_index\n      ON business_membership_cache_records(owner_user_id, user_id)"
+    },
+    {
+      "type": "index",
+      "name": "cart_catalog_product_unique",
+      "tbl_name": "cart_item_records",
+      "sql": "CREATE UNIQUE INDEX cart_catalog_product_unique\n          ON cart_item_records(cart_id, product_id)\n          WHERE kind = 'catalog' AND product_id IS NOT NULL"
+    },
+    {
+      "type": "index",
+      "name": "cart_items_sort_index",
+      "tbl_name": "cart_item_records",
+      "sql": "CREATE INDEX cart_items_sort_index\n          ON cart_item_records(cart_id, sort_order)"
+    },
+    {
+      "type": "index",
+      "name": "employee_leave_owner_membership_dates_index",
+      "tbl_name": "employee_leave_records",
+      "sql": "CREATE INDEX employee_leave_owner_membership_dates_index\n      ON employee_leave_records(\n        owner_user_id, business_membership_id, starts_on, ends_on\n      )"
+    },
+    {
+      "type": "index",
+      "name": "employee_work_schedule_owner_effective_index",
+      "tbl_name": "employee_work_schedule_records",
+      "sql": "CREATE INDEX employee_work_schedule_owner_effective_index\n      ON employee_work_schedule_records(\n        owner_user_id, business_membership_id, effective_from, effective_to\n      )"
+    },
+    {
+      "type": "index",
+      "name": "employee_work_schedule_owner_membership_day_effective_unique",
+      "tbl_name": "employee_work_schedule_records",
+      "sql": "CREATE UNIQUE INDEX employee_work_schedule_owner_membership_day_effective_unique\n      ON employee_work_schedule_records(\n        owner_user_id, business_membership_id, day_of_week, effective_from\n      )"
+    },
+    {
+      "type": "index",
+      "name": "sync_operations_attendance_owner_status_created_index",
+      "tbl_name": "sync_operations",
+      "sql": "CREATE INDEX sync_operations_attendance_owner_status_created_index\n      ON sync_operations(owner_user_id, entity_type, status, created_at)"
+    },
+    {
+      "type": "trigger",
+      "name": "attendance_records_immutable_update",
+      "tbl_name": "attendance_records",
+      "sql": "CREATE TRIGGER attendance_records_immutable_update\n      BEFORE UPDATE ON attendance_records\n      WHEN NEW.work_date IS NOT OLD.work_date\n        OR NEW.timezone_at_event IS NOT OLD.timezone_at_event\n        OR NEW.check_in_source IS NOT OLD.check_in_source\n        OR (OLD.check_in_reported_at IS NOT NULL\n            AND NEW.check_in_reported_at IS NOT OLD.check_in_reported_at)\n        OR (OLD.check_out_reported_at IS NOT NULL\n            AND NEW.check_out_reported_at IS NOT OLD.check_out_reported_at)\n        OR (OLD.check_out_source IS NOT NULL\n            AND NEW.check_out_source IS NOT OLD.check_out_source)\n        OR (OLD.check_in_received_at IS NOT NULL\n            AND NEW.check_in_received_at IS NOT OLD.check_in_received_at)\n        OR (OLD.check_out_received_at IS NOT NULL\n            AND NEW.check_out_received_at IS NOT OLD.check_out_received_at)\n      BEGIN\n        SELECT RAISE(ABORT, 'Original attendance evidence is immutable');\n      END"
+    },
+    {
+      "type": "trigger",
+      "name": "attendance_records_official_correction_update",
+      "tbl_name": "attendance_records",
+      "sql": "CREATE TRIGGER attendance_records_official_correction_update\n      BEFORE UPDATE ON attendance_records\n      WHEN (\n          (OLD.check_in_at IS NOT NULL\n            AND NEW.check_in_at IS NOT OLD.check_in_at)\n          OR\n          (OLD.check_out_at IS NOT NULL\n            AND NEW.check_out_at IS NOT OLD.check_out_at)\n        )\n        AND (\n          (OLD.check_in_at IS NOT NULL AND NEW.check_in_at IS NULL)\n          OR (OLD.check_out_at IS NOT NULL AND NEW.check_out_at IS NULL)\n          OR NEW.corrected_by_user_id IS NULL\n          OR length(trim(NEW.corrected_by_user_id, char(9) || char(10) || char(13) || ' ')) = 0\n          OR NEW.correction_reason IS NULL\n          OR length(trim(NEW.correction_reason, char(9) || char(10) || char(13) || ' ')) = 0\n          OR NEW.corrected_at IS NULL\n          OR (OLD.corrected_at IS NOT NULL\n              AND NEW.corrected_at <= OLD.corrected_at)\n        )\n      BEGIN\n        SELECT RAISE(ABORT, 'Official attendance change requires a fresh correction');\n      END"
+    },
+    {
+      "type": "trigger",
+      "name": "attendance_records_validate_insert",
+      "tbl_name": "attendance_records",
+      "sql": "CREATE TRIGGER attendance_records_validate_insert\n      BEFORE INSERT ON attendance_records\n      WHEN NEW.check_in_source NOT IN ('mobile', 'kiosk', 'manager', 'auto')\n        OR (NEW.check_in_reported_at IS NULL AND NEW.check_in_at IS NULL)\n        OR NEW.check_in_approval_status NOT IN ('pending', 'approved', 'rejected')\n        OR NEW.check_out_approval_status NOT IN ('pending', 'approved', 'rejected')\n        OR (NEW.check_in_approval_status = 'pending' AND (NEW.check_in_approved_by_user_id IS NOT NULL OR NEW.check_in_approved_at IS NOT NULL OR NEW.check_in_approval_reason IS NOT NULL))\n        OR (NEW.check_in_approval_status IN ('approved', 'rejected') AND (NEW.check_in_approved_by_user_id IS NULL OR length(trim(NEW.check_in_approved_by_user_id, char(9) || char(10) || char(13) || ' ')) = 0 OR NEW.check_in_approved_at IS NULL))\n        OR (NEW.check_in_approval_status = 'rejected' AND (NEW.check_in_approval_reason IS NULL OR length(trim(NEW.check_in_approval_reason, char(9) || char(10) || char(13) || ' ')) = 0))\n        OR (NEW.check_out_approval_status = 'pending' AND (NEW.check_out_approved_by_user_id IS NOT NULL OR NEW.check_out_approved_at IS NOT NULL OR NEW.check_out_approval_reason IS NOT NULL))\n        OR (NEW.check_out_approval_status IN ('approved', 'rejected') AND (NEW.check_out_approved_by_user_id IS NULL OR length(trim(NEW.check_out_approved_by_user_id, char(9) || char(10) || char(13) || ' ')) = 0 OR NEW.check_out_approved_at IS NULL))\n        OR (NEW.check_out_approval_status = 'rejected' AND (NEW.check_out_approval_reason IS NULL OR length(trim(NEW.check_out_approval_reason, char(9) || char(10) || char(13) || ' ')) = 0))\n        OR (NEW.check_out_approval_status IN ('approved', 'rejected') AND NEW.check_out_source IS NULL)\n        OR (NEW.check_out_source IS NOT NULL AND NEW.check_out_source NOT IN ('mobile', 'kiosk', 'manager', 'auto'))\n        OR (NEW.check_out_source IS NOT NULL AND NEW.check_out_reported_at IS NULL AND NEW.check_out_received_at IS NULL AND NEW.check_out_at IS NULL)\n        OR (NEW.check_in_time_trusted = 1 AND (NEW.check_in_at IS NULL OR NEW.check_in_received_at IS NULL))\n        OR (NEW.check_out_time_trusted = 1 AND (NEW.check_out_at IS NULL OR NEW.check_out_received_at IS NULL))\n        OR ((NEW.check_out_reported_at IS NOT NULL OR NEW.check_out_received_at IS NOT NULL OR NEW.check_out_at IS NOT NULL)\n            AND (NEW.check_out_source IS NULL OR COALESCE(NEW.check_in_reported_at, NEW.check_in_at) IS NULL))\n        OR (NEW.check_out_reported_at IS NOT NULL AND NEW.check_in_reported_at IS NOT NULL\n            AND NEW.check_out_reported_at <= NEW.check_in_reported_at)\n        OR (NEW.check_out_at IS NOT NULL AND NEW.check_in_at IS NOT NULL\n            AND NEW.check_out_at <= NEW.check_in_at)\n        OR (NEW.corrected_by_user_id IS NULL AND NEW.correction_reason IS NOT NULL)\n        OR (NEW.corrected_by_user_id IS NOT NULL AND\n            (NEW.correction_reason IS NULL OR length(trim(NEW.correction_reason)) = 0 OR NEW.corrected_at IS NULL))\n        OR (NEW.corrected_by_user_id IS NULL AND NEW.corrected_at IS NOT NULL)\n      BEGIN\n        SELECT RAISE(ABORT, 'Invalid attendance record');\n      END"
+    },
+    {
+      "type": "trigger",
+      "name": "attendance_records_validate_update",
+      "tbl_name": "attendance_records",
+      "sql": "CREATE TRIGGER attendance_records_validate_update\n      BEFORE UPDATE ON attendance_records\n      WHEN NEW.check_in_source NOT IN ('mobile', 'kiosk', 'manager', 'auto')\n        OR (NEW.check_in_reported_at IS NULL AND NEW.check_in_at IS NULL)\n        OR NEW.check_in_approval_status NOT IN ('pending', 'approved', 'rejected')\n        OR NEW.check_out_approval_status NOT IN ('pending', 'approved', 'rejected')\n        OR (NEW.check_in_approval_status = 'pending' AND (NEW.check_in_approved_by_user_id IS NOT NULL OR NEW.check_in_approved_at IS NOT NULL OR NEW.check_in_approval_reason IS NOT NULL))\n        OR (NEW.check_in_approval_status IN ('approved', 'rejected') AND (NEW.check_in_approved_by_user_id IS NULL OR length(trim(NEW.check_in_approved_by_user_id, char(9) || char(10) || char(13) || ' ')) = 0 OR NEW.check_in_approved_at IS NULL))\n        OR (NEW.check_in_approval_status = 'rejected' AND (NEW.check_in_approval_reason IS NULL OR length(trim(NEW.check_in_approval_reason, char(9) || char(10) || char(13) || ' ')) = 0))\n        OR (NEW.check_out_approval_status = 'pending' AND (NEW.check_out_approved_by_user_id IS NOT NULL OR NEW.check_out_approved_at IS NOT NULL OR NEW.check_out_approval_reason IS NOT NULL))\n        OR (NEW.check_out_approval_status IN ('approved', 'rejected') AND (NEW.check_out_approved_by_user_id IS NULL OR length(trim(NEW.check_out_approved_by_user_id, char(9) || char(10) || char(13) || ' ')) = 0 OR NEW.check_out_approved_at IS NULL))\n        OR (NEW.check_out_approval_status = 'rejected' AND (NEW.check_out_approval_reason IS NULL OR length(trim(NEW.check_out_approval_reason, char(9) || char(10) || char(13) || ' ')) = 0))\n        OR (NEW.check_out_approval_status IN ('approved', 'rejected') AND NEW.check_out_source IS NULL)\n        OR (NEW.check_out_source IS NOT NULL AND NEW.check_out_source NOT IN ('mobile', 'kiosk', 'manager', 'auto'))\n        OR (NEW.check_out_source IS NOT NULL AND NEW.check_out_reported_at IS NULL AND NEW.check_out_received_at IS NULL AND NEW.check_out_at IS NULL)\n        OR (NEW.check_in_time_trusted = 1 AND (NEW.check_in_at IS NULL OR NEW.check_in_received_at IS NULL))\n        OR (NEW.check_out_time_trusted = 1 AND (NEW.check_out_at IS NULL OR NEW.check_out_received_at IS NULL))\n        OR ((NEW.check_out_reported_at IS NOT NULL OR NEW.check_out_received_at IS NOT NULL OR NEW.check_out_at IS NOT NULL)\n            AND (NEW.check_out_source IS NULL OR COALESCE(NEW.check_in_reported_at, NEW.check_in_at) IS NULL))\n        OR (NEW.check_out_reported_at IS NOT NULL AND NEW.check_in_reported_at IS NOT NULL\n            AND NEW.check_out_reported_at <= NEW.check_in_reported_at)\n        OR (NEW.check_out_at IS NOT NULL AND NEW.check_in_at IS NOT NULL\n            AND NEW.check_out_at <= NEW.check_in_at)\n        OR (NEW.corrected_by_user_id IS NULL AND NEW.correction_reason IS NOT NULL)\n        OR (NEW.corrected_by_user_id IS NOT NULL AND\n            (NEW.correction_reason IS NULL OR length(trim(NEW.correction_reason)) = 0 OR NEW.corrected_at IS NULL))\n        OR (NEW.corrected_by_user_id IS NULL AND NEW.corrected_at IS NOT NULL)\n      BEGIN\n        SELECT RAISE(ABORT, 'Invalid attendance record');\n      END"
+    },
+    {
+      "type": "trigger",
+      "name": "employee_leave_validate_insert",
+      "tbl_name": "employee_leave_records",
+      "sql": "CREATE TRIGGER employee_leave_validate_insert\n      BEFORE INSERT ON employee_leave_records\n      WHEN NEW.starts_on > NEW.ends_on\n        OR NEW.type NOT IN ('annual', 'sick', 'unpaid', 'other')\n      BEGIN\n        SELECT RAISE(ABORT, 'Invalid employee leave');\n      END"
+    },
+    {
+      "type": "trigger",
+      "name": "employee_leave_validate_update",
+      "tbl_name": "employee_leave_records",
+      "sql": "CREATE TRIGGER employee_leave_validate_update\n      BEFORE UPDATE ON employee_leave_records\n      WHEN NEW.starts_on > NEW.ends_on\n        OR NEW.type NOT IN ('annual', 'sick', 'unpaid', 'other')\n      BEGIN\n        SELECT RAISE(ABORT, 'Invalid employee leave');\n      END"
+    },
+    {
+      "type": "trigger",
+      "name": "employee_work_schedule_no_overlap_insert",
+      "tbl_name": "employee_work_schedule_records",
+      "sql": "CREATE TRIGGER employee_work_schedule_no_overlap_insert\n      BEFORE INSERT ON employee_work_schedule_records\n      WHEN EXISTS (\n        SELECT 1\n        FROM employee_work_schedule_records AS existing\n        WHERE existing.owner_user_id = NEW.owner_user_id\n          AND existing.business_membership_id = NEW.business_membership_id\n          AND existing.day_of_week = NEW.day_of_week\n          AND (existing.effective_to IS NULL OR NEW.effective_from <= existing.effective_to)\n          AND (NEW.effective_to IS NULL OR existing.effective_from <= NEW.effective_to)\n      )\n      BEGIN\n        SELECT RAISE(ABORT, 'Overlapping employee work schedule');\n      END"
+    },
+    {
+      "type": "trigger",
+      "name": "employee_work_schedule_no_overlap_update",
+      "tbl_name": "employee_work_schedule_records",
+      "sql": "CREATE TRIGGER employee_work_schedule_no_overlap_update\n      BEFORE UPDATE ON employee_work_schedule_records\n      WHEN EXISTS (\n        SELECT 1\n        FROM employee_work_schedule_records AS existing\n        WHERE existing.owner_user_id = NEW.owner_user_id\n          AND existing.business_membership_id = NEW.business_membership_id\n          AND existing.day_of_week = NEW.day_of_week\n          AND existing.id <> NEW.id\n          AND (existing.effective_to IS NULL OR NEW.effective_from <= existing.effective_to)\n          AND (NEW.effective_to IS NULL OR existing.effective_from <= NEW.effective_to)\n      )\n      BEGIN\n        SELECT RAISE(ABORT, 'Overlapping employee work schedule');\n      END"
+    },
+    {
+      "type": "trigger",
+      "name": "employee_work_schedule_validate_insert",
+      "tbl_name": "employee_work_schedule_records",
+      "sql": "CREATE TRIGGER employee_work_schedule_validate_insert\n      BEFORE INSERT ON employee_work_schedule_records\n      WHEN NEW.day_of_week NOT BETWEEN 1 AND 7\n        OR NEW.end_day_offset NOT IN (0, 1)\n        OR (NEW.effective_to IS NOT NULL AND NEW.effective_to < NEW.effective_from)\n        OR (NEW.is_rest_day = 1 AND (NEW.starts_at IS NOT NULL OR NEW.ends_at IS NOT NULL OR NEW.end_day_offset <> 0))\n        OR (NEW.is_rest_day = 0 AND (NEW.starts_at IS NULL OR NEW.ends_at IS NULL))\n        OR (NEW.is_rest_day = 0 AND NEW.end_day_offset = 0 AND NEW.starts_at >= NEW.ends_at)\n        OR (NEW.is_rest_day = 0 AND NEW.end_day_offset = 1 AND NEW.ends_at > NEW.starts_at)\n      BEGIN\n        SELECT RAISE(ABORT, 'Invalid employee work schedule');\n      END"
+    },
+    {
+      "type": "trigger",
+      "name": "employee_work_schedule_validate_update",
+      "tbl_name": "employee_work_schedule_records",
+      "sql": "CREATE TRIGGER employee_work_schedule_validate_update\n      BEFORE UPDATE ON employee_work_schedule_records\n      WHEN NEW.day_of_week NOT BETWEEN 1 AND 7\n        OR NEW.end_day_offset NOT IN (0, 1)\n        OR (NEW.effective_to IS NOT NULL AND NEW.effective_to < NEW.effective_from)\n        OR (NEW.is_rest_day = 1 AND (NEW.starts_at IS NOT NULL OR NEW.ends_at IS NOT NULL OR NEW.end_day_offset <> 0))\n        OR (NEW.is_rest_day = 0 AND (NEW.starts_at IS NULL OR NEW.ends_at IS NULL))\n        OR (NEW.is_rest_day = 0 AND NEW.end_day_offset = 0 AND NEW.starts_at >= NEW.ends_at)\n        OR (NEW.is_rest_day = 0 AND NEW.end_day_offset = 1 AND NEW.ends_at > NEW.starts_at)\n      BEGIN\n        SELECT RAISE(ABORT, 'Invalid employee work schedule');\n      END"
+    },
+    {
+      "type": "trigger",
+      "name": "sync_operations_attendance_owner_insert",
+      "tbl_name": "sync_operations",
+      "sql": "CREATE TRIGGER sync_operations_attendance_owner_insert\n      BEFORE INSERT ON sync_operations\n      WHEN NEW.entity_type = 'attendance' AND NEW.owner_user_id IS NULL\n      BEGIN\n        SELECT RAISE(ABORT, 'Attendance SyncOperation requires ownerUserId');\n      END"
+    },
+    {
+      "type": "trigger",
+      "name": "sync_operations_attendance_owner_update",
+      "tbl_name": "sync_operations",
+      "sql": "CREATE TRIGGER sync_operations_attendance_owner_update\n      BEFORE UPDATE ON sync_operations\n      WHEN NEW.entity_type = 'attendance' AND NEW.owner_user_id IS NULL\n      BEGIN\n        SELECT RAISE(ABORT, 'Attendance SyncOperation requires ownerUserId');\n      END"
+    }
+  ],
+  "columns": {
+    "order_records": [
+      {
+        "cid": 0,
+        "name": "id",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 1
+      },
+      {
+        "cid": 1,
+        "name": "owner_user_id",
+        "type": "TEXT",
+        "notnull": 0,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 2,
+        "name": "status",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": "'pending'",
+        "pk": 0
+      },
+      {
+        "cid": 3,
+        "name": "aggregate_status",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": "'pending_responses'",
+        "pk": 0
+      },
+      {
+        "cid": 4,
+        "name": "notes",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": "''",
+        "pk": 0
+      },
+      {
+        "cid": 5,
+        "name": "created_at",
+        "type": "INTEGER",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 6,
+        "name": "updated_at",
+        "type": "INTEGER",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      }
+    ],
+    "order_item_records": [
+      {
+        "cid": 0,
+        "name": "id",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 1
+      },
+      {
+        "cid": 1,
+        "name": "order_id",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 2,
+        "name": "product_id",
+        "type": "TEXT",
+        "notnull": 0,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 3,
+        "name": "supplier_id",
+        "type": "TEXT",
+        "notnull": 0,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 4,
+        "name": "supplier_name",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": "''",
+        "pk": 0
+      },
+      {
+        "cid": 5,
+        "name": "product_name",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 6,
+        "name": "unit_price",
+        "type": "REAL",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 7,
+        "name": "quantity",
+        "type": "INTEGER",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 8,
+        "name": "image_url",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": "''",
+        "pk": 0
+      },
+      {
+        "cid": 9,
+        "name": "item_type",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": "'catalog'",
+        "pk": 0
+      },
+      {
+        "cid": 10,
+        "name": "unit",
+        "type": "TEXT",
+        "notnull": 0,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 11,
+        "name": "note",
+        "type": "TEXT",
+        "notnull": 0,
+        "dflt_value": null,
+        "pk": 0
+      }
+    ],
+    "sync_operations": [
+      {
+        "cid": 0,
+        "name": "id",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 1
+      },
+      {
+        "cid": 1,
+        "name": "owner_user_id",
+        "type": "TEXT",
+        "notnull": 0,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 2,
+        "name": "entity_type",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 3,
+        "name": "entity_id",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 4,
+        "name": "operation",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 5,
+        "name": "payload_json",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 6,
+        "name": "status",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": "'pending'",
+        "pk": 0
+      },
+      {
+        "cid": 7,
+        "name": "attempts",
+        "type": "INTEGER",
+        "notnull": 1,
+        "dflt_value": "0",
+        "pk": 0
+      },
+      {
+        "cid": 8,
+        "name": "last_error",
+        "type": "TEXT",
+        "notnull": 0,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 9,
+        "name": "next_attempt_at",
+        "type": "INTEGER",
+        "notnull": 0,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 10,
+        "name": "created_at",
+        "type": "INTEGER",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      }
+    ]
+  }
+}

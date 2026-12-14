@@ -12,6 +12,8 @@ class _$OrderRecipientResource extends OrderRecipientResource {
   @override
   final String orderId;
   @override
+  final String? orderNumber;
+  @override
   final String supplierId;
   @override
   final String supplierName;
@@ -39,6 +41,7 @@ class _$OrderRecipientResource extends OrderRecipientResource {
   _$OrderRecipientResource._(
       {required this.id,
       required this.orderId,
+      this.orderNumber,
       required this.supplierId,
       required this.supplierName,
       this.fulfillmentStatus,
@@ -65,6 +68,7 @@ class _$OrderRecipientResource extends OrderRecipientResource {
     return other is OrderRecipientResource &&
         id == other.id &&
         orderId == other.orderId &&
+        orderNumber == other.orderNumber &&
         supplierId == other.supplierId &&
         supplierName == other.supplierName &&
         fulfillmentStatus == other.fulfillmentStatus &&
@@ -82,6 +86,7 @@ class _$OrderRecipientResource extends OrderRecipientResource {
     var _$hash = 0;
     _$hash = $jc(_$hash, id.hashCode);
     _$hash = $jc(_$hash, orderId.hashCode);
+    _$hash = $jc(_$hash, orderNumber.hashCode);
     _$hash = $jc(_$hash, supplierId.hashCode);
     _$hash = $jc(_$hash, supplierName.hashCode);
     _$hash = $jc(_$hash, fulfillmentStatus.hashCode);
@@ -101,6 +106,7 @@ class _$OrderRecipientResource extends OrderRecipientResource {
     return (newBuiltValueToStringHelper(r'OrderRecipientResource')
           ..add('id', id)
           ..add('orderId', orderId)
+          ..add('orderNumber', orderNumber)
           ..add('supplierId', supplierId)
           ..add('supplierName', supplierName)
           ..add('fulfillmentStatus', fulfillmentStatus)
@@ -126,6 +132,10 @@ class OrderRecipientResourceBuilder
   String? _orderId;
   String? get orderId => _$this._orderId;
   set orderId(String? orderId) => _$this._orderId = orderId;
+
+  String? _orderNumber;
+  String? get orderNumber => _$this._orderNumber;
+  set orderNumber(String? orderNumber) => _$this._orderNumber = orderNumber;
 
   String? _supplierId;
   String? get supplierId => _$this._supplierId;
@@ -182,6 +192,7 @@ class OrderRecipientResourceBuilder
     if ($v != null) {
       _id = $v.id;
       _orderId = $v.orderId;
+      _orderNumber = $v.orderNumber;
       _supplierId = $v.supplierId;
       _supplierName = $v.supplierName;
       _fulfillmentStatus = $v.fulfillmentStatus;
@@ -219,6 +230,7 @@ class OrderRecipientResourceBuilder
                 id, r'OrderRecipientResource', 'id'),
             orderId: BuiltValueNullFieldError.checkNotNull(
                 orderId, r'OrderRecipientResource', 'orderId'),
+            orderNumber: orderNumber,
             supplierId: BuiltValueNullFieldError.checkNotNull(
                 supplierId, r'OrderRecipientResource', 'supplierId'),
             supplierName: BuiltValueNullFieldError.checkNotNull(

@@ -19,7 +19,7 @@ void main() {
         .customSelect("PRAGMA table_info('product_publish_attempt_records')")
         .get();
 
-    expect(db.schemaVersion, 19);
+    expect(db.schemaVersion, 20);
 
     expect(
       productColumns.any((row) => row.data['name'] == 'owner_user_id'),
@@ -95,7 +95,7 @@ void main() {
           )
           .get();
 
-      expect(db.schemaVersion, 19);
+      expect(db.schemaVersion, 20);
 
       expect(
         productOwners.single.data['owner_user_id'],
@@ -319,6 +319,19 @@ void _createV13Fixture(File file) {
         last_error TEXT,
         next_attempt_at INTEGER,
         created_at INTEGER NOT NULL
+      );
+    ''');
+
+    // The v13 fixture must include orders for the v20 migration.
+    raw.execute('''
+      CREATE TABLE order_records (
+        id TEXT NOT NULL PRIMARY KEY,
+        owner_user_id TEXT,
+        status TEXT NOT NULL DEFAULT 'pending',
+        aggregate_status TEXT NOT NULL DEFAULT 'pending_responses',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
       );
     ''');
 

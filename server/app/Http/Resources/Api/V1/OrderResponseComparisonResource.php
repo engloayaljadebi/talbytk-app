@@ -34,6 +34,9 @@ class OrderResponseComparisonResource extends JsonResource
             /** @format uuid */
             'id' => $this->id,
 
+            /** @var string|null */
+            'order_number' => $this->order_number,
+
             'version' => (int) $this->version,
             'status' => $this->status,
 

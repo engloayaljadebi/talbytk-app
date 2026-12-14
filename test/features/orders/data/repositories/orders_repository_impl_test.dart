@@ -30,6 +30,7 @@ void main() {
       final remoteDataSource = _FakeRemoteOrdersDataSource(
         createdOrder: OrderModel(
           id: 'server-order-1',
+          orderNumber: 'TK-000000000125',
           status: 'pending',
           createdAt: serverCreatedAt,
           notes: 'Remote order',
@@ -88,6 +89,7 @@ void main() {
       expect(remoteDataSource.createRequest, isNotNull);
 
       expect(created.id, 'server-order-1');
+      expect(created.orderNumber, 'TK-000000000125');
       expect(created.status, OrderStatus.pending);
       expect(created.items, hasLength(2));
 
@@ -95,6 +97,7 @@ void main() {
 
       expect(localOrders, hasLength(1));
       expect(localOrders.single.id, 'server-order-1');
+      expect(localOrders.single.orderNumber, 'TK-000000000125');
       expect(localOrders.single.createdAt, serverCreatedAt);
 
       expect(
@@ -109,6 +112,157 @@ void main() {
       // النجاح المباشر مع السيرفر لا يجب أن يترك عملية Outbox.
       expect(syncOperations, isEmpty);
     });
+
+    test(
+      'legacy reconciliation returns the stored official reference',
+      () async {
+        final database = AppDatabase.forTesting(NativeDatabase.memory());
+
+        addTearDown(database.close);
+
+        final local = OrdersLocalDataSource(
+          database,
+          sessionFence: createLegacyOrderTestFence(),
+        );
+
+        const number = 'TK-000000000125';
+
+        const items = [
+          OrderItemModel(
+            productId: 'product-1',
+            productName: 'Product 1',
+            unitPrice: 100,
+            quantity: 2,
+            supplierId: 'supplier-1',
+            supplierName: 'Supplier 1',
+          ),
+        ];
+
+        final serverOrder = OrderModel(
+          id: 'server-reconciliation-1',
+          orderNumber: number,
+          status: 'pending',
+          createdAt: DateTime.utc(2026, 12, 15),
+          items: items,
+        );
+
+        await local.saveOrder(serverOrder);
+
+        final pending = await local.createOrder(
+          CreateOrderModel(supplierIds: const ['supplier-1'], items: items),
+        );
+
+        expect(pending.orderNumber, isNull);
+
+        final operation = await database
+            .select(database.syncOperations)
+            .getSingle();
+
+        final legacyResponse = OrderModel(
+          id: serverOrder.id,
+          status: 'pending',
+          createdAt: serverOrder.createdAt,
+          items: items,
+          notes: 'Legacy response',
+        );
+
+        final reconciled = await local.completeCreateSync(
+          localOrderId: pending.id,
+          operationId: operation.id,
+          remoteOrder: legacyResponse,
+        );
+
+        expect(reconciled.id, serverOrder.id);
+        expect(reconciled.orderNumber, number);
+        expect(reconciled.notes, 'Legacy response');
+
+        final stored = await local.getOrders();
+
+        expect(stored, hasLength(1));
+        expect(stored.single.id, serverOrder.id);
+        expect(stored.single.orderNumber, number);
+
+        final remaining = await database.select(database.syncOperations).get();
+
+        expect(remaining, isEmpty);
+      },
+    );
+
+    test(
+      'conflicting reference rolls back reconciliation and keeps outbox',
+      () async {
+        final database = AppDatabase.forTesting(NativeDatabase.memory());
+
+        addTearDown(database.close);
+
+        final local = OrdersLocalDataSource(
+          database,
+          sessionFence: createLegacyOrderTestFence(),
+        );
+
+        const items = [
+          OrderItemModel(
+            productId: 'product-1',
+            productName: 'Product 1',
+            unitPrice: 100,
+            quantity: 2,
+            supplierId: 'supplier-1',
+            supplierName: 'Supplier 1',
+          ),
+        ];
+
+        final serverOrder = OrderModel(
+          id: 'server-conflict-1',
+          orderNumber: 'TK-000000000125',
+          status: 'pending',
+          createdAt: DateTime.utc(2026, 12, 15),
+          items: items,
+        );
+
+        await local.saveOrder(serverOrder);
+
+        final pending = await local.createOrder(
+          CreateOrderModel(supplierIds: const ['supplier-1'], items: items),
+        );
+
+        final operation = await database
+            .select(database.syncOperations)
+            .getSingle();
+
+        await expectLater(
+          local.completeCreateSync(
+            localOrderId: pending.id,
+            operationId: operation.id,
+            remoteOrder: serverOrder.copyWith(orderNumber: 'TK-000000000126'),
+          ),
+          throwsStateError,
+        );
+
+        final stored = await local.getOrders();
+
+        expect(stored, hasLength(2));
+
+        final original = stored.singleWhere(
+          (order) => order.id == serverOrder.id,
+        );
+
+        final restoredDraft = stored.singleWhere(
+          (order) => order.id == pending.id,
+        );
+
+        expect(original.orderNumber, 'TK-000000000125');
+        expect(restoredDraft.orderNumber, isNull);
+        expect(restoredDraft.items, hasLength(1));
+
+        final remaining = await database
+            .select(database.syncOperations)
+            .getSingle();
+
+        expect(remaining.id, operation.id);
+        expect(remaining.entityId, pending.id);
+        expect(remaining.payloadJson, operation.payloadJson);
+      },
+    );
 
     test(
       'queues a local order when remote creation fails due to connectivity',

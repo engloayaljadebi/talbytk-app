@@ -27,6 +27,9 @@ class OrderRecipientResource extends JsonResource
             /** @format uuid */
             'order_id' => $this->order_id,
 
+            /** @var string|null */
+            'order_number' => $this->order->order_number,
+
             /** @format uuid */
             'supplier_id' => $this->supplier_id,
             'supplier_name' => $this->supplier_name,

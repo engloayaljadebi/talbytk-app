@@ -12,6 +12,7 @@ final class OrderResponseComparisonMapper {
     return OrderResponseComparisonEntity(
       id: resource.id,
       version: resource.version,
+      orderNumber: resource.orderNumber,
       status: resource.status,
       aggregateStatus: _aggregateStatusFromApi(resource.aggregateStatus),
       notes: resource.notes,

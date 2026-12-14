@@ -11,6 +11,8 @@ class _$OrderResponseComparisonResource
   @override
   final String id;
   @override
+  final String? orderNumber;
+  @override
   final int version;
   @override
   final String status;
@@ -31,6 +33,7 @@ class _$OrderResponseComparisonResource
 
   _$OrderResponseComparisonResource._(
       {required this.id,
+      this.orderNumber,
       required this.version,
       required this.status,
       required this.aggregateStatus,
@@ -53,6 +56,7 @@ class _$OrderResponseComparisonResource
     if (identical(other, this)) return true;
     return other is OrderResponseComparisonResource &&
         id == other.id &&
+        orderNumber == other.orderNumber &&
         version == other.version &&
         status == other.status &&
         aggregateStatus == other.aggregateStatus &&
@@ -66,6 +70,7 @@ class _$OrderResponseComparisonResource
   int get hashCode {
     var _$hash = 0;
     _$hash = $jc(_$hash, id.hashCode);
+    _$hash = $jc(_$hash, orderNumber.hashCode);
     _$hash = $jc(_$hash, version.hashCode);
     _$hash = $jc(_$hash, status.hashCode);
     _$hash = $jc(_$hash, aggregateStatus.hashCode);
@@ -81,6 +86,7 @@ class _$OrderResponseComparisonResource
   String toString() {
     return (newBuiltValueToStringHelper(r'OrderResponseComparisonResource')
           ..add('id', id)
+          ..add('orderNumber', orderNumber)
           ..add('version', version)
           ..add('status', status)
           ..add('aggregateStatus', aggregateStatus)
@@ -101,6 +107,10 @@ class OrderResponseComparisonResourceBuilder
   String? _id;
   String? get id => _$this._id;
   set id(String? id) => _$this._id = id;
+
+  String? _orderNumber;
+  String? get orderNumber => _$this._orderNumber;
+  set orderNumber(String? orderNumber) => _$this._orderNumber = orderNumber;
 
   int? _version;
   int? get version => _$this._version;
@@ -141,6 +151,7 @@ class OrderResponseComparisonResourceBuilder
     final $v = _$v;
     if ($v != null) {
       _id = $v.id;
+      _orderNumber = $v.orderNumber;
       _version = $v.version;
       _status = $v.status;
       _aggregateStatus = $v.aggregateStatus;
@@ -173,6 +184,7 @@ class OrderResponseComparisonResourceBuilder
           _$OrderResponseComparisonResource._(
             id: BuiltValueNullFieldError.checkNotNull(
                 id, r'OrderResponseComparisonResource', 'id'),
+            orderNumber: orderNumber,
             version: BuiltValueNullFieldError.checkNotNull(
                 version, r'OrderResponseComparisonResource', 'version'),
             status: BuiltValueNullFieldError.checkNotNull(

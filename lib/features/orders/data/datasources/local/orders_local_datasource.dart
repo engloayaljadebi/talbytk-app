@@ -46,6 +46,7 @@ class OrdersLocalDataSource implements OrdersDataSource {
       orders.add(
         OrderModel(
           id: orderRow.id,
+          orderNumber: orderRow.orderNumber,
           status: orderRow.status,
           aggregateStatus: orderRow.aggregateStatus,
           items: itemRows.map(_itemRecordToModel).toList(growable: false),
@@ -99,6 +100,7 @@ class OrdersLocalDataSource implements OrdersDataSource {
       orders.add(
         OrderModel(
           id: row.id,
+          orderNumber: row.orderNumber,
           status: row.status,
           aggregateStatus: row.aggregateStatus,
           items: itemRows.map(_itemRecordToModel).toList(growable: false),
@@ -147,6 +149,7 @@ class OrdersLocalDataSource implements OrdersDataSource {
       orders.add(
         OrderModel(
           id: row.id,
+          orderNumber: row.orderNumber,
           status: row.status,
           aggregateStatus: row.aggregateStatus,
           items: itemRows.map(_itemRecordToModel).toList(growable: false),
@@ -221,10 +224,12 @@ class OrdersLocalDataSource implements OrdersDataSource {
     final lease = _sessionFence.capture();
     final now = DateTime.now().toUtc();
 
+    late final String? savedOrderNumber;
+
     await _database.transaction(() async {
       lease.ensureCurrent();
 
-      await _saveOrderRows(
+      savedOrderNumber = await _saveOrderRows(
         order,
         updatedAt: now,
         ownerUserId: lease.ownerUserId,
@@ -242,6 +247,7 @@ class OrdersLocalDataSource implements OrdersDataSource {
       items: order.items,
       createdAt: order.createdAt.toUtc(),
       notes: order.notes,
+      orderNumber: savedOrderNumber,
     );
   }
 
@@ -254,6 +260,8 @@ class OrdersLocalDataSource implements OrdersDataSource {
   }) async {
     final lease = _sessionFence.capture();
     final now = DateTime.now().toUtc();
+
+    late final String? savedOrderNumber;
 
     await _database.transaction(() async {
       await _requireOwnedCreateOutbox(
@@ -277,7 +285,7 @@ class OrdersLocalDataSource implements OrdersDataSource {
 
       lease.ensureCurrent();
 
-      await _saveOrderRows(
+      savedOrderNumber = await _saveOrderRows(
         remoteOrder,
         updatedAt: now,
         ownerUserId: lease.ownerUserId,
@@ -294,7 +302,7 @@ class OrdersLocalDataSource implements OrdersDataSource {
     });
 
     lease.ensureCurrent();
-    return remoteOrder;
+    return remoteOrder.copyWith(orderNumber: savedOrderNumber);
   }
 
   /// Removes a locally queued create after a definitive server rejection.
@@ -596,7 +604,7 @@ class OrdersLocalDataSource implements OrdersDataSource {
     }
   }
 
-  Future<void> _saveOrderRows(
+  Future<String?> _saveOrderRows(
     OrderModel order, {
     required DateTime updatedAt,
     String? ownerUserId,
@@ -620,11 +628,23 @@ class OrdersLocalDataSource implements OrdersDataSource {
       );
     }
 
+    final storedNumber = existing?.orderNumber;
+    final incomingNumber = order.orderNumber;
+
+    if (storedNumber != null &&
+        incomingNumber != null &&
+        storedNumber != incomingNumber) {
+      throw StateError('Conflicting official order reference number.');
+    }
+
+    final effectiveNumber = storedNumber ?? incomingNumber;
+
     await _database
         .into(_database.orderRecords)
         .insertOnConflictUpdate(
           OrderRecordsCompanion.insert(
             id: order.id,
+            orderNumber: Value(effectiveNumber),
             ownerUserId: Value(effectiveOwner),
             status: Value(order.status),
             aggregateStatus: Value(order.aggregateStatus),
@@ -662,6 +682,7 @@ class OrdersLocalDataSource implements OrdersDataSource {
     }
 
     lease.ensureCurrent();
+    return effectiveNumber;
   }
 
   Map<String, Object?> _createOrderPayload(CreateOrderModel request) {

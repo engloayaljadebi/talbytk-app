@@ -288,7 +288,7 @@ class OrdersRepositoryImpl
     try {
       lease.ensureCurrent();
 
-      await localDataSource.completeCreateSync(
+      final savedOrder = await localDataSource.completeCreateSync(
         localOrderId: localOrder.id,
         operationId: operationId,
         remoteOrder: remoteOrder,
@@ -296,7 +296,7 @@ class OrdersRepositoryImpl
 
       lease.ensureCurrent();
 
-      return OrdersMapper.toEntity(remoteOrder);
+      return OrdersMapper.toEntity(savedOrder);
     } catch (_) {
       // Preserve idempotent replay for a reconciliation failure,
       // but do not hide a change of authenticated account.

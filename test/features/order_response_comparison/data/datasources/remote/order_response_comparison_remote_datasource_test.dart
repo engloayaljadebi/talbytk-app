@@ -117,6 +117,8 @@ void main() {
 
         expect(result.id, orderId);
         expect(result.version, 1);
+        expect(result.orderNumber, 'TK-000000000125');
+        expect(result.id, isNot(result.orderNumber));
         expect(result.notes, isNull);
         expect(result.items, hasLength(1));
 
@@ -220,6 +222,9 @@ void main() {
         final result = await resultFuture;
 
         expect(result.version, 2);
+        expect(result.orderNumber, 'TK-000000000125');
+        expect(result.id, orderId);
+        expect(result.id, isNot(result.orderNumber));
         expect(result.items.single.itemType, 'catalog');
         expect(result.items.single.unit, isNull);
         expect(result.items.single.note, isNull);
@@ -316,6 +321,7 @@ Map<String, dynamic> _comparisonResponse({
     'data': {
       'id': orderId,
       'version': version,
+      'order_number': 'TK-000000000125',
       'status': 'pending',
       'aggregate_status': aggregateStatus,
       'notes': null,

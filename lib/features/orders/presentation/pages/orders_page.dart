@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:talbytk/core/widgets/order_reference_number.dart';
 import 'package:talbytk/core/theme/app_text_styles.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -462,11 +463,9 @@ class _OrderTopSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'طلبية #${_shortOrderId(order.id)}',
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: AppFontWeights.bold,
-          ),
+        OrderReferenceNumber(
+          orderNumber: order.orderNumber,
+          awaitingSync: deliveryStatus != OrderDeliveryStatus.sent,
         ),
         const SizedBox(height: 8),
         Wrap(
@@ -562,16 +561,6 @@ class _OrdersMessage extends StatelessWidget {
       maxWidth: 360,
     );
   }
-}
-
-String _shortOrderId(String id) {
-  final cleaned = id.trim();
-
-  if (cleaned.length <= 8) {
-    return cleaned;
-  }
-
-  return cleaned.substring(cleaned.length - 7);
 }
 
 String _formatDate(DateTime date) {

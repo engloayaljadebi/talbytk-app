@@ -122,6 +122,7 @@ class CreateOrderRequest {
 class OrderEntity {
   OrderEntity({
     required this.id,
+    this.orderNumber,
     required this.status,
     this.aggregateStatus = OrderAggregateStatus.pendingResponses,
     required List<OrderItemEntity> items,
@@ -131,6 +132,7 @@ class OrderEntity {
   }) : items = List<OrderItemEntity>.unmodifiable(items);
 
   final String id;
+  final String? orderNumber;
 
   /// Legacy order status retained temporarily for compatibility.
   final OrderStatus status;
@@ -165,6 +167,7 @@ class OrderEntity {
   /// إنشاء نسخة جديدة من الطلبية مع تعديل الحقول المطلوبة فقط.
   OrderEntity copyWith({
     String? id,
+    String? orderNumber,
     OrderStatus? status,
     OrderAggregateStatus? aggregateStatus,
     List<OrderItemEntity>? items,
@@ -174,6 +177,7 @@ class OrderEntity {
   }) {
     return OrderEntity(
       id: id ?? this.id,
+      orderNumber: orderNumber ?? this.orderNumber,
       status: status ?? this.status,
       aggregateStatus: aggregateStatus ?? this.aggregateStatus,
       items: items ?? this.items,

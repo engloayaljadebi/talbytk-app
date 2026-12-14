@@ -21,6 +21,7 @@
 // - _OrderSummaryCard: الإجمالي النهائي.
 
 import 'package:flutter/material.dart';
+import 'package:talbytk/core/widgets/order_reference_number.dart';
 import 'package:talbytk/core/theme/app_spacing.dart';
 import 'package:talbytk/core/theme/app_text_styles.dart';
 import 'package:talbytk/core/widgets/app_card.dart';
@@ -186,26 +187,9 @@ class _OrderHeaderCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'طلبية #${_shortOrderId(order.id)}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: AppFontWeights.extraBold,
-                        letterSpacing: -0.3,
-                        height: 1.2,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      order.id,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textDirection: TextDirection.ltr,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colors.onSurfaceVariant,
-                        fontSize: AppFontSizes.caption,
-                      ),
+                    OrderReferenceNumber(
+                      orderNumber: order.orderNumber,
+                      awaitingSync: deliveryStatus != OrderDeliveryStatus.sent,
                     ),
                   ],
                 ),
@@ -1116,17 +1100,6 @@ String _statusDescription(OrderAggregateStatus status) {
     OrderAggregateStatus.cancelled => 'تم إلغاء الطلبية.',
     OrderAggregateStatus.expired => 'انتهت صلاحية الطلبية.',
   };
-}
-
-/// إظهار جزء قصير من المعرّف بدل عرض UUID كامل كعنوان.
-String _shortOrderId(String id) {
-  final String normalizedId = id.trim();
-
-  if (normalizedId.length <= 8) {
-    return normalizedId;
-  }
-
-  return normalizedId.substring(normalizedId.length - 7);
 }
 
 /// تنسيق تاريخ الطلب بصيغة يوم/شهر/سنة.

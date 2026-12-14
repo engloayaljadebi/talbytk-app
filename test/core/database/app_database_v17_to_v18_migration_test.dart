@@ -26,11 +26,30 @@ Map<String, Object?> schemaObjects(sqlite.Database db) {
   };
 }
 
+String expectedV20OrderSchema(String originalSql) {
+  final expected = sqlite.sqlite3.openInMemory();
+
+  try {
+    expected.execute(originalSql);
+    expected.execute(
+      'ALTER TABLE "order_records" ADD COLUMN "order_number" TEXT NULL',
+    );
+
+    return expected
+            .select(
+              "SELECT sql FROM sqlite_master "
+              "WHERE type = 'table' AND name = 'order_records'",
+            )
+            .single['sql']
+        as String;
+  } finally {
+    expected.close();
+  }
+}
+
 void main() {
   test('real v17 database upgrades to v18 without legacy data loss', () async {
-    final fixture = File(
-      'test/core/database/fixtures/schema_v17.sqlite',
-    );
+    final fixture = File('test/core/database/fixtures/schema_v17.sqlite');
 
     expect(fixture.existsSync(), isTrue);
 
@@ -50,10 +69,7 @@ void main() {
     final raw = sqlite.sqlite3.open(file.path);
 
     try {
-      expect(
-        raw.select('PRAGMA user_version;').single.values.single,
-        17,
-      );
+      expect(raw.select('PRAGMA user_version;').single.values.single, 17);
 
       raw.execute('PRAGMA foreign_keys = ON;');
 
@@ -112,10 +128,12 @@ void main() {
           );
       ''');
 
-      final tables = raw.select(
-        "SELECT name FROM sqlite_master "
-        "WHERE type = 'table' AND name NOT LIKE 'sqlite_%';",
-      ).map((row) => row['name'] as String);
+      final tables = raw
+          .select(
+            "SELECT name FROM sqlite_master "
+            "WHERE type = 'table' AND name NOT LIKE 'sqlite_%';",
+          )
+          .map((row) => row['name'] as String);
 
       raw.execute('''
         INSERT INTO supplier_discovery_cache
@@ -129,7 +147,8 @@ void main() {
 
       oldData = {
         for (final table in tables)
-          table: raw.select('SELECT * FROM "$table";')
+          table: raw
+              .select('SELECT * FROM "$table";')
               .map((row) => Map<String, Object?>.from(row))
               .toList(),
       };
@@ -151,13 +170,13 @@ void main() {
 
     try {
       await upgraded.customSelect('SELECT 1;').get();
-      expect(upgraded.schemaVersion, 19);
+      expect(upgraded.schemaVersion, 20);
 
       final version = await upgraded
           .customSelect('PRAGMA user_version;')
           .getSingle();
 
-      expect(version.read<int>('user_version'), 19);
+      expect(version.read<int>('user_version'), 20);
     } finally {
       await upgraded.close();
     }
@@ -172,7 +191,9 @@ void main() {
       for (final entry in oldSchema.entries) {
         expect(
           newSchema[entry.key],
-          entry.value,
+          entry.key == 'table:order_records'
+              ? expectedV20OrderSchema(entry.value as String)
+              : entry.value,
           reason: 'Legacy schema changed: ${entry.key}',
         );
       }
@@ -185,15 +206,21 @@ void main() {
 
         expect(
           actual,
-          unorderedEquals(entry.value),
+          unorderedEquals(
+            entry.key == 'order_records'
+                ? entry.value.map(
+                    (row) => <String, Object?>{...row, 'order_number': null},
+                  )
+                : entry.value,
+          ),
           reason: 'Legacy data changed: ${entry.key}',
         );
       }
 
       final addedTables = newSchema.keys
-          .where((key) =>
-              key.startsWith('table:') &&
-              !oldSchema.containsKey(key))
+          .where(
+            (key) => key.startsWith('table:') && !oldSchema.containsKey(key),
+          )
           .map((key) => key.substring(6))
           .toSet();
 
@@ -201,9 +228,9 @@ void main() {
 
       for (final table in attendanceTables) {
         expect(
-          migrated.select(
-            'SELECT COUNT(*) AS total FROM "$table";',
-          ).single['total'],
+          migrated
+              .select('SELECT COUNT(*) AS total FROM "$table";')
+              .single['total'],
           0,
         );
       }
@@ -245,10 +272,7 @@ void main() {
         ),
       );
 
-      expect(
-        migrated.select('PRAGMA user_version;').single.values.single,
-        19,
-      );
+      expect(migrated.select('PRAGMA user_version;').single.values.single, 20);
 
       expect(
         migrated.select('PRAGMA integrity_check;').single.values.single,

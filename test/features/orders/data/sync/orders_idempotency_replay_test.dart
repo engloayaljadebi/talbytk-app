@@ -67,6 +67,7 @@ void main() {
       final OrderEntity queuedOrder = await repository.createOrder(request);
 
       expect(queuedOrder.id, startsWith('local-order-'));
+      expect(queuedOrder.orderNumber, isNull);
 
       expect(remoteDataSource.createRequests, hasLength(1));
       expect(remoteDataSource.serverCreateCount, 1);
@@ -125,6 +126,7 @@ void main() {
 
       expect(localOrders, hasLength(1));
       expect(localOrders.single.id, 'server-order-1');
+      expect(localOrders.single.orderNumber, 'TK-000000000125');
 
       expect(
         localOrders.any((OrderModel order) => order.id == queuedOrder.id),
@@ -178,6 +180,7 @@ class _LostResponseThenReplayOrdersDataSource implements OrdersDataSource {
 
     final OrderModel serverOrder = OrderModel(
       id: 'server-order-$serverCreateCount',
+      orderNumber: 'TK-000000000125',
       status: 'pending',
       notes: request.notes,
       createdAt: DateTime.utc(2026, 8, 26, 6),

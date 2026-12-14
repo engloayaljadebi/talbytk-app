@@ -15,6 +15,7 @@ part 'order_response_comparison_resource.g.dart';
 ///
 /// Properties:
 /// * [id] 
+/// * [orderNumber] 
 /// * [version] 
 /// * [status] 
 /// * [aggregateStatus] 
@@ -26,6 +27,9 @@ part 'order_response_comparison_resource.g.dart';
 abstract class OrderResponseComparisonResource implements Built<OrderResponseComparisonResource, OrderResponseComparisonResourceBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
+
+  @BuiltValueField(wireName: r'order_number')
+  String? get orderNumber;
 
   @BuiltValueField(wireName: r'version')
   int get version;
@@ -76,6 +80,11 @@ class _$OrderResponseComparisonResourceSerializer implements PrimitiveSerializer
     yield serializers.serialize(
       object.id,
       specifiedType: const FullType(String),
+    );
+    yield r'order_number';
+    yield object.orderNumber == null ? null : serializers.serialize(
+      object.orderNumber,
+      specifiedType: const FullType.nullable(String),
     );
     yield r'version';
     yield serializers.serialize(
@@ -141,6 +150,14 @@ class _$OrderResponseComparisonResourceSerializer implements PrimitiveSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.id = valueDes;
+          break;
+        case r'order_number':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.orderNumber = valueDes;
           break;
         case r'version':
           final valueDes = serializers.deserialize(
