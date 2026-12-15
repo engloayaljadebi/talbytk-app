@@ -20,12 +20,51 @@ class OrderRecipientResource extends JsonResource
             $fulfillmentStatus = FulfillmentStatus::Confirmed;
         }
 
+        $order = $this->order;
+        $buyerBusiness = $order->relationLoaded('buyerBusiness')
+            ? $order->buyerBusiness
+            : null;
+        $primaryLocation = $buyerBusiness?->relationLoaded('locations')
+            ? $buyerBusiness->locations->first()
+            : null;
+        $primaryPhone = $buyerBusiness?->relationLoaded('contacts')
+            ? $buyerBusiness->contacts->first()
+            : null;
+        $route = $request->route();
+        $isDetailRequest = $request->isMethod('GET')
+            && $route?->getActionName() === \App\Http\Controllers\Api\V1\Order\SupplierOrderController::class.'@show';
+        $canViewProtectedContact = $isDetailRequest && $hasSelection;
+
         return [
             /** @format uuid */
             'id' => $this->id,
 
             /** @format uuid */
             'order_id' => $this->order_id,
+
+            /** @format uuid */
+            'buyer_business_id' => $this->order->buyer_business_id,
+
+            /** @var string|null */
+            'buyer_business_name' => $this->order->buyer_business_name,
+
+            /** @var string|null */
+            'buyer_business_governorate' => $primaryLocation?->administrative_area,
+
+            /** @var string|null */
+            'buyer_business_district' => $this->when($isDetailRequest, $primaryLocation?->district),
+
+            /** @var string|null */
+            'buyer_business_street_address' => $this->when(
+                $canViewProtectedContact,
+                $primaryLocation?->street_address,
+            ),
+
+            /** @var string|null */
+            'buyer_business_contact_phone' => $this->when(
+                $canViewProtectedContact,
+                $primaryPhone?->value,
+            ),
 
             /** @var string|null */
             'order_number' => $this->order->order_number,

@@ -13,6 +13,10 @@ import 'package:talbytk/features/orders/data/datasources/orders_datasource.dart'
 import 'package:talbytk/features/orders/data/models/orders_model.dart';
 import 'package:talbytk/features/auth/presentation/providers/account_session_fence_provider.dart';
 import 'package:talbytk/features/auth/domain/entities/auth_entity.dart';
+import 'package:talbytk/features/business/domain/entities/business_entity.dart';
+import 'package:talbytk/features/business/domain/repositories/business_repository.dart';
+import 'package:talbytk/features/business/domain/usecases/business_usecase.dart';
+import 'package:talbytk/features/business/presentation/providers/business_provider.dart';
 import 'package:talbytk/features/auth/domain/services/account_session_fence.dart';
 import 'package:talbytk/features/orders/presentation/providers/orders_provider.dart';
 import '../../../../support/legacy_order_test_fence.dart';
@@ -71,6 +75,7 @@ void main() {
 
     final container = ProviderContainer(
       overrides: [
+          businessUseCaseProvider.overrideWithValue(BusinessUseCase(_FakeBusinessRepository())),
         appDatabaseProvider.overrideWithValue(database),
         cartLocalDataSourceProvider.overrideWithValue(
           CartLocalDataSource(database, ownerUserId: legacyOrderTestUserId),
@@ -132,6 +137,7 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
+          businessUseCaseProvider.overrideWithValue(BusinessUseCase(_FakeBusinessRepository())),
           appDatabaseProvider.overrideWithValue(database),
           cartLocalDataSourceProvider.overrideWithValue(
             CartLocalDataSource(database, ownerUserId: legacyOrderTestUserId),
@@ -215,6 +221,7 @@ void main() {
 
     final container = ProviderContainer(
       overrides: [
+          businessUseCaseProvider.overrideWithValue(BusinessUseCase(_FakeBusinessRepository())),
         appDatabaseProvider.overrideWithValue(database),
         cartLocalDataSourceProvider.overrideWithValue(
           CartLocalDataSource(database, ownerUserId: legacyOrderTestUserId),
@@ -294,6 +301,7 @@ void main() {
 
     final container = ProviderContainer(
       overrides: [
+          businessUseCaseProvider.overrideWithValue(BusinessUseCase(_FakeBusinessRepository())),
         appDatabaseProvider.overrideWithValue(database),
         cartLocalDataSourceProvider.overrideWithValue(
           CartLocalDataSource(database, ownerUserId: legacyOrderTestUserId),
@@ -355,6 +363,7 @@ void main() {
 
     final container = ProviderContainer(
       overrides: [
+          businessUseCaseProvider.overrideWithValue(BusinessUseCase(_FakeBusinessRepository())),
         appDatabaseProvider.overrideWithValue(database),
         cartLocalDataSourceProvider.overrideWithValue(
           CartLocalDataSource(database, ownerUserId: legacyOrderTestUserId),
@@ -417,6 +426,7 @@ void main() {
 
     final container = ProviderContainer(
       overrides: [
+          businessUseCaseProvider.overrideWithValue(BusinessUseCase(_FakeBusinessRepository())),
         appDatabaseProvider.overrideWithValue(database),
         cartLocalDataSourceProvider.overrideWithValue(
           CartLocalDataSource(database, ownerUserId: legacyOrderTestUserId),
@@ -538,6 +548,7 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
+          businessUseCaseProvider.overrideWithValue(BusinessUseCase(_FakeBusinessRepository())),
           appDatabaseProvider.overrideWithValue(database),
           cartLocalDataSourceProvider.overrideWithValue(
             CartLocalDataSource(database, ownerUserId: legacyOrderTestUserId),
@@ -634,6 +645,7 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
+          businessUseCaseProvider.overrideWithValue(BusinessUseCase(_FakeBusinessRepository())),
           appDatabaseProvider.overrideWithValue(database),
           cartLocalDataSourceProvider.overrideWithValue(
             CartLocalDataSource(database, ownerUserId: legacyOrderTestUserId),
@@ -718,6 +730,7 @@ void main() {
 
     final container = ProviderContainer(
       overrides: [
+          businessUseCaseProvider.overrideWithValue(BusinessUseCase(_FakeBusinessRepository())),
         appDatabaseProvider.overrideWithValue(database),
         cartLocalDataSourceProvider.overrideWithValue(
           CartLocalDataSource(database, ownerUserId: legacyOrderTestUserId),
@@ -772,6 +785,7 @@ void main() {
 
     final container = ProviderContainer(
       overrides: [
+          businessUseCaseProvider.overrideWithValue(BusinessUseCase(_FakeBusinessRepository())),
         appDatabaseProvider.overrideWithValue(database),
         cartLocalDataSourceProvider.overrideWithValue(
           CartLocalDataSource(database, ownerUserId: legacyOrderTestUserId),
@@ -826,6 +840,7 @@ void main() {
 
     final container = ProviderContainer(
       overrides: [
+          businessUseCaseProvider.overrideWithValue(BusinessUseCase(_FakeBusinessRepository())),
         appDatabaseProvider.overrideWithValue(database),
         cartLocalDataSourceProvider.overrideWithValue(
           CartLocalDataSource(database, ownerUserId: legacyOrderTestUserId),
@@ -915,6 +930,7 @@ void main() {
 
     final container = ProviderContainer(
       overrides: [
+          businessUseCaseProvider.overrideWithValue(BusinessUseCase(_FakeBusinessRepository())),
         appDatabaseProvider.overrideWithValue(database),
         cartLocalDataSourceProvider.overrideWithValue(
           CartLocalDataSource(database, ownerUserId: legacyOrderTestUserId),
@@ -975,6 +991,7 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
+          businessUseCaseProvider.overrideWithValue(BusinessUseCase(_FakeBusinessRepository())),
           appDatabaseProvider.overrideWithValue(database),
           cartLocalDataSourceProvider.overrideWithValue(
             CartLocalDataSource(database, ownerUserId: legacyOrderTestUserId),
@@ -1037,6 +1054,7 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
+          businessUseCaseProvider.overrideWithValue(BusinessUseCase(_FakeBusinessRepository())),
           appDatabaseProvider.overrideWithValue(database),
           cartLocalDataSourceProvider.overrideWithValue(
             CartLocalDataSource(database, ownerUserId: legacyOrderTestUserId),
@@ -1140,6 +1158,7 @@ void main() {
 
     final container = ProviderContainer(
       overrides: [
+          businessUseCaseProvider.overrideWithValue(BusinessUseCase(_FakeBusinessRepository())),
         appDatabaseProvider.overrideWithValue(database),
         cartLocalDataSourceProvider.overrideWithValue(
           CartLocalDataSource(database, ownerUserId: legacyOrderTestUserId),
@@ -1242,6 +1261,7 @@ void main() {
 
     final container = ProviderContainer(
       overrides: [
+          businessUseCaseProvider.overrideWithValue(BusinessUseCase(_FakeBusinessRepository())),
         appDatabaseProvider.overrideWithValue(database),
         cartLocalDataSourceProvider.overrideWithValue(
           CartLocalDataSource(database, ownerUserId: legacyOrderTestUserId),
@@ -1700,4 +1720,18 @@ final class _FakeOrdersRemoteDataSourceFailure implements OrdersDataSource {
   Future<List<OrderModel>> getOrders() {
     throw UnsupportedError('GET orders is not used by this test.');
   }
+}
+
+class _FakeBusinessRepository implements BusinessRepository {
+  @override
+  Future<List<BusinessEntity>> getAccessibleBusinesses() async => const [
+        BusinessEntity(
+          id: 'buyer-biz-1',
+          name: 'Test Buyer Business',
+          roleCodes: ['owner'],
+        ),
+      ];
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

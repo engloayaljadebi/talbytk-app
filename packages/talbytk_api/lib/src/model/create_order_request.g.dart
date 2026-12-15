@@ -8,6 +8,8 @@ part of 'create_order_request.dart';
 
 class _$CreateOrderRequest extends CreateOrderRequest {
   @override
+  final String buyerBusinessId;
+  @override
   final String? notes;
   @override
   final BuiltList<String> supplierIds;
@@ -19,7 +21,10 @@ class _$CreateOrderRequest extends CreateOrderRequest {
       (CreateOrderRequestBuilder()..update(updates))._build();
 
   _$CreateOrderRequest._(
-      {this.notes, required this.supplierIds, required this.items})
+      {required this.buyerBusinessId,
+      this.notes,
+      required this.supplierIds,
+      required this.items})
       : super._();
   @override
   CreateOrderRequest rebuild(
@@ -34,6 +39,7 @@ class _$CreateOrderRequest extends CreateOrderRequest {
   bool operator ==(Object other) {
     if (identical(other, this)) return true;
     return other is CreateOrderRequest &&
+        buyerBusinessId == other.buyerBusinessId &&
         notes == other.notes &&
         supplierIds == other.supplierIds &&
         items == other.items;
@@ -42,6 +48,7 @@ class _$CreateOrderRequest extends CreateOrderRequest {
   @override
   int get hashCode {
     var _$hash = 0;
+    _$hash = $jc(_$hash, buyerBusinessId.hashCode);
     _$hash = $jc(_$hash, notes.hashCode);
     _$hash = $jc(_$hash, supplierIds.hashCode);
     _$hash = $jc(_$hash, items.hashCode);
@@ -52,6 +59,7 @@ class _$CreateOrderRequest extends CreateOrderRequest {
   @override
   String toString() {
     return (newBuiltValueToStringHelper(r'CreateOrderRequest')
+          ..add('buyerBusinessId', buyerBusinessId)
           ..add('notes', notes)
           ..add('supplierIds', supplierIds)
           ..add('items', items))
@@ -62,6 +70,11 @@ class _$CreateOrderRequest extends CreateOrderRequest {
 class CreateOrderRequestBuilder
     implements Builder<CreateOrderRequest, CreateOrderRequestBuilder> {
   _$CreateOrderRequest? _$v;
+
+  String? _buyerBusinessId;
+  String? get buyerBusinessId => _$this._buyerBusinessId;
+  set buyerBusinessId(String? buyerBusinessId) =>
+      _$this._buyerBusinessId = buyerBusinessId;
 
   String? _notes;
   String? get notes => _$this._notes;
@@ -86,6 +99,7 @@ class CreateOrderRequestBuilder
   CreateOrderRequestBuilder get _$this {
     final $v = _$v;
     if ($v != null) {
+      _buyerBusinessId = $v.buyerBusinessId;
       _notes = $v.notes;
       _supplierIds = $v.supplierIds.toBuilder();
       _items = $v.items.toBuilder();
@@ -112,6 +126,8 @@ class CreateOrderRequestBuilder
     try {
       _$result = _$v ??
           _$CreateOrderRequest._(
+            buyerBusinessId: BuiltValueNullFieldError.checkNotNull(
+                buyerBusinessId, r'CreateOrderRequest', 'buyerBusinessId'),
             notes: notes,
             supplierIds: supplierIds.build(),
             items: items.build(),

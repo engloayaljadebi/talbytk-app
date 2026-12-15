@@ -17,6 +17,12 @@ class OrderResource extends JsonResource
             /** @format uuid */
             'id' => $this->id,
 
+            /** @format uuid */
+            'buyer_business_id' => $this->buyer_business_id,
+
+            /** @var string|null */
+            'buyer_business_name' => $this->buyer_business_name,
+
             /** @var string|null */
             'order_number' => $this->order_number,
 

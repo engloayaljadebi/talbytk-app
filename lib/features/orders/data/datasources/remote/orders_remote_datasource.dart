@@ -136,6 +136,7 @@ class OrdersRemoteDataSource implements OrdersDataSource {
   @override
   Future<OrderModel> createOrder(CreateOrderModel request) async {
     final String idempotencyKey = request.idempotencyKey.trim();
+    final String buyerBusinessId = request.buyerBusinessId.trim();
 
     if (idempotencyKey.isEmpty) {
       throw ArgumentError.value(
@@ -145,7 +146,16 @@ class OrdersRemoteDataSource implements OrdersDataSource {
       );
     }
 
+    if (buyerBusinessId.isEmpty) {
+      throw ArgumentError.value(
+        request.buyerBusinessId,
+        'buyerBusinessId',
+        'Create order requires a buyer business ID.',
+      );
+    }
+
     final apiRequest = CreateOrderRequest((builder) {
+      builder.buyerBusinessId = buyerBusinessId;
       final notes = request.notes.trim();
 
       if (notes.isNotEmpty) {

@@ -57,6 +57,7 @@ class CreateOrderModel {
   CreateOrderModel({
     required List<OrderItemModel> items,
     required List<String> supplierIds,
+    this.buyerBusinessId = '',
     this.notes = '',
     this.idempotencyKey = '',
   }) : items = List<OrderItemModel>.unmodifiable(items),
@@ -75,6 +76,7 @@ class CreateOrderModel {
 
   final List<OrderItemModel> items;
   final List<String> supplierIds;
+  final String buyerBusinessId;
   final String notes;
 
   /// Stable for the lifetime of one logical create-order operation.

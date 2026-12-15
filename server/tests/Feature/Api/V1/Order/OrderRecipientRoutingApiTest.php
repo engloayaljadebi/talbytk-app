@@ -10,12 +10,14 @@ use App\Models\User;
 use Database\Seeders\BusinessCapabilitySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Tests\Concerns\CreatesBuyerBusiness;
 use Tests\Support\BuildsBusinessMarkets;
 use Tests\TestCase;
 
 class OrderRecipientRoutingApiTest extends TestCase
 {
     use BuildsBusinessMarkets;
+    use CreatesBuyerBusiness;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -39,10 +41,7 @@ class OrderRecipientRoutingApiTest extends TestCase
             'Required supplier product',
         );
 
-        $payload = $this->payload(
-            [$sourceSupplier->id],
-            [$product],
-        );
+        $payload = $this->payload([$sourceSupplier->id], [$product], $user);
 
         unset($payload['supplier_ids']);
 
@@ -109,10 +108,7 @@ class OrderRecipientRoutingApiTest extends TestCase
             'UUID supplier product',
         );
 
-        $payload = $this->payload(
-            ['not-a-uuid'],
-            [$product],
-        );
+        $payload = $this->payload(['not-a-uuid'], [$product], $user);
 
         $this
             ->withToken($this->tokenFor($user))
@@ -143,10 +139,7 @@ class OrderRecipientRoutingApiTest extends TestCase
             'Distinct supplier product',
         );
 
-        $payload = $this->payload(
-            [$supplier->id, $supplier->id],
-            [$product],
-        );
+        $payload = $this->payload([$supplier->id, $supplier->id], [$product], $user);
 
         $response = $this
             ->withToken($this->tokenFor($user))
@@ -188,10 +181,7 @@ class OrderRecipientRoutingApiTest extends TestCase
             'Source product',
         );
 
-        $payload = $this->payload(
-            [$selectedBusiness->id],
-            [$product],
-        );
+        $payload = $this->payload([$selectedBusiness->id], [$product], $user);
 
         $this
             ->withToken($this->tokenFor($user))
@@ -244,10 +234,7 @@ class OrderRecipientRoutingApiTest extends TestCase
             )
             ->postJson(
                 '/api/v1/orders',
-                $this->payload(
-                    [$selectedRecipient->id],
-                    [$productA, $productB],
-                ),
+                $this->payload([$selectedRecipient->id], [$productA, $productB], $user),
             )
             ->assertCreated();
 
@@ -340,10 +327,7 @@ class OrderRecipientRoutingApiTest extends TestCase
 
         $idempotencyKey = (string) Str::uuid();
 
-        $firstPayload = $this->payload(
-            [$supplierA->id, $supplierB->id],
-            [$product],
-        );
+        $firstPayload = $this->payload([$supplierA->id, $supplierB->id], [$product], $user);
 
         $first = $this
             ->withToken($this->tokenFor($user))
@@ -404,10 +388,7 @@ class OrderRecipientRoutingApiTest extends TestCase
 
         $idempotencyKey = (string) Str::uuid();
 
-        $firstPayload = $this->payload(
-            [$supplierA->id, $supplierB->id],
-            [$product],
-        );
+        $firstPayload = $this->payload([$supplierA->id, $supplierB->id], [$product], $user);
 
         $first = $this
             ->withToken($this->tokenFor($user))
@@ -480,10 +461,7 @@ class OrderRecipientRoutingApiTest extends TestCase
             'Catalog product',
         );
 
-        $payload = $this->payload(
-            [$recipientA->id, $recipientB->id],
-            [$product],
-        );
+        $payload = $this->payload([$recipientA->id, $recipientB->id], [$product], $user);
 
         $payload['items'][] = $this->manualItem();
 
@@ -493,7 +471,10 @@ class OrderRecipientRoutingApiTest extends TestCase
                 'Idempotency-Key',
                 (string) Str::uuid(),
             )
-            ->postJson('/api/v1/orders', $payload)
+            ->postJson('/api/v1/orders', [
+                ...$payload,
+                'buyer_business_id' => $this->createBuyerBusinessFor($user)->id,
+            ])
             ->assertCreated();
 
         $orderId = (string) $response->json('data.id');
@@ -594,7 +575,10 @@ class OrderRecipientRoutingApiTest extends TestCase
                 'Idempotency-Key',
                 (string) Str::uuid(),
             )
-            ->postJson('/api/v1/orders', $payload)
+            ->postJson('/api/v1/orders', [
+                ...$payload,
+                'buyer_business_id' => $this->createBuyerBusinessFor($user)->id,
+            ])
             ->assertCreated();
 
         $orderId = (string) $response->json('data.id');
@@ -631,7 +615,8 @@ class OrderRecipientRoutingApiTest extends TestCase
         $this->withToken($this->tokenFor($user))
             ->withHeader('Idempotency-Key', (string) Str::uuid())
             ->postJson('/api/v1/orders', [
-                'supplier_ids' => [$sameMarket->id, $otherMarket->id],
+            'buyer_business_id' => $this->createBuyerBusinessFor($user)->id,
+            'supplier_ids' => [$sameMarket->id, $otherMarket->id],
                 'items' => [$this->manualItem()],
             ])
             ->assertUnprocessable()
@@ -653,7 +638,8 @@ class OrderRecipientRoutingApiTest extends TestCase
         $this->withToken($this->tokenFor($user))
             ->withHeader('Idempotency-Key', (string) Str::uuid())
             ->postJson('/api/v1/orders', [
-                'supplier_ids' => [$recipient->id],
+            'buyer_business_id' => $this->createBuyerBusinessFor($user)->id,
+            'supplier_ids' => [$recipient->id],
                 'items' => [[
                     'product_id' => $product->id,
                     'quantity' => 1,
@@ -832,8 +818,9 @@ class OrderRecipientRoutingApiTest extends TestCase
     private function payload(
         array $supplierIds,
         array $products,
+        ?User $buyer = null,
     ): array {
-        return [
+        $payload = [
             'notes' => 'Recipient routing acceptance order',
             'supplier_ids' => $supplierIds,
             'items' => array_map(
@@ -846,5 +833,11 @@ class OrderRecipientRoutingApiTest extends TestCase
                 $products,
             ),
         ];
+
+        if ($buyer !== null) {
+            $payload['buyer_business_id'] = $this->createBuyerBusinessFor($buyer)->id;
+        }
+
+        return $payload;
     }
 }

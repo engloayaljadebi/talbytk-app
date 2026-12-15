@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'user_id',
+    'buyer_business_id',
+    'buyer_business_name',
     'idempotency_key',
     'idempotency_payload_hash',
     'status',
@@ -23,6 +25,11 @@ class Order extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function buyerBusiness(): BelongsTo
+    {
+        return $this->belongsTo(Business::class, 'buyer_business_id');
     }
 
     public function items(): HasMany

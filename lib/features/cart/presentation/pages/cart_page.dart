@@ -9,6 +9,7 @@ import 'package:talbytk/features/auth/presentation/providers/account_session_fen
 import 'package:talbytk/features/cart/domain/entities/cart_item_entity.dart';
 import 'package:talbytk/features/cart/presentation/controllers/cart_controller.dart';
 import 'package:talbytk/features/cart/presentation/providers/cart_provider.dart';
+import 'package:talbytk/features/business/presentation/providers/business_provider.dart';
 import 'package:talbytk/features/orders/domain/entities/orders_entity.dart';
 import 'package:talbytk/features/orders/presentation/providers/orders_provider.dart';
 import 'package:talbytk/features/products/presentation/widgets/product_image.dart';
@@ -460,7 +461,33 @@ class CartPage extends ConsumerWidget {
       return;
     }
 
+    final businessController = ref.read(businessControllerProvider);
+    if (businessController.state.businesses.isEmpty) {
+      await businessController.loadBusinesses();
+      if (!context.mounted) {
+        return;
+      }
+    }
+
+    final activeBusinesses = businessController
+        .state
+        .businesses
+        .where(
+          (b) => b.roleCodes.contains('owner') || b.roleCodes.contains('manager'),
+        )
+        .toList(growable: false);
+
+    if (activeBusinesses.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('يرجى امتلاك نشاط تجاري نشط ومؤهل لإرسال الطلب.'),
+        ),
+      );
+      return;
+    }
+
     final request = CreateOrderRequest(
+      buyerBusinessId: activeBusinesses.first.id,
       supplierIds: selectedSuppliers.toList()..sort(),
       notes: reviewResult,
       items: submittedItems

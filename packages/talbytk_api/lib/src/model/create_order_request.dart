@@ -13,11 +13,15 @@ part 'create_order_request.g.dart';
 /// CreateOrderRequest
 ///
 /// Properties:
+/// * [buyerBusinessId] 
 /// * [notes] 
 /// * [supplierIds] 
 /// * [items] 
 @BuiltValue()
 abstract class CreateOrderRequest implements Built<CreateOrderRequest, CreateOrderRequestBuilder> {
+  @BuiltValueField(wireName: r'buyer_business_id')
+  String get buyerBusinessId;
+
   @BuiltValueField(wireName: r'notes')
   String? get notes;
 
@@ -50,6 +54,11 @@ class _$CreateOrderRequestSerializer implements PrimitiveSerializer<CreateOrderR
     CreateOrderRequest object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'buyer_business_id';
+    yield serializers.serialize(
+      object.buyerBusinessId,
+      specifiedType: const FullType(String),
+    );
     if (object.notes != null) {
       yield r'notes';
       yield serializers.serialize(
@@ -90,6 +99,13 @@ class _$CreateOrderRequestSerializer implements PrimitiveSerializer<CreateOrderR
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'buyer_business_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.buyerBusinessId = valueDes;
+          break;
         case r'notes':
           final valueDes = serializers.deserialize(
             value,

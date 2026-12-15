@@ -200,6 +200,11 @@ Route::prefix('v1')->group(function (): void {
             [SupplierOrderController::class, 'index'],
         );
 
+        Route::get(
+            '/businesses/{business}/received-orders/{recipient}',
+            [SupplierOrderController::class, 'show'],
+        )->whereUuid('recipient');
+
         Route::post(
             '/businesses/{business}/received-orders/{recipient}/response',
             [SupplierOrderResponseController::class, 'store'],

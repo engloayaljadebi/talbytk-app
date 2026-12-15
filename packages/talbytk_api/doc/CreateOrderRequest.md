@@ -8,6 +8,7 @@ import 'package:talbytk_api/api.dart';
 ## Properties
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
+**buyerBusinessId** | **String** |  | 
 **notes** | **String** |  | [optional] 
 **supplierIds** | **BuiltList&lt;String&gt;** |  | 
 **items** | [**BuiltList&lt;CreateOrderRequestItemsInner&gt;**](CreateOrderRequestItemsInner.md) |  | 

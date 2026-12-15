@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\User;
 use Database\Seeders\BusinessCapabilitySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\CreatesBuyerBusiness;
 use Tests\Support\BuildsBusinessMarkets;
 use Tests\TestCase;
 
@@ -22,6 +23,7 @@ use Tests\TestCase;
 class OrderCommercialAuthorityTest extends TestCase
 {
     use BuildsBusinessMarkets;
+    use CreatesBuyerBusiness;
     use RefreshDatabase;
 
     private const IDEMPOTENCY_KEY = '550e8400-e29b-41d4-a716-446655440001';
@@ -44,7 +46,7 @@ class OrderCommercialAuthorityTest extends TestCase
             ->withHeader('Idempotency-Key', self::IDEMPOTENCY_KEY)
             ->postJson(
                 '/api/v1/orders',
-                $this->orderPayload($product),
+                $this->orderPayload($product, [], $user),
             );
 
         $response
@@ -91,7 +93,8 @@ class OrderCommercialAuthorityTest extends TestCase
             ->withToken($this->tokenFor($user))
             ->withHeader('Idempotency-Key', self::IDEMPOTENCY_KEY)
             ->postJson('/api/v1/orders', [
-                'supplier_ids' => [$supplier->id],
+            'buyer_business_id' => $this->createBuyerBusinessFor($user)->id,
+            'supplier_ids' => [$supplier->id],
                 'items' => [
                     [
                         'product_id' => '00000000-0000-4000-8000-000000000099',
@@ -125,7 +128,7 @@ class OrderCommercialAuthorityTest extends TestCase
             ->withHeader('Idempotency-Key', self::IDEMPOTENCY_KEY)
             ->postJson(
                 '/api/v1/orders',
-                $this->orderPayload($product),
+                $this->orderPayload($product, [], $user),
             )
             ->assertUnprocessable()
             ->assertJsonValidationErrors([
@@ -153,8 +156,7 @@ class OrderCommercialAuthorityTest extends TestCase
                 '/api/v1/orders',
                 $this->orderPayload(
                     $product,
-                    ['quantity' => 1000000],
-                ),
+                    ['quantity' => 1000000], $user),
             )
             ->assertCreated();
 
@@ -184,8 +186,7 @@ class OrderCommercialAuthorityTest extends TestCase
                 '/api/v1/orders',
                 $this->orderPayload(
                     $product,
-                    ['expected_unit_price' => 100],
-                ),
+                    ['expected_unit_price' => 100], $user),
             )
             ->assertConflict();
 
@@ -215,8 +216,7 @@ class OrderCommercialAuthorityTest extends TestCase
                 '/api/v1/orders',
                 $this->orderPayload(
                     $product,
-                    ['expected_supplier_id' => $expectedSupplier->id],
-                ),
+                    ['expected_supplier_id' => $expectedSupplier->id], $user),
             )
             ->assertConflict();
 
@@ -273,8 +273,7 @@ class OrderCommercialAuthorityTest extends TestCase
                     $product,
                     [
                         'expected_unit_price' => '10000000000.00',
-                    ],
-                ),
+                    ], $user),
             )
             ->assertUnprocessable()
             ->assertJsonValidationErrors([
@@ -319,8 +318,9 @@ class OrderCommercialAuthorityTest extends TestCase
     private function orderPayload(
         Product $product,
         array $overrides = [],
+        ?User $buyer = null,
     ): array {
-        return [
+        $payload = [
             'notes' => 'Commercial authority order',
             'supplier_ids' => [$product->supplier_id],
             'items' => [
@@ -332,6 +332,12 @@ class OrderCommercialAuthorityTest extends TestCase
                 ], $overrides),
             ],
         ];
+
+        if ($buyer !== null) {
+            $payload['buyer_business_id'] = $this->createBuyerBusinessFor($buyer)->id;
+        }
+
+        return $payload;
     }
 
     public function test_idempotent_replay_survives_product_soft_delete(): void
@@ -349,7 +355,7 @@ class OrderCommercialAuthorityTest extends TestCase
             ],
         );
 
-        $payload = $this->orderPayload($product);
+        $payload = $this->orderPayload($product, [], $user);
         $token = $this->tokenFor($user);
 
         $firstResponse = $this

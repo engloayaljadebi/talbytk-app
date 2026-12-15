@@ -14,6 +14,7 @@ class OrderRequestCardinalityLimitTest extends TestCase
     public function test_order_supplier_ids_allow_ten_and_reject_eleven(): void
     {
         $payload = [
+            'buyer_business_id' => (string) Str::uuid(),
             'supplier_ids' => $this->uuids(10),
             'items' => [$this->orderItem()],
         ];
@@ -42,6 +43,7 @@ class OrderRequestCardinalityLimitTest extends TestCase
     public function test_order_items_allow_fifty_and_reject_fifty_one(): void
     {
         $payload = [
+            'buyer_business_id' => (string) Str::uuid(),
             'supplier_ids' => [(string) Str::uuid()],
             'items' => array_map(
                 fn (): array => $this->orderItem(),

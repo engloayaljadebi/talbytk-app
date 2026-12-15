@@ -114,7 +114,14 @@ class UpdateSupplierFulfillmentAction
             );
 
             return $recipient->load([
-                'order:id,order_number,status,notes,created_at,updated_at',
+                'order:id,order_number,buyer_business_id,buyer_business_name,status,notes,created_at,updated_at',
+                'order.buyerBusiness:id',
+                'order.buyerBusiness.locations' => static function ($query): void {
+                    $query->select(['id', 'business_id', 'administrative_area'])
+                        ->where('is_primary', true)
+                        ->where('status', 'active')
+                        ->orderBy('id');
+                },
                 'items.orderItem:id,order_id,product_id,product_name,unit_price,quantity,image_url,item_type,unit,note',
                 'items.response.selection',
                 'response.items',

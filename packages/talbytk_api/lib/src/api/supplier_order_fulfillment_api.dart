@@ -11,7 +11,7 @@ import 'package:dio/dio.dart';
 import 'package:talbytk_api/src/api_util.dart';
 import 'package:talbytk_api/src/model/auth_login403_response.dart';
 import 'package:talbytk_api/src/model/inline_object.dart';
-import 'package:talbytk_api/src/model/supplier_order_fulfillment_update200_response.dart';
+import 'package:talbytk_api/src/model/supplier_order_show200_response.dart';
 import 'package:talbytk_api/src/model/update_supplier_fulfillment_request.dart';
 
 class SupplierOrderFulfillmentApi {
@@ -36,9 +36,9 @@ class SupplierOrderFulfillmentApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [SupplierOrderFulfillmentUpdate200Response] as data
+  /// Returns a [Future] containing a [Response] with a [SupplierOrderShow200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<SupplierOrderFulfillmentUpdate200Response>> supplierOrderFulfillmentUpdate({ 
+  Future<Response<SupplierOrderShow200Response>> supplierOrderFulfillmentUpdate({ 
     required String business,
     required String recipient,
     required UpdateSupplierFulfillmentRequest updateSupplierFulfillmentRequest,
@@ -96,14 +96,14 @@ class SupplierOrderFulfillmentApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    SupplierOrderFulfillmentUpdate200Response? _responseData;
+    SupplierOrderShow200Response? _responseData;
 
     try {
       final rawResponse = _response.data;
       _responseData = rawResponse == null ? null : _serializers.deserialize(
         rawResponse,
-        specifiedType: const FullType(SupplierOrderFulfillmentUpdate200Response),
-      ) as SupplierOrderFulfillmentUpdate200Response;
+        specifiedType: const FullType(SupplierOrderShow200Response),
+      ) as SupplierOrderShow200Response;
 
     } catch (error, stackTrace) {
       throw DioException(
@@ -115,7 +115,7 @@ class SupplierOrderFulfillmentApi {
       );
     }
 
-    return Response<SupplierOrderFulfillmentUpdate200Response>(
+    return Response<SupplierOrderShow200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

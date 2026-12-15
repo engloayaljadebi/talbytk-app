@@ -37,6 +37,11 @@ class CreateOrderRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'buyer_business_id' => [
+                'required',
+                'uuid',
+            ],
+
             'notes' => [
                 'nullable',
                 'string',

@@ -61,6 +61,7 @@ class OrdersMapper {
     return CreateOrderModel(
       items: request.items.map(_entityItemToModel).toList(growable: false),
       supplierIds: request.supplierIds,
+      buyerBusinessId: request.buyerBusinessId,
       notes: request.notes,
     );
   }

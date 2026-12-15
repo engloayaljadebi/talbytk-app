@@ -3,10 +3,12 @@
 namespace App\Services\Order;
 
 use App\Models\Business;
+use App\Models\BusinessMembership;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\Business\BusinessMarketScope;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -86,6 +88,11 @@ class OrderService
             $idempotencyKey,
             $payloadHash,
         ): Order {
+            $buyerBusiness = $this->resolveAuthorizedBuyerBusiness(
+                $user,
+                (string) $data['buyer_business_id'],
+            );
+
             /*
              * firstOrCreate is intentionally before commercial validation.
              * If a concurrent retry already created this logical Order,
@@ -98,6 +105,8 @@ class OrderService
                     'idempotency_key' => $idempotencyKey,
                 ],
                 [
+                    'buyer_business_id' => $buyerBusiness->id,
+                    'buyer_business_name' => $buyerBusiness->name,
                     'idempotency_payload_hash' => $payloadHash,
                     'status' => 'pending',
                     'notes' => $data['notes'] ?? null,
@@ -148,6 +157,39 @@ class OrderService
         });
 
         return $this->withAggregateStatus($order);
+    }
+
+    private function resolveAuthorizedBuyerBusiness(
+        User $user,
+        string $businessId,
+    ): Business {
+        $membership = BusinessMembership::query()
+            ->with('business')
+            ->where('user_id', $user->id)
+            ->where('business_id', $businessId)
+            ->where('status', 'active')
+            ->whereNull('left_at')
+            ->whereHas('business', static function ($query): void {
+                $query->where('businesses.status', 'active');
+            })
+            ->whereHas('roles', static function ($query): void {
+                $query->whereIn('business_roles.code', ['owner', 'manager'])
+                    ->where('business_roles.is_active', true);
+            })
+            ->first();
+
+        if (
+            $membership === null
+            || $membership->business === null
+            || $membership->business->status !== 'active'
+            || trim((string) $membership->business->name) === ''
+        ) {
+            throw new AuthorizationException(
+                'You are not authorized to place orders for this business.',
+            );
+        }
+
+        return $membership->business;
     }
 
     private function withAggregateStatus(Order $order): Order
