@@ -49,6 +49,8 @@ void main() {
 
         expect(order.id, 'order-1');
         expect(order.orderNumber, 'TK-000000000125');
+        expect(order.buyerBusinessId, '88888888-8888-4888-8888-888888888888');
+        expect(order.buyerBusinessName, 'Buyer Business');
         expect(order.status, 'pending');
         expect(order.aggregateStatus, 'responses_received');
         expect(order.createdAt, DateTime.parse('2026-08-04T00:00:00Z'));
@@ -395,6 +397,7 @@ void main() {
 
         final request = CreateOrderModel(
           supplierIds: const ['supplier-1'],
+          buyerBusinessId: '88888888-8888-4888-8888-888888888888',
           idempotencyKey: '550e8400-e29b-41d4-a716-446655440000',
           items: const [
             OrderItemModel(
@@ -452,10 +455,13 @@ void main() {
           ],
           'notes': 'Call before delivery',
           'supplier_ids': ['supplier-1'],
+          'buyer_business_id': '88888888-8888-4888-8888-888888888888',
         });
 
         expect(created.id, 'order-1');
         expect(created.orderNumber, 'TK-000000000125');
+        expect(created.buyerBusinessId, '88888888-8888-4888-8888-888888888888');
+        expect(created.buyerBusinessName, 'Buyer Business');
         expect(created.aggregateStatus, 'pending_responses');
         expect(created.items, hasLength(1));
 
@@ -498,6 +504,8 @@ Map<String, dynamic> _orderJson({
     'status': 'pending',
     'aggregate_status': aggregateStatus,
     'order_number': 'TK-000000000125',
+    'buyer_business_id': '88888888-8888-4888-8888-888888888888',
+    'buyer_business_name': 'Buyer Business',
     'notes': 'Call before delivery',
     'created_at': '2026-08-04T00:00:00Z',
     'updated_at': '2026-08-04T00:00:00Z',

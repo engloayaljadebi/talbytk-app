@@ -8203,7 +8203,10 @@
                         "format": "uuid"
                     },
                     "buyer_business_id": {
-                        "type": "string",
+                        "type": [
+                            "string",
+                            "null"
+                        ],
                         "format": "uuid"
                     },
                     "buyer_business_name": {
@@ -8355,6 +8358,23 @@
                 ],
                 "title": "OrderRecipientResponseResource"
             },
+            "OrderRecipientSummaryResource": {
+                "type": "object",
+                "properties": {
+                    "supplier_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "supplier_name": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "supplier_id",
+                    "supplier_name"
+                ],
+                "title": "OrderRecipientSummaryResource"
+            },
             "OrderResource": {
                 "type": "object",
                 "properties": {
@@ -8363,7 +8383,10 @@
                         "format": "uuid"
                     },
                     "buyer_business_id": {
-                        "type": "string",
+                        "type": [
+                            "string",
+                            "null"
+                        ],
                         "format": "uuid"
                     },
                     "buyer_business_name": {
@@ -8371,6 +8394,12 @@
                             "string",
                             "null"
                         ]
+                    },
+                    "recipients": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/OrderRecipientSummaryResource"
+                        }
                     },
                     "order_number": {
                         "type": [

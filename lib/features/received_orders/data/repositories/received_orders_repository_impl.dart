@@ -20,6 +20,19 @@ final class ReceivedOrdersRepositoryImpl implements ReceivedOrdersRepository {
   }
 
   @override
+  Future<ReceivedOrderEntity> getReceivedOrderDetail({
+    required String businessId,
+    required String recipientId,
+  }) async {
+    final resource = await _remoteDataSource.getReceivedOrderDetail(
+      businessId,
+      recipientId,
+    );
+
+    return ReceivedOrdersMapper.fromResource(resource);
+  }
+
+  @override
   Future<ReceivedOrderResponseEntity> submitResponse({
     required String businessId,
     required String recipientId,

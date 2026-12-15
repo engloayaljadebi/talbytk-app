@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../domain/entities/orders_entity.dart';
@@ -5,14 +6,14 @@ import '../../domain/services/order_id_transition_registry.dart';
 import '../../domain/usecases/orders_usecase.dart';
 import '../state/orders_state.dart';
 
-/// المتحكم المسؤول عن إدارة الطلبيات وحالات واجهتها.
+/// ط§ظ„ظ…طھط­ظƒظ… ط§ظ„ظ…ط³ط¤ظˆظ„ ط¹ظ† ط¥ط¯ط§ط±ط© ط§ظ„ط·ظ„ط¨ظٹط§طھ ظˆط­ط§ظ„ط§طھ ظˆط§ط¬ظ‡طھظ‡ط§.
 ///
-/// المهام:
-/// - تحميل الطلبيات.
-/// - إنشاء طلبية جديدة.
-/// - البحث عن طلبية.
-/// - تحديث حالة الطلبية عبر طبقات المشروع.
-/// - معالجة حالات التحميل والأخطاء.
+/// ط§ظ„ظ…ظ‡ط§ظ…:
+/// - طھط­ظ…ظٹظ„ ط§ظ„ط·ظ„ط¨ظٹط§طھ.
+/// - ط¥ظ†ط´ط§ط، ط·ظ„ط¨ظٹط© ط¬ط¯ظٹط¯ط©.
+/// - ط§ظ„ط¨ط­ط« ط¹ظ† ط·ظ„ط¨ظٹط©.
+/// - طھط­ط¯ظٹط« ط­ط§ظ„ط© ط§ظ„ط·ظ„ط¨ظٹط© ط¹ط¨ط± ط·ط¨ظ‚ط§طھ ط§ظ„ظ…ط´ط±ظˆط¹.
+/// - ظ…ط¹ط§ظ„ط¬ط© ط­ط§ظ„ط§طھ ط§ظ„طھط­ظ…ظٹظ„ ظˆط§ظ„ط£ط®ط·ط§ط،.
 class OrdersController extends ChangeNotifier {
   OrdersController(
     this._useCase, {
@@ -38,7 +39,7 @@ class OrdersController extends ChangeNotifier {
     super.dispose();
   }
 
-  /// البحث عن طلبية بواسطة المعرّف مع مراعاة انتقال المعرف المؤقت إلى المعرف النهائي.
+  /// ط§ظ„ط¨ط­ط« ط¹ظ† ط·ظ„ط¨ظٹط© ط¨ظˆط§ط³ط·ط© ط§ظ„ظ…ط¹ط±ظ‘ظپ ظ…ط¹ ظ…ط±ط§ط¹ط§ط© ط§ظ†طھظ‚ط§ظ„ ط§ظ„ظ…ط¹ط±ظپ ط§ظ„ظ…ط¤ظ‚طھ ط¥ظ„ظ‰ ط§ظ„ظ…ط¹ط±ظپ ط§ظ„ظ†ظ‡ط§ط¦ظٹ.
   OrderEntity? findOrderById(String orderId) {
     final String effectiveId = transitionRegistry?.resolve(orderId) ?? orderId;
 
@@ -51,9 +52,9 @@ class OrdersController extends ChangeNotifier {
     return null;
   }
 
-  /// تحديث حالة الطلبية من خلال:
+  /// طھط­ط¯ظٹط« ط­ط§ظ„ط© ط§ظ„ط·ظ„ط¨ظٹط© ظ…ظ† ط®ظ„ط§ظ„:
   ///
-  /// Controller → UseCase → Repository → DataSource
+  /// Controller â†’ UseCase â†’ Repository â†’ DataSource
   Future<void> loadOrders() async {
     if (_disposed) return;
     final generation = ++_requestGeneration;
@@ -97,7 +98,7 @@ class OrdersController extends ChangeNotifier {
         isLoading: false,
         hasMoreOrders: false,
         nextPage: 1,
-        errorMessage: 'تعذر تحميل الطلبيات، حاول مرة أخرى',
+        errorMessage: 'طھط¹ط°ط± طھط­ظ…ظٹظ„ ط§ظ„ط·ظ„ط¨ظٹط§طھطŒ ط­ط§ظˆظ„ ظ…ط±ط© ط£ط®ط±ظ‰',
       );
     }
     notifyListeners();
@@ -142,13 +143,13 @@ class OrdersController extends ChangeNotifier {
       if (_disposed || generation != _requestGeneration) return;
       state = state.copyWith(
         isLoadingMore: false,
-        loadMoreErrorMessage: 'تعذر تحميل المزيد من الطلبيات. حاول مرة أخرى.',
+        loadMoreErrorMessage: 'طھط¹ط°ط± طھط­ظ…ظٹظ„ ط§ظ„ظ…ط²ظٹط¯ ظ…ظ† ط§ظ„ط·ظ„ط¨ظٹط§طھ. ط­ط§ظˆظ„ ظ…ط±ط© ط£ط®ط±ظ‰.',
       );
     }
     notifyListeners();
   }
 
-  /// إنشاء طلبية جديدة.
+  /// ط¥ظ†ط´ط§ط، ط·ظ„ط¨ظٹط© ط¬ط¯ظٹط¯ط©.
   Future<OrderEntity?> createOrder(CreateOrderRequest request) async {
     if (state.isSubmitting) {
       return null;
@@ -178,14 +179,39 @@ class OrdersController extends ChangeNotifier {
 
       notifyListeners();
       return order;
-    } catch (_) {
+    } catch (error) {
       state = state.copyWith(
         isSubmitting: false,
-        errorMessage: 'تعذر إرسال الطلبية، حاول مرة أخرى',
+        submissionFailureKind: _classifySubmissionFailure(error),
+        errorMessage: 'طھط¹ط°ط± ط¥ط±ط³ط§ظ„ ط§ظ„ط·ظ„ط¨ظٹط©طŒ ط­ط§ظˆظ„ ظ…ط±ط© ط£ط®ط±ظ‰',
       );
-
       notifyListeners();
       return null;
     }
+  }
+
+  OrderSubmissionFailureKind _classifySubmissionFailure(Object error) {
+    if (error is DioException) {
+      if (error.type == DioExceptionType.receiveTimeout ||
+          error.type == DioExceptionType.sendTimeout ||
+          error.type == DioExceptionType.connectionTimeout) {
+        return OrderSubmissionFailureKind.ambiguous;
+      }
+      if (error.type == DioExceptionType.connectionError) {
+        return OrderSubmissionFailureKind.offline;
+      }
+      final status = error.response?.statusCode;
+      if (status == 401) return OrderSubmissionFailureKind.unauthorized;
+      if (status == 403) return OrderSubmissionFailureKind.forbidden;
+      if (status == 422) return OrderSubmissionFailureKind.validation;
+      if (status == 409) return OrderSubmissionFailureKind.conflict;
+      if (status == 429 || status == 503) {
+        return OrderSubmissionFailureKind.rateLimited;
+      }
+      if (status != null && status >= 500) {
+        return OrderSubmissionFailureKind.ambiguous;
+      }
+    }
+    return OrderSubmissionFailureKind.offline;
   }
 }

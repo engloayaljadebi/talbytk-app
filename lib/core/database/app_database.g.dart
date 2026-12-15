@@ -3441,6 +3441,29 @@ class $OrderRecordsTable extends OrderRecords
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _buyerBusinessIdMeta = const VerificationMeta(
+    'buyerBusinessId',
+  );
+  @override
+  late final GeneratedColumn<String> buyerBusinessId = GeneratedColumn<String>(
+    'buyer_business_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _buyerBusinessNameMeta = const VerificationMeta(
+    'buyerBusinessName',
+  );
+  @override
+  late final GeneratedColumn<String> buyerBusinessName =
+      GeneratedColumn<String>(
+        'buyer_business_name',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
   static const VerificationMeta _statusMeta = const VerificationMeta('status');
   @override
   late final GeneratedColumn<String> status = GeneratedColumn<String>(
@@ -3500,6 +3523,8 @@ class $OrderRecordsTable extends OrderRecords
     id,
     ownerUserId,
     orderNumber,
+    buyerBusinessId,
+    buyerBusinessName,
     status,
     aggregateStatus,
     notes,
@@ -3538,6 +3563,24 @@ class $OrderRecordsTable extends OrderRecords
         orderNumber.isAcceptableOrUnknown(
           data['order_number']!,
           _orderNumberMeta,
+        ),
+      );
+    }
+    if (data.containsKey('buyer_business_id')) {
+      context.handle(
+        _buyerBusinessIdMeta,
+        buyerBusinessId.isAcceptableOrUnknown(
+          data['buyer_business_id']!,
+          _buyerBusinessIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('buyer_business_name')) {
+      context.handle(
+        _buyerBusinessNameMeta,
+        buyerBusinessName.isAcceptableOrUnknown(
+          data['buyer_business_name']!,
+          _buyerBusinessNameMeta,
         ),
       );
     }
@@ -3599,6 +3642,14 @@ class $OrderRecordsTable extends OrderRecords
         DriftSqlType.string,
         data['${effectivePrefix}order_number'],
       ),
+      buyerBusinessId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}buyer_business_id'],
+      ),
+      buyerBusinessName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}buyer_business_name'],
+      ),
       status: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}status'],
@@ -3636,6 +3687,12 @@ class OrderRecord extends DataClass implements Insertable<OrderRecord> {
 
   /// Server-issued reference, absent until the order is synchronized.
   final String? orderNumber;
+
+  /// Business identity recorded when the order was submitted.
+  final String? buyerBusinessId;
+
+  /// Server-provided commercial name at submission time.
+  final String? buyerBusinessName;
   final String status;
   final String aggregateStatus;
   final String notes;
@@ -3645,6 +3702,8 @@ class OrderRecord extends DataClass implements Insertable<OrderRecord> {
     required this.id,
     this.ownerUserId,
     this.orderNumber,
+    this.buyerBusinessId,
+    this.buyerBusinessName,
     required this.status,
     required this.aggregateStatus,
     required this.notes,
@@ -3660,6 +3719,12 @@ class OrderRecord extends DataClass implements Insertable<OrderRecord> {
     }
     if (!nullToAbsent || orderNumber != null) {
       map['order_number'] = Variable<String>(orderNumber);
+    }
+    if (!nullToAbsent || buyerBusinessId != null) {
+      map['buyer_business_id'] = Variable<String>(buyerBusinessId);
+    }
+    if (!nullToAbsent || buyerBusinessName != null) {
+      map['buyer_business_name'] = Variable<String>(buyerBusinessName);
     }
     map['status'] = Variable<String>(status);
     map['aggregate_status'] = Variable<String>(aggregateStatus);
@@ -3678,6 +3743,12 @@ class OrderRecord extends DataClass implements Insertable<OrderRecord> {
       orderNumber: orderNumber == null && nullToAbsent
           ? const Value.absent()
           : Value(orderNumber),
+      buyerBusinessId: buyerBusinessId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(buyerBusinessId),
+      buyerBusinessName: buyerBusinessName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(buyerBusinessName),
       status: Value(status),
       aggregateStatus: Value(aggregateStatus),
       notes: Value(notes),
@@ -3695,6 +3766,10 @@ class OrderRecord extends DataClass implements Insertable<OrderRecord> {
       id: serializer.fromJson<String>(json['id']),
       ownerUserId: serializer.fromJson<String?>(json['ownerUserId']),
       orderNumber: serializer.fromJson<String?>(json['orderNumber']),
+      buyerBusinessId: serializer.fromJson<String?>(json['buyerBusinessId']),
+      buyerBusinessName: serializer.fromJson<String?>(
+        json['buyerBusinessName'],
+      ),
       status: serializer.fromJson<String>(json['status']),
       aggregateStatus: serializer.fromJson<String>(json['aggregateStatus']),
       notes: serializer.fromJson<String>(json['notes']),
@@ -3709,6 +3784,8 @@ class OrderRecord extends DataClass implements Insertable<OrderRecord> {
       'id': serializer.toJson<String>(id),
       'ownerUserId': serializer.toJson<String?>(ownerUserId),
       'orderNumber': serializer.toJson<String?>(orderNumber),
+      'buyerBusinessId': serializer.toJson<String?>(buyerBusinessId),
+      'buyerBusinessName': serializer.toJson<String?>(buyerBusinessName),
       'status': serializer.toJson<String>(status),
       'aggregateStatus': serializer.toJson<String>(aggregateStatus),
       'notes': serializer.toJson<String>(notes),
@@ -3721,6 +3798,8 @@ class OrderRecord extends DataClass implements Insertable<OrderRecord> {
     String? id,
     Value<String?> ownerUserId = const Value.absent(),
     Value<String?> orderNumber = const Value.absent(),
+    Value<String?> buyerBusinessId = const Value.absent(),
+    Value<String?> buyerBusinessName = const Value.absent(),
     String? status,
     String? aggregateStatus,
     String? notes,
@@ -3730,6 +3809,12 @@ class OrderRecord extends DataClass implements Insertable<OrderRecord> {
     id: id ?? this.id,
     ownerUserId: ownerUserId.present ? ownerUserId.value : this.ownerUserId,
     orderNumber: orderNumber.present ? orderNumber.value : this.orderNumber,
+    buyerBusinessId: buyerBusinessId.present
+        ? buyerBusinessId.value
+        : this.buyerBusinessId,
+    buyerBusinessName: buyerBusinessName.present
+        ? buyerBusinessName.value
+        : this.buyerBusinessName,
     status: status ?? this.status,
     aggregateStatus: aggregateStatus ?? this.aggregateStatus,
     notes: notes ?? this.notes,
@@ -3745,6 +3830,12 @@ class OrderRecord extends DataClass implements Insertable<OrderRecord> {
       orderNumber: data.orderNumber.present
           ? data.orderNumber.value
           : this.orderNumber,
+      buyerBusinessId: data.buyerBusinessId.present
+          ? data.buyerBusinessId.value
+          : this.buyerBusinessId,
+      buyerBusinessName: data.buyerBusinessName.present
+          ? data.buyerBusinessName.value
+          : this.buyerBusinessName,
       status: data.status.present ? data.status.value : this.status,
       aggregateStatus: data.aggregateStatus.present
           ? data.aggregateStatus.value
@@ -3761,6 +3852,8 @@ class OrderRecord extends DataClass implements Insertable<OrderRecord> {
           ..write('id: $id, ')
           ..write('ownerUserId: $ownerUserId, ')
           ..write('orderNumber: $orderNumber, ')
+          ..write('buyerBusinessId: $buyerBusinessId, ')
+          ..write('buyerBusinessName: $buyerBusinessName, ')
           ..write('status: $status, ')
           ..write('aggregateStatus: $aggregateStatus, ')
           ..write('notes: $notes, ')
@@ -3775,6 +3868,8 @@ class OrderRecord extends DataClass implements Insertable<OrderRecord> {
     id,
     ownerUserId,
     orderNumber,
+    buyerBusinessId,
+    buyerBusinessName,
     status,
     aggregateStatus,
     notes,
@@ -3788,6 +3883,8 @@ class OrderRecord extends DataClass implements Insertable<OrderRecord> {
           other.id == this.id &&
           other.ownerUserId == this.ownerUserId &&
           other.orderNumber == this.orderNumber &&
+          other.buyerBusinessId == this.buyerBusinessId &&
+          other.buyerBusinessName == this.buyerBusinessName &&
           other.status == this.status &&
           other.aggregateStatus == this.aggregateStatus &&
           other.notes == this.notes &&
@@ -3799,6 +3896,8 @@ class OrderRecordsCompanion extends UpdateCompanion<OrderRecord> {
   final Value<String> id;
   final Value<String?> ownerUserId;
   final Value<String?> orderNumber;
+  final Value<String?> buyerBusinessId;
+  final Value<String?> buyerBusinessName;
   final Value<String> status;
   final Value<String> aggregateStatus;
   final Value<String> notes;
@@ -3809,6 +3908,8 @@ class OrderRecordsCompanion extends UpdateCompanion<OrderRecord> {
     this.id = const Value.absent(),
     this.ownerUserId = const Value.absent(),
     this.orderNumber = const Value.absent(),
+    this.buyerBusinessId = const Value.absent(),
+    this.buyerBusinessName = const Value.absent(),
     this.status = const Value.absent(),
     this.aggregateStatus = const Value.absent(),
     this.notes = const Value.absent(),
@@ -3820,6 +3921,8 @@ class OrderRecordsCompanion extends UpdateCompanion<OrderRecord> {
     required String id,
     this.ownerUserId = const Value.absent(),
     this.orderNumber = const Value.absent(),
+    this.buyerBusinessId = const Value.absent(),
+    this.buyerBusinessName = const Value.absent(),
     this.status = const Value.absent(),
     this.aggregateStatus = const Value.absent(),
     this.notes = const Value.absent(),
@@ -3833,6 +3936,8 @@ class OrderRecordsCompanion extends UpdateCompanion<OrderRecord> {
     Expression<String>? id,
     Expression<String>? ownerUserId,
     Expression<String>? orderNumber,
+    Expression<String>? buyerBusinessId,
+    Expression<String>? buyerBusinessName,
     Expression<String>? status,
     Expression<String>? aggregateStatus,
     Expression<String>? notes,
@@ -3844,6 +3949,8 @@ class OrderRecordsCompanion extends UpdateCompanion<OrderRecord> {
       if (id != null) 'id': id,
       if (ownerUserId != null) 'owner_user_id': ownerUserId,
       if (orderNumber != null) 'order_number': orderNumber,
+      if (buyerBusinessId != null) 'buyer_business_id': buyerBusinessId,
+      if (buyerBusinessName != null) 'buyer_business_name': buyerBusinessName,
       if (status != null) 'status': status,
       if (aggregateStatus != null) 'aggregate_status': aggregateStatus,
       if (notes != null) 'notes': notes,
@@ -3857,6 +3964,8 @@ class OrderRecordsCompanion extends UpdateCompanion<OrderRecord> {
     Value<String>? id,
     Value<String?>? ownerUserId,
     Value<String?>? orderNumber,
+    Value<String?>? buyerBusinessId,
+    Value<String?>? buyerBusinessName,
     Value<String>? status,
     Value<String>? aggregateStatus,
     Value<String>? notes,
@@ -3868,6 +3977,8 @@ class OrderRecordsCompanion extends UpdateCompanion<OrderRecord> {
       id: id ?? this.id,
       ownerUserId: ownerUserId ?? this.ownerUserId,
       orderNumber: orderNumber ?? this.orderNumber,
+      buyerBusinessId: buyerBusinessId ?? this.buyerBusinessId,
+      buyerBusinessName: buyerBusinessName ?? this.buyerBusinessName,
       status: status ?? this.status,
       aggregateStatus: aggregateStatus ?? this.aggregateStatus,
       notes: notes ?? this.notes,
@@ -3888,6 +3999,12 @@ class OrderRecordsCompanion extends UpdateCompanion<OrderRecord> {
     }
     if (orderNumber.present) {
       map['order_number'] = Variable<String>(orderNumber.value);
+    }
+    if (buyerBusinessId.present) {
+      map['buyer_business_id'] = Variable<String>(buyerBusinessId.value);
+    }
+    if (buyerBusinessName.present) {
+      map['buyer_business_name'] = Variable<String>(buyerBusinessName.value);
     }
     if (status.present) {
       map['status'] = Variable<String>(status.value);
@@ -3916,6 +4033,8 @@ class OrderRecordsCompanion extends UpdateCompanion<OrderRecord> {
           ..write('id: $id, ')
           ..write('ownerUserId: $ownerUserId, ')
           ..write('orderNumber: $orderNumber, ')
+          ..write('buyerBusinessId: $buyerBusinessId, ')
+          ..write('buyerBusinessName: $buyerBusinessName, ')
           ..write('status: $status, ')
           ..write('aggregateStatus: $aggregateStatus, ')
           ..write('notes: $notes, ')
@@ -13169,6 +13288,284 @@ class BusinessLocationCacheRecordsCompanion
   }
 }
 
+class $OrderRecipientRecordsTable extends OrderRecipientRecords
+    with TableInfo<$OrderRecipientRecordsTable, OrderRecipientRecord> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $OrderRecipientRecordsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _orderIdMeta = const VerificationMeta(
+    'orderId',
+  );
+  @override
+  late final GeneratedColumn<String> orderId = GeneratedColumn<String>(
+    'order_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _supplierIdMeta = const VerificationMeta(
+    'supplierId',
+  );
+  @override
+  late final GeneratedColumn<String> supplierId = GeneratedColumn<String>(
+    'supplier_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _supplierNameMeta = const VerificationMeta(
+    'supplierName',
+  );
+  @override
+  late final GeneratedColumn<String> supplierName = GeneratedColumn<String>(
+    'supplier_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [orderId, supplierId, supplierName];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'order_recipient_records';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<OrderRecipientRecord> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('order_id')) {
+      context.handle(
+        _orderIdMeta,
+        orderId.isAcceptableOrUnknown(data['order_id']!, _orderIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_orderIdMeta);
+    }
+    if (data.containsKey('supplier_id')) {
+      context.handle(
+        _supplierIdMeta,
+        supplierId.isAcceptableOrUnknown(data['supplier_id']!, _supplierIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_supplierIdMeta);
+    }
+    if (data.containsKey('supplier_name')) {
+      context.handle(
+        _supplierNameMeta,
+        supplierName.isAcceptableOrUnknown(
+          data['supplier_name']!,
+          _supplierNameMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_supplierNameMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {orderId, supplierId};
+  @override
+  OrderRecipientRecord map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return OrderRecipientRecord(
+      orderId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}order_id'],
+      )!,
+      supplierId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}supplier_id'],
+      )!,
+      supplierName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}supplier_name'],
+      )!,
+    );
+  }
+
+  @override
+  $OrderRecipientRecordsTable createAlias(String alias) {
+    return $OrderRecipientRecordsTable(attachedDatabase, alias);
+  }
+}
+
+class OrderRecipientRecord extends DataClass
+    implements Insertable<OrderRecipientRecord> {
+  final String orderId;
+  final String supplierId;
+  final String supplierName;
+  const OrderRecipientRecord({
+    required this.orderId,
+    required this.supplierId,
+    required this.supplierName,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['order_id'] = Variable<String>(orderId);
+    map['supplier_id'] = Variable<String>(supplierId);
+    map['supplier_name'] = Variable<String>(supplierName);
+    return map;
+  }
+
+  OrderRecipientRecordsCompanion toCompanion(bool nullToAbsent) {
+    return OrderRecipientRecordsCompanion(
+      orderId: Value(orderId),
+      supplierId: Value(supplierId),
+      supplierName: Value(supplierName),
+    );
+  }
+
+  factory OrderRecipientRecord.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return OrderRecipientRecord(
+      orderId: serializer.fromJson<String>(json['orderId']),
+      supplierId: serializer.fromJson<String>(json['supplierId']),
+      supplierName: serializer.fromJson<String>(json['supplierName']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'orderId': serializer.toJson<String>(orderId),
+      'supplierId': serializer.toJson<String>(supplierId),
+      'supplierName': serializer.toJson<String>(supplierName),
+    };
+  }
+
+  OrderRecipientRecord copyWith({
+    String? orderId,
+    String? supplierId,
+    String? supplierName,
+  }) => OrderRecipientRecord(
+    orderId: orderId ?? this.orderId,
+    supplierId: supplierId ?? this.supplierId,
+    supplierName: supplierName ?? this.supplierName,
+  );
+  OrderRecipientRecord copyWithCompanion(OrderRecipientRecordsCompanion data) {
+    return OrderRecipientRecord(
+      orderId: data.orderId.present ? data.orderId.value : this.orderId,
+      supplierId: data.supplierId.present
+          ? data.supplierId.value
+          : this.supplierId,
+      supplierName: data.supplierName.present
+          ? data.supplierName.value
+          : this.supplierName,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OrderRecipientRecord(')
+          ..write('orderId: $orderId, ')
+          ..write('supplierId: $supplierId, ')
+          ..write('supplierName: $supplierName')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(orderId, supplierId, supplierName);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OrderRecipientRecord &&
+          other.orderId == this.orderId &&
+          other.supplierId == this.supplierId &&
+          other.supplierName == this.supplierName);
+}
+
+class OrderRecipientRecordsCompanion
+    extends UpdateCompanion<OrderRecipientRecord> {
+  final Value<String> orderId;
+  final Value<String> supplierId;
+  final Value<String> supplierName;
+  final Value<int> rowid;
+  const OrderRecipientRecordsCompanion({
+    this.orderId = const Value.absent(),
+    this.supplierId = const Value.absent(),
+    this.supplierName = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  OrderRecipientRecordsCompanion.insert({
+    required String orderId,
+    required String supplierId,
+    required String supplierName,
+    this.rowid = const Value.absent(),
+  }) : orderId = Value(orderId),
+       supplierId = Value(supplierId),
+       supplierName = Value(supplierName);
+  static Insertable<OrderRecipientRecord> custom({
+    Expression<String>? orderId,
+    Expression<String>? supplierId,
+    Expression<String>? supplierName,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (orderId != null) 'order_id': orderId,
+      if (supplierId != null) 'supplier_id': supplierId,
+      if (supplierName != null) 'supplier_name': supplierName,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  OrderRecipientRecordsCompanion copyWith({
+    Value<String>? orderId,
+    Value<String>? supplierId,
+    Value<String>? supplierName,
+    Value<int>? rowid,
+  }) {
+    return OrderRecipientRecordsCompanion(
+      orderId: orderId ?? this.orderId,
+      supplierId: supplierId ?? this.supplierId,
+      supplierName: supplierName ?? this.supplierName,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (orderId.present) {
+      map['order_id'] = Variable<String>(orderId.value);
+    }
+    if (supplierId.present) {
+      map['supplier_id'] = Variable<String>(supplierId.value);
+    }
+    if (supplierName.present) {
+      map['supplier_name'] = Variable<String>(supplierName.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OrderRecipientRecordsCompanion(')
+          ..write('orderId: $orderId, ')
+          ..write('supplierId: $supplierId, ')
+          ..write('supplierName: $supplierName, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -13200,6 +13597,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   businessMembershipCacheRecords = $BusinessMembershipCacheRecordsTable(this);
   late final $BusinessLocationCacheRecordsTable businessLocationCacheRecords =
       $BusinessLocationCacheRecordsTable(this);
+  late final $OrderRecipientRecordsTable orderRecipientRecords =
+      $OrderRecipientRecordsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -13220,6 +13619,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     employeeLeaveRecords,
     businessMembershipCacheRecords,
     businessLocationCacheRecords,
+    orderRecipientRecords,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -14805,6 +15205,8 @@ typedef $$OrderRecordsTableCreateCompanionBuilder =
       required String id,
       Value<String?> ownerUserId,
       Value<String?> orderNumber,
+      Value<String?> buyerBusinessId,
+      Value<String?> buyerBusinessName,
       Value<String> status,
       Value<String> aggregateStatus,
       Value<String> notes,
@@ -14817,6 +15219,8 @@ typedef $$OrderRecordsTableUpdateCompanionBuilder =
       Value<String> id,
       Value<String?> ownerUserId,
       Value<String?> orderNumber,
+      Value<String?> buyerBusinessId,
+      Value<String?> buyerBusinessName,
       Value<String> status,
       Value<String> aggregateStatus,
       Value<String> notes,
@@ -14871,6 +15275,16 @@ class $$OrderRecordsTableFilterComposer
 
   ColumnFilters<String> get orderNumber => $composableBuilder(
     column: $table.orderNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get buyerBusinessId => $composableBuilder(
+    column: $table.buyerBusinessId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get buyerBusinessName => $composableBuilder(
+    column: $table.buyerBusinessName,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -14949,6 +15363,16 @@ class $$OrderRecordsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get buyerBusinessId => $composableBuilder(
+    column: $table.buyerBusinessId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get buyerBusinessName => $composableBuilder(
+    column: $table.buyerBusinessName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get status => $composableBuilder(
     column: $table.status,
     builder: (column) => ColumnOrderings(column),
@@ -14994,6 +15418,16 @@ class $$OrderRecordsTableAnnotationComposer
 
   GeneratedColumn<String> get orderNumber => $composableBuilder(
     column: $table.orderNumber,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get buyerBusinessId => $composableBuilder(
+    column: $table.buyerBusinessId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get buyerBusinessName => $composableBuilder(
+    column: $table.buyerBusinessName,
     builder: (column) => column,
   );
 
@@ -15071,6 +15505,8 @@ class $$OrderRecordsTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String?> ownerUserId = const Value.absent(),
                 Value<String?> orderNumber = const Value.absent(),
+                Value<String?> buyerBusinessId = const Value.absent(),
+                Value<String?> buyerBusinessName = const Value.absent(),
                 Value<String> status = const Value.absent(),
                 Value<String> aggregateStatus = const Value.absent(),
                 Value<String> notes = const Value.absent(),
@@ -15081,6 +15517,8 @@ class $$OrderRecordsTableTableManager
                 id: id,
                 ownerUserId: ownerUserId,
                 orderNumber: orderNumber,
+                buyerBusinessId: buyerBusinessId,
+                buyerBusinessName: buyerBusinessName,
                 status: status,
                 aggregateStatus: aggregateStatus,
                 notes: notes,
@@ -15093,6 +15531,8 @@ class $$OrderRecordsTableTableManager
                 required String id,
                 Value<String?> ownerUserId = const Value.absent(),
                 Value<String?> orderNumber = const Value.absent(),
+                Value<String?> buyerBusinessId = const Value.absent(),
+                Value<String?> buyerBusinessName = const Value.absent(),
                 Value<String> status = const Value.absent(),
                 Value<String> aggregateStatus = const Value.absent(),
                 Value<String> notes = const Value.absent(),
@@ -15103,6 +15543,8 @@ class $$OrderRecordsTableTableManager
                 id: id,
                 ownerUserId: ownerUserId,
                 orderNumber: orderNumber,
+                buyerBusinessId: buyerBusinessId,
+                buyerBusinessName: buyerBusinessName,
                 status: status,
                 aggregateStatus: aggregateStatus,
                 notes: notes,
@@ -20034,6 +20476,191 @@ typedef $$BusinessLocationCacheRecordsTableProcessedTableManager =
       BusinessLocationCacheRecord,
       PrefetchHooks Function()
     >;
+typedef $$OrderRecipientRecordsTableCreateCompanionBuilder =
+    OrderRecipientRecordsCompanion Function({
+      required String orderId,
+      required String supplierId,
+      required String supplierName,
+      Value<int> rowid,
+    });
+typedef $$OrderRecipientRecordsTableUpdateCompanionBuilder =
+    OrderRecipientRecordsCompanion Function({
+      Value<String> orderId,
+      Value<String> supplierId,
+      Value<String> supplierName,
+      Value<int> rowid,
+    });
+
+class $$OrderRecipientRecordsTableFilterComposer
+    extends Composer<_$AppDatabase, $OrderRecipientRecordsTable> {
+  $$OrderRecipientRecordsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get orderId => $composableBuilder(
+    column: $table.orderId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get supplierId => $composableBuilder(
+    column: $table.supplierId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get supplierName => $composableBuilder(
+    column: $table.supplierName,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$OrderRecipientRecordsTableOrderingComposer
+    extends Composer<_$AppDatabase, $OrderRecipientRecordsTable> {
+  $$OrderRecipientRecordsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get orderId => $composableBuilder(
+    column: $table.orderId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get supplierId => $composableBuilder(
+    column: $table.supplierId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get supplierName => $composableBuilder(
+    column: $table.supplierName,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$OrderRecipientRecordsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $OrderRecipientRecordsTable> {
+  $$OrderRecipientRecordsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get orderId =>
+      $composableBuilder(column: $table.orderId, builder: (column) => column);
+
+  GeneratedColumn<String> get supplierId => $composableBuilder(
+    column: $table.supplierId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get supplierName => $composableBuilder(
+    column: $table.supplierName,
+    builder: (column) => column,
+  );
+}
+
+class $$OrderRecipientRecordsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $OrderRecipientRecordsTable,
+          OrderRecipientRecord,
+          $$OrderRecipientRecordsTableFilterComposer,
+          $$OrderRecipientRecordsTableOrderingComposer,
+          $$OrderRecipientRecordsTableAnnotationComposer,
+          $$OrderRecipientRecordsTableCreateCompanionBuilder,
+          $$OrderRecipientRecordsTableUpdateCompanionBuilder,
+          (
+            OrderRecipientRecord,
+            BaseReferences<
+              _$AppDatabase,
+              $OrderRecipientRecordsTable,
+              OrderRecipientRecord
+            >,
+          ),
+          OrderRecipientRecord,
+          PrefetchHooks Function()
+        > {
+  $$OrderRecipientRecordsTableTableManager(
+    _$AppDatabase db,
+    $OrderRecipientRecordsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$OrderRecipientRecordsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$OrderRecipientRecordsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$OrderRecipientRecordsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> orderId = const Value.absent(),
+                Value<String> supplierId = const Value.absent(),
+                Value<String> supplierName = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => OrderRecipientRecordsCompanion(
+                orderId: orderId,
+                supplierId: supplierId,
+                supplierName: supplierName,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String orderId,
+                required String supplierId,
+                required String supplierName,
+                Value<int> rowid = const Value.absent(),
+              }) => OrderRecipientRecordsCompanion.insert(
+                orderId: orderId,
+                supplierId: supplierId,
+                supplierName: supplierName,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$OrderRecipientRecordsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $OrderRecipientRecordsTable,
+      OrderRecipientRecord,
+      $$OrderRecipientRecordsTableFilterComposer,
+      $$OrderRecipientRecordsTableOrderingComposer,
+      $$OrderRecipientRecordsTableAnnotationComposer,
+      $$OrderRecipientRecordsTableCreateCompanionBuilder,
+      $$OrderRecipientRecordsTableUpdateCompanionBuilder,
+      (
+        OrderRecipientRecord,
+        BaseReferences<
+          _$AppDatabase,
+          $OrderRecipientRecordsTable,
+          OrderRecipientRecord
+        >,
+      ),
+      OrderRecipientRecord,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -20091,4 +20718,6 @@ class $AppDatabaseManager {
         _db,
         _db.businessLocationCacheRecords,
       );
+  $$OrderRecipientRecordsTableTableManager get orderRecipientRecords =>
+      $$OrderRecipientRecordsTableTableManager(_db, _db.orderRecipientRecords);
 }

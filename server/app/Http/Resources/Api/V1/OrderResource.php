@@ -23,6 +23,10 @@ class OrderResource extends JsonResource
             /** @var string|null */
             'buyer_business_name' => $this->buyer_business_name,
 
+            'recipients' => OrderRecipientSummaryResource::collection(
+                $this->whenLoaded('recipients'),
+            ),
+
             /** @var string|null */
             'order_number' => $this->order_number,
 

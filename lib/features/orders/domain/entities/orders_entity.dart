@@ -1,4 +1,15 @@
-/// الحالات المتاحة للطلبية.
+/// ط§ظ„ط­ط§ظ„ط§طھ ط§ظ„ظ…طھط§ط­ط© ظ„ظ„ط·ظ„ط¨ظٹط©.
+enum OrderSubmissionFailureKind {
+  offline,
+  ambiguous,
+  unauthorized,
+  forbidden,
+  validation,
+  conflict,
+  rateLimited,
+  serverError,
+}
+
 enum OrderStatus {
   pending,
   confirmed,
@@ -25,19 +36,19 @@ enum OrderAggregateStatus {
 class OrderSupplierEntity {
   const OrderSupplierEntity({required this.id, required this.name});
 
-  /// المعرّف الثابت للمورد.
+  /// ط§ظ„ظ…ط¹ط±ظ‘ظپ ط§ظ„ط«ط§ط¨طھ ظ„ظ„ظ…ظˆط±ط¯.
   final String id;
 
-  /// اسم المورد وقت إنشاء الطلبية.
+  /// ط§ط³ظ… ط§ظ„ظ…ظˆط±ط¯ ظˆظ‚طھ ط¥ظ†ط´ط§ط، ط§ظ„ط·ظ„ط¨ظٹط©.
   final String name;
 
-  /// هل توجد بيانات مفيدة قابلة للعرض؟
+  /// ظ‡ظ„ طھظˆط¬ط¯ ط¨ظٹط§ظ†ط§طھ ظ…ظپظٹط¯ط© ظ‚ط§ط¨ظ„ط© ظ„ظ„ط¹ط±ط¶طں
   bool get hasData {
     return id.trim().isNotEmpty || name.trim().isNotEmpty;
   }
 }
 
-/// منتج واحد داخل الطلبية.
+/// ظ…ظ†طھط¬ ظˆط§ط­ط¯ ط¯ط§ط®ظ„ ط§ظ„ط·ظ„ط¨ظٹط©.
 class OrderItemEntity {
   const OrderItemEntity({
     required this.productId,
@@ -57,10 +68,10 @@ class OrderItemEntity {
   final double unitPrice;
   final int quantity;
 
-  /// المورد الخاص بهذا المنتج داخل الطلبية.
+  /// ط§ظ„ظ…ظˆط±ط¯ ط§ظ„ط®ط§طµ ط¨ظ‡ط°ط§ ط§ظ„ظ…ظ†طھط¬ ط¯ط§ط®ظ„ ط§ظ„ط·ظ„ط¨ظٹط©.
   ///
-  /// وجود المورد على مستوى العنصر يسمح للطلبية الواحدة
-  /// باحتواء منتجات من عدة موردين.
+  /// ظˆط¬ظˆط¯ ط§ظ„ظ…ظˆط±ط¯ ط¹ظ„ظ‰ ظ…ط³طھظˆظ‰ ط§ظ„ط¹ظ†طµط± ظٹط³ظ…ط­ ظ„ظ„ط·ظ„ط¨ظٹط© ط§ظ„ظˆط§ط­ط¯ط©
+  /// ط¨ط§ط­طھظˆط§ط، ظ…ظ†طھط¬ط§طھ ظ…ظ† ط¹ط¯ط© ظ…ظˆط±ط¯ظٹظ†.
   final String? supplierId;
   final String itemType;
   final String? unit;
@@ -72,13 +83,14 @@ class OrderItemEntity {
   double get totalPrice => unitPrice * quantity;
 }
 
-/// بيانات إنشاء طلبية جديدة.
+/// ط¨ظٹط§ظ†ط§طھ ط¥ظ†ط´ط§ط، ط·ظ„ط¨ظٹط© ط¬ط¯ظٹط¯ط©.
 class CreateOrderRequest {
   CreateOrderRequest({
     required List<OrderItemEntity> items,
     required List<String> supplierIds,
     this.buyerBusinessId = '',
     this.notes = '',
+    this.idempotencyKey = '',
   }) : items = List<OrderItemEntity>.unmodifiable(items),
        supplierIds = List<String>.unmodifiable(
          supplierIds.map((id) => id.trim()).toSet().toList()..sort(),
@@ -99,12 +111,14 @@ class CreateOrderRequest {
 
   final List<OrderItemEntity> items;
 
-  /// المورد الذي ستُرسل إليه الطلبية.
+  /// ط§ظ„ظ…ظˆط±ط¯ ط§ظ„ط°ظٹ ط³طھظڈط±ط³ظ„ ط¥ظ„ظٹظ‡ ط§ظ„ط·ظ„ط¨ظٹط©.
   final List<String> supplierIds;
 
   final String buyerBusinessId;
 
   final String notes;
+
+  final String idempotencyKey;
 
   int get totalQuantity {
     return items.fold(
@@ -121,21 +135,27 @@ class CreateOrderRequest {
   }
 }
 
-/// كيان الطلبية المستخدم في طبقة الأعمال والواجهة.
+/// ظƒظٹط§ظ† ط§ظ„ط·ظ„ط¨ظٹط© ط§ظ„ظ…ط³طھط®ط¯ظ… ظپظٹ ط·ط¨ظ‚ط© ط§ظ„ط£ط¹ظ…ط§ظ„ ظˆط§ظ„ظˆط§ط¬ظ‡ط©.
 class OrderEntity {
   OrderEntity({
     required this.id,
     this.orderNumber,
+    this.buyerBusinessId,
+    this.buyerBusinessName,
     required this.status,
     this.aggregateStatus = OrderAggregateStatus.pendingResponses,
     required List<OrderItemEntity> items,
     required this.createdAt,
     this.supplier,
+    List<OrderSupplierEntity> recipients = const [],
     this.notes = '',
-  }) : items = List<OrderItemEntity>.unmodifiable(items);
+  }) : items = List<OrderItemEntity>.unmodifiable(items),
+       recipients = List<OrderSupplierEntity>.unmodifiable(recipients);
 
   final String id;
   final String? orderNumber;
+  final String? buyerBusinessId;
+  final String? buyerBusinessName;
 
   /// Legacy order status retained temporarily for compatibility.
   final OrderStatus status;
@@ -146,12 +166,15 @@ class OrderEntity {
   final List<OrderItemEntity> items;
   final DateTime createdAt;
 
-  /// بيانات المورد المرتبط بالطلبية.
+  /// ط¨ظٹط§ظ†ط§طھ ط§ظ„ظ…ظˆط±ط¯ ط§ظ„ظ…ط±طھط¨ط· ط¨ط§ظ„ط·ظ„ط¨ظٹط©.
   ///
-  /// اختيارية لدعم الطلبيات القديمة التي أُنشئت قبل إضافة المورد.
+  /// ط§ط®طھظٹط§ط±ظٹط© ظ„ط¯ط¹ظ… ط§ظ„ط·ظ„ط¨ظٹط§طھ ط§ظ„ظ‚ط¯ظٹظ…ط© ط§ظ„طھظٹ ط£ظڈظ†ط´ط¦طھ ظ‚ط¨ظ„ ط¥ط¶ط§ظپط© ط§ظ„ظ…ظˆط±ط¯.
   final OrderSupplierEntity? supplier;
 
+  final List<OrderSupplierEntity> recipients;
+
   final String notes;
+
 
   int get totalQuantity {
     return items.fold(
@@ -167,25 +190,31 @@ class OrderEntity {
     );
   }
 
-  /// إنشاء نسخة جديدة من الطلبية مع تعديل الحقول المطلوبة فقط.
+  /// ط¥ظ†ط´ط§ط، ظ†ط³ط®ط© ط¬ط¯ظٹط¯ط© ظ…ظ† ط§ظ„ط·ظ„ط¨ظٹط© ظ…ط¹ طھط¹ط¯ظٹظ„ ط§ظ„ط­ظ‚ظˆظ„ ط§ظ„ظ…ط·ظ„ظˆط¨ط© ظپظ‚ط·.
   OrderEntity copyWith({
     String? id,
     String? orderNumber,
+    String? buyerBusinessId,
+    String? buyerBusinessName,
     OrderStatus? status,
     OrderAggregateStatus? aggregateStatus,
     List<OrderItemEntity>? items,
     DateTime? createdAt,
     OrderSupplierEntity? supplier,
+    List<OrderSupplierEntity>? recipients,
     String? notes,
   }) {
     return OrderEntity(
       id: id ?? this.id,
       orderNumber: orderNumber ?? this.orderNumber,
+      buyerBusinessId: buyerBusinessId ?? this.buyerBusinessId,
+      buyerBusinessName: buyerBusinessName ?? this.buyerBusinessName,
       status: status ?? this.status,
       aggregateStatus: aggregateStatus ?? this.aggregateStatus,
       items: items ?? this.items,
       createdAt: createdAt ?? this.createdAt,
       supplier: supplier ?? this.supplier,
+      recipients: recipients ?? this.recipients,
       notes: notes ?? this.notes,
     );
   }

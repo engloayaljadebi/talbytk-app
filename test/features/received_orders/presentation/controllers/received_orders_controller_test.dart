@@ -290,6 +290,11 @@ ReceivedOrderEntity _fulfillmentOrder({
 }
 
 final class _FakeReceivedOrdersRepository implements ReceivedOrdersRepository {
+  @override
+  Future<ReceivedOrderEntity> getReceivedOrderDetail({
+    required String businessId,
+    required String recipientId,
+  }) => throw UnimplementedError();
   List<ReceivedOrderEntity> orders = [];
 
   bool failNextSubmit = false;

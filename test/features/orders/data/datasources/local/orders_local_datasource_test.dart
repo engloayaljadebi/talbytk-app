@@ -50,6 +50,109 @@ void main() {
       );
     }
 
+    test('V21 stores buyer identity with official order number', () async {
+      final order = referenceOrder(number: officialNumber).copyWith(
+        buyerBusinessId: 'buyer-business-1',
+        buyerBusinessName: 'Buyer Business',
+      );
+
+      final saved = await dataSource.saveOrder(order);
+
+      expect(saved.buyerBusinessId, 'buyer-business-1');
+      expect(saved.buyerBusinessName, 'Buyer Business');
+      expect(saved.orderNumber, officialNumber);
+
+      final rows = await database.select(database.orderRecords).get();
+
+      expect(rows.single.buyerBusinessId, 'buyer-business-1');
+      expect(rows.single.buyerBusinessName, 'Buyer Business');
+      expect(rows.single.orderNumber, officialNumber);
+    });
+
+    test('V21 restores buyer identity from local orders', () async {
+      await dataSource.saveOrder(
+        referenceOrder(number: officialNumber).copyWith(
+          buyerBusinessId: 'buyer-business-1',
+          buyerBusinessName: 'Buyer Business',
+        ),
+      );
+
+      final orders = await dataSource.getOrders();
+
+      expect(orders.single.buyerBusinessId, 'buyer-business-1');
+      expect(orders.single.buyerBusinessName, 'Buyer Business');
+      expect(orders.single.orderNumber, officialNumber);
+      expect(orders.single.items.single.quantity, 2);
+    });
+
+    test('V21 preserves buyer identity when refresh omits it', () async {
+      await dataSource.saveOrder(
+        referenceOrder(number: officialNumber).copyWith(
+          buyerBusinessId: 'buyer-business-1',
+          buyerBusinessName: 'Buyer Business',
+        ),
+      );
+
+      await dataSource.saveOrder(
+        referenceOrder(number: officialNumber, notes: 'Updated'),
+      );
+
+      final orders = await dataSource.getOrders();
+
+      expect(orders.single.buyerBusinessId, 'buyer-business-1');
+      expect(orders.single.buyerBusinessName, 'Buyer Business');
+      expect(orders.single.notes, 'Updated');
+    });
+
+    test('V21 rejects a conflicting buyer business', () async {
+      await dataSource.saveOrder(
+        referenceOrder(number: officialNumber).copyWith(
+          buyerBusinessId: 'buyer-business-1',
+          buyerBusinessName: 'Original Business',
+        ),
+      );
+
+      await expectLater(
+        dataSource.saveOrder(
+          referenceOrder(number: officialNumber).copyWith(
+            buyerBusinessId: 'buyer-business-2',
+            buyerBusinessName: 'Different Business',
+          ),
+        ),
+        throwsA(isA<StateError>()),
+      );
+
+      final orders = await dataSource.getOrders();
+
+      expect(orders.single.buyerBusinessId, 'buyer-business-1');
+      expect(orders.single.buyerBusinessName, 'Original Business');
+      expect(orders.single.orderNumber, officialNumber);
+    });
+
+    test('V21 accepts legacy orders without buyer identity', () async {
+      await dataSource.saveOrder(referenceOrder(number: officialNumber));
+
+      final orders = await dataSource.getOrders();
+
+      expect(orders.single.buyerBusinessId, isNull);
+      expect(orders.single.buyerBusinessName, isNull);
+      expect(orders.single.orderNumber, officialNumber);
+    });
+
+    test('V21 preserves Arabic commercial names', () async {
+      await dataSource.saveOrder(
+        referenceOrder(number: officialNumber).copyWith(
+          buyerBusinessId: 'buyer-business-1',
+          buyerBusinessName: 'مؤسسة الأمل للتجارة',
+        ),
+      );
+
+      final orders = await dataSource.getOrders();
+
+      expect(orders.single.buyerBusinessName, 'مؤسسة الأمل للتجارة');
+      expect(orders.single.orderNumber, officialNumber);
+    });
+
     test('stores and returns the official order number', () async {
       final saved = await dataSource.saveOrder(
         referenceOrder(number: officialNumber),

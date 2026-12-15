@@ -106,8 +106,8 @@ Future<void> _upgrade(File file) async {
         .customSelect('PRAGMA user_version')
         .getSingle();
 
-    expect(database.schemaVersion, 20);
-    expect(version.read<int>('user_version'), 20);
+    expect(database.schemaVersion, 22);
+    expect(version.read<int>('user_version'), 22);
   } finally {
     await database.close();
   }
@@ -128,7 +128,7 @@ void _checkStructure(sqlite.Database db) {
   expect(column['notnull'], 0);
   expect(column['dflt_value'], isNull);
 
-  expect(db.select('PRAGMA user_version').single['user_version'], 20);
+  expect(db.select('PRAGMA user_version').single['user_version'], 22);
 
   expect(db.select('PRAGMA foreign_key_check'), isEmpty);
 
@@ -149,6 +149,117 @@ void main() {
     tearDown(() async {
       if (await directory.exists()) {
         await directory.delete(recursive: true);
+      }
+    });
+
+    test('V20 to V21 preserves existing orders and buyer identity', () async {
+      final original = sqlite.sqlite3.open(file.path);
+
+      final before = <String, List<Map<String, Object?>>>{};
+
+      try {
+        _createV19(original);
+
+        original.execute(
+          'ALTER TABLE order_records ADD COLUMN order_number TEXT NULL',
+        );
+
+        original.execute('PRAGMA user_version = 20');
+
+        original.execute(
+          'UPDATE order_records SET order_number = ? '
+          'WHERE id = (SELECT id FROM order_records ORDER BY id LIMIT 1)',
+          [_number],
+        );
+
+        for (final table in _tables) {
+          before[table] = _rows(original, table);
+        }
+
+        expect(before['order_records'], hasLength(2));
+        expect(before['order_item_records'], hasLength(2));
+        expect(before['sync_operations'], hasLength(1));
+        expect(
+          original.select('PRAGMA user_version').single['user_version'],
+          20,
+        );
+      } finally {
+        original.close();
+      }
+
+      await _upgrade(file);
+
+      final migrated = sqlite.sqlite3.open(file.path);
+
+      try {
+        _checkStructure(migrated);
+
+        final columns = migrated.select('PRAGMA table_info(order_records)');
+
+        for (final name in ['buyer_business_id', 'buyer_business_name']) {
+          final matching = columns.where((row) => row['name'] == name);
+
+          expect(matching, hasLength(1));
+          expect(matching.single['type'], 'TEXT');
+          expect(matching.single['notnull'], 0);
+        }
+
+        for (final table in _tables) {
+          final expected = before[table]!
+              .map(
+                (row) => <String, Object?>{
+                  ...row,
+                  if (table == 'order_records') 'buyer_business_id': null,
+                  if (table == 'order_records') 'buyer_business_name': null,
+                },
+              )
+              .toList();
+
+          expect(_rows(migrated, table), expected, reason: table);
+        }
+
+        migrated.execute(
+          'UPDATE order_records '
+          'SET buyer_business_id = ?, buyer_business_name = ? '
+          'WHERE order_number = ?',
+          [
+            '88888888-8888-4888-8888-888888888888',
+            'مؤسسة الأمل للتجارة',
+            _number,
+          ],
+        );
+
+        expect(migrated.select('PRAGMA foreign_key_check'), isEmpty);
+      } finally {
+        migrated.close();
+      }
+
+      await _upgrade(file);
+
+      final reopened = sqlite.sqlite3.open(file.path);
+
+      try {
+        final row = reopened.select(
+          'SELECT buyer_business_id, buyer_business_name '
+          'FROM order_records WHERE order_number = ?',
+          [_number],
+        ).single;
+
+        expect(
+          row['buyer_business_id'],
+          '88888888-8888-4888-8888-888888888888',
+        );
+
+        expect(row['buyer_business_name'], 'مؤسسة الأمل للتجارة');
+
+        expect(_rows(reopened, 'sync_operations'), before['sync_operations']);
+
+        expect(
+          reopened.select('PRAGMA integrity_check').single.values.first,
+          'ok',
+        );
+      } finally {
+        reopened.close();
       }
     });
 
@@ -184,6 +295,8 @@ void main() {
                 (row) => <String, Object?>{
                   ...row,
                   if (table == 'order_records') 'order_number': null,
+                  if (table == 'order_records') 'buyer_business_id': null,
+                  if (table == 'order_records') 'buyer_business_name': null,
                 },
               )
               .toList();

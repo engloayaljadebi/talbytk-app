@@ -169,6 +169,7 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(OrderRecipientItemResponseResource.serializer)
       ..add(OrderRecipientResource.serializer)
       ..add(OrderRecipientResponseResource.serializer)
+      ..add(OrderRecipientSummaryResource.serializer)
       ..add(OrderResource.serializer)
       ..add(OrderResponseComparisonItemResource.serializer)
       ..add(OrderResponseComparisonItemResourceSupplier.serializer)
@@ -177,6 +178,9 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(OrderResponseComparisonShow200Response.serializer)
       ..add(OrderStore201Response.serializer)
       ..add(ProductIndex200Response.serializer)
+      ..add(ProductIndex200ResponseLinks.serializer)
+      ..add(ProductIndex200ResponseMeta.serializer)
+      ..add(ProductIndex200ResponseMetaLinksInner.serializer)
       ..add(ProductResource.serializer)
       ..add(ProductStore201Response.serializer)
       ..add(RegisterRequest.serializer)
@@ -273,9 +277,6 @@ Serializers _$serializers = (Serializers().toBuilder()
               BuiltList, const [const FullType(NotificationResource)]),
           () => ListBuilder<NotificationResource>())
       ..addBuilderFactory(
-          const FullType(BuiltList, const [const FullType(OrderItemResource)]),
-          () => ListBuilder<OrderItemResource>())
-      ..addBuilderFactory(
           const FullType(
               BuiltList, const [const FullType(OrderRecipientItemResource)]),
           () => ListBuilder<OrderRecipientItemResource>())
@@ -288,6 +289,13 @@ Serializers _$serializers = (Serializers().toBuilder()
               BuiltList, const [const FullType(OrderRecipientResource)]),
           () => ListBuilder<OrderRecipientResource>())
       ..addBuilderFactory(
+          const FullType(
+              BuiltList, const [const FullType(OrderRecipientSummaryResource)]),
+          () => ListBuilder<OrderRecipientSummaryResource>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(OrderItemResource)]),
+          () => ListBuilder<OrderItemResource>())
+      ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(OrderResource)]),
           () => ListBuilder<OrderResource>())
       ..addBuilderFactory(
@@ -297,6 +305,10 @@ Serializers _$serializers = (Serializers().toBuilder()
           const FullType(BuiltList,
               const [const FullType(OrderResponseComparisonItemResource)]),
           () => ListBuilder<OrderResponseComparisonItemResource>())
+      ..addBuilderFactory(
+          const FullType(BuiltList,
+              const [const FullType(ProductIndex200ResponseMetaLinksInner)]),
+          () => ListBuilder<ProductIndex200ResponseMetaLinksInner>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(ProductResource)]),
           () => ListBuilder<ProductResource>())

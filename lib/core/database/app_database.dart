@@ -114,6 +114,12 @@ class OrderRecords extends Table {
   /// Server-issued reference, absent until the order is synchronized.
   TextColumn get orderNumber => text().nullable()();
 
+  /// Business identity recorded when the order was submitted.
+  TextColumn get buyerBusinessId => text().nullable()();
+
+  /// Server-provided commercial name at submission time.
+  TextColumn get buyerBusinessName => text().nullable()();
+
   TextColumn get status => text().withDefault(const Constant('pending'))();
 
   TextColumn get aggregateStatus =>
@@ -409,8 +415,7 @@ class EmployeeWorkScheduleRecords extends Table {
   /// Local account scope. Never inferred from a membership row.
   TextColumn get ownerUserId => text().withLength(min: 1, max: 36)();
 
-  TextColumn get businessMembershipId =>
-      text().withLength(min: 1, max: 36)();
+  TextColumn get businessMembershipId => text().withLength(min: 1, max: 36)();
 
   TextColumn get businessLocationId => text().withLength(min: 1, max: 36)();
 
@@ -446,8 +451,7 @@ class AttendanceRecords extends Table {
   /// Set after the server accepts/reconciles this local record.
   TextColumn get serverAttendanceId => text().nullable()();
 
-  TextColumn get businessMembershipId =>
-      text().withLength(min: 1, max: 36)();
+  TextColumn get businessMembershipId => text().withLength(min: 1, max: 36)();
   TextColumn get businessLocationId => text().withLength(min: 1, max: 36)();
 
   /// Immutable location timezone snapshot at the time of the punch.
@@ -505,8 +509,7 @@ class AttendanceRecords extends Table {
 class EmployeeLeaveRecords extends Table {
   TextColumn get id => text().withLength(min: 1, max: 36)();
   TextColumn get ownerUserId => text().withLength(min: 1, max: 36)();
-  TextColumn get businessMembershipId =>
-      text().withLength(min: 1, max: 36)();
+  TextColumn get businessMembershipId => text().withLength(min: 1, max: 36)();
   TextColumn get type => text().withLength(min: 1, max: 30)();
   TextColumn get startsOn => text().withLength(min: 10, max: 10)();
   TextColumn get endsOn => text().withLength(min: 10, max: 10)();
@@ -523,8 +526,7 @@ class EmployeeLeaveRecords extends Table {
 
 class BusinessMembershipCacheRecords extends Table {
   TextColumn get ownerUserId => text().withLength(min: 1, max: 36)();
-  TextColumn get businessMembershipId =>
-      text().withLength(min: 1, max: 36)();
+  TextColumn get businessMembershipId => text().withLength(min: 1, max: 36)();
   TextColumn get userId => text().withLength(min: 1, max: 36)();
   TextColumn get businessId => text().withLength(min: 1, max: 36)();
 
@@ -534,7 +536,8 @@ class BusinessMembershipCacheRecords extends Table {
   TextColumn get displayName => text().nullable()();
   TextColumn get username => text().nullable()();
   BoolColumn get pinEnrolled => boolean().withDefault(const Constant(false))();
-  IntColumn get attendancePinVersion => integer().withDefault(const Constant(0))();
+  IntColumn get attendancePinVersion =>
+      integer().withDefault(const Constant(0))();
 
   DateTimeColumn get joinedAt => dateTime()();
   IntColumn get version => integer().withDefault(const Constant(1))();
@@ -562,6 +565,15 @@ class BusinessLocationCacheRecords extends Table {
   Set<Column<Object>> get primaryKey => {ownerUserId, businessId};
 }
 
+class OrderRecipientRecords extends Table {
+  TextColumn get orderId => text()();
+  TextColumn get supplierId => text()();
+  TextColumn get supplierName => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {orderId, supplierId};
+}
+
 @DriftDatabase(
   tables: [
     ProductRecords,
@@ -579,6 +591,7 @@ class BusinessLocationCacheRecords extends Table {
     EmployeeLeaveRecords,
     BusinessMembershipCacheRecords,
     BusinessLocationCacheRecords,
+    OrderRecipientRecords,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -588,7 +601,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 20;
+  int get schemaVersion => 22;
 
   @override
   MigrationStrategy get migration {
@@ -723,6 +736,14 @@ class AppDatabase extends _$AppDatabase {
         if (from < 20 && to >= 20) {
           await _migrateToV20(m);
         }
+
+        if (from < 21 && to >= 21) {
+          await _migrateToV21(m);
+        }
+
+        if (from < 22 && to >= 22) {
+          await m.createTable(orderRecipientRecords);
+        }
       },
       beforeOpen: (details) async {
         if (!details.wasCreated && !details.hadUpgrade) {
@@ -735,7 +756,6 @@ class AppDatabase extends _$AppDatabase {
       },
     );
   }
-
 
   /// Creates only the five v18 attendance tables. Existing v1-v17 tables and
   /// data are deliberately untouched. The existence checks make this step
@@ -758,9 +778,7 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(businessLocationCacheRecords);
       }
 
-      await _createAttendanceIndexesAndConstraints(
-        validateExisting: true,
-      );
+      await _createAttendanceIndexesAndConstraints(validateExisting: true);
     });
   }
 
@@ -797,6 +815,47 @@ class AppDatabase extends _$AppDatabase {
   }
 
   /// Adds the official order reference without rebuilding existing orders.
+  Future<void> _migrateToV21(Migrator m) async {
+    final columns = await customSelect(
+      "PRAGMA table_info('order_records');",
+    ).get();
+
+    if (columns.isEmpty) {
+      throw StateError('Cannot migrate a missing order_records table.');
+    }
+
+    final existing = {for (final row in columns) row.read<String>('name'): row};
+
+    for (final name in ['buyer_business_id', 'buyer_business_name']) {
+      final column = existing[name];
+
+      if (column == null) {
+        continue;
+      }
+
+      final type = column.read<String>('type').toUpperCase();
+      final notNull = column.read<int>('notnull');
+      final primaryKey = column.read<int>('pk');
+
+      if (type != 'TEXT' ||
+          notNull != 0 ||
+          primaryKey != 0 ||
+          column.data['dflt_value'] != null) {
+        throw StateError(
+          'Incompatible existing order business identity column: $name',
+        );
+      }
+    }
+
+    if (!existing.containsKey('buyer_business_id')) {
+      await m.addColumn(orderRecords, orderRecords.buyerBusinessId);
+    }
+
+    if (!existing.containsKey('buyer_business_name')) {
+      await m.addColumn(orderRecords, orderRecords.buyerBusinessName);
+    }
+  }
+
   Future<void> _migrateToV20(Migrator m) async {
     final columns = await customSelect(
       "PRAGMA table_info('order_records');",
@@ -841,11 +900,10 @@ class AppDatabase extends _$AppDatabase {
       'attendance_records': {'id'},
       'employee_leave_records': {'id'},
       'business_membership_cache_records': {
-        'owner_user_id', 'business_membership_id',
+        'owner_user_id',
+        'business_membership_id',
       },
-      'business_location_cache_records': {
-        'owner_user_id', 'business_id',
-      },
+      'business_location_cache_records': {'owner_user_id', 'business_id'},
     };
 
     for (final table in allTables) {
@@ -854,18 +912,11 @@ class AppDatabase extends _$AppDatabase {
 
       if (expectedKey == null) continue;
 
-      final rows = await customSelect(
-        "PRAGMA table_info('$name');",
-      ).get();
+      final rows = await customSelect("PRAGMA table_info('$name');").get();
 
-      final actual = {
-        for (final row in rows)
-          row.read<String>('name'): row,
-      };
+      final actual = {for (final row in rows) row.read<String>('name'): row};
 
-      final expected = table.$columns
-          .map((column) => column.name)
-          .toSet();
+      final expected = table.$columns.map((column) => column.name).toSet();
 
       if (actual.length != expected.length ||
           !actual.keys.toSet().containsAll(expected)) {
@@ -874,8 +925,7 @@ class AppDatabase extends _$AppDatabase {
 
       final actualKey = {
         for (final row in rows)
-          if (row.read<int>('pk') > 0)
-            row.read<String>('name'),
+          if (row.read<int>('pk') > 0) row.read<String>('name'),
       };
 
       if (actualKey.length != expectedKey.length ||
@@ -904,7 +954,10 @@ class AppDatabase extends _$AppDatabase {
         .toSet();
 
     if (!syncNames.containsAll([
-      'owner_user_id', 'entity_type', 'status', 'created_at',
+      'owner_user_id',
+      'entity_type',
+      'status',
+      'created_at',
     ])) {
       throw StateError('Incompatible SyncOperations layout for v18');
     }
@@ -1189,8 +1242,7 @@ class AppDatabase extends _$AppDatabase {
       return sql
           .trim()
           .replaceFirst(
-            RegExp(r'\s+IF\s+NOT\s+EXISTS\s+',
-                caseSensitive: false),
+            RegExp(r'\s+IF\s+NOT\s+EXISTS\s+', caseSensitive: false),
             ' ',
           )
           .replaceFirst(RegExp(r';\s*$'), '')
@@ -1203,10 +1255,7 @@ class AppDatabase extends _$AppDatabase {
       "WHERE type IN ('index', 'trigger') AND sql IS NOT NULL;",
     ).get();
 
-    final byName = {
-      for (final row in existing)
-        row.read<String>('name'): row,
-    };
+    final byName = {for (final row in existing) row.read<String>('name'): row};
 
     var changed = false;
 
@@ -1243,14 +1292,11 @@ class AppDatabase extends _$AppDatabase {
           throw StateError('Unexpected schema object collision: $name');
         }
 
-        if (normalizeSql(old.read<String>('sql')) ==
-            normalizeSql(statement)) {
+        if (normalizeSql(old.read<String>('sql')) == normalizeSql(statement)) {
           continue;
         }
 
-        await customStatement(
-          'DROP ${type.toUpperCase()} "$name";',
-        );
+        await customStatement('DROP ${type.toUpperCase()} "$name";');
       }
 
       await customStatement(statement);
@@ -1268,9 +1314,7 @@ class AppDatabase extends _$AppDatabase {
           'attendance_records',
           'employee_leave_records',
         ]) {
-          await customStatement(
-            'UPDATE "$table" SET id = id;',
-          );
+          await customStatement('UPDATE "$table" SET id = id;');
         }
 
         await customStatement(
@@ -1279,12 +1323,8 @@ class AppDatabase extends _$AppDatabase {
           "WHERE entity_type = 'attendance';",
         );
       } finally {
-        await customStatement(
-          'ROLLBACK TO SAVEPOINT talbytk_v18_validate;',
-        );
-        await customStatement(
-          'RELEASE SAVEPOINT talbytk_v18_validate;',
-        );
+        await customStatement('ROLLBACK TO SAVEPOINT talbytk_v18_validate;');
+        await customStatement('RELEASE SAVEPOINT talbytk_v18_validate;');
       }
     }
   }

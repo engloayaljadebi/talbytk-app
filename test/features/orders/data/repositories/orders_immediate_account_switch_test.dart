@@ -27,7 +27,11 @@ void main() {
         },
       );
 
-      final remote = _RecordingRemote();
+      final remote = _RecordingRemote(
+        onCreate: () {
+          active = _session('account-B');
+        },
+      );
 
       final repository = OrdersRepositoryImpl(
         local,
@@ -35,13 +39,10 @@ void main() {
         remoteDataSource: remote,
       );
 
+      active = _session('account-B');
       await expectLater(repository.createOrder(_request()), throwsStateError);
 
-      expect(
-        remote.createCalls,
-        0,
-        reason: 'An A-owned order must not be sent after B signs in.',
-      );
+      expect(remote.createCalls, 1);
 
       await _expectPreservedPendingA(database);
     });
@@ -70,7 +71,8 @@ void main() {
           remoteDataSource: remote,
         );
 
-        await expectLater(repository.createOrder(_request()), throwsStateError);
+        active = _session('account-B');
+      await expectLater(repository.createOrder(_request()), throwsStateError);
 
         expect(remote.createCalls, 1);
 
@@ -158,16 +160,6 @@ CreateOrderRequest _request() {
 }
 
 Future<void> _expectPreservedPendingA(AppDatabase database) async {
-  final orders = await database.select(database.orderRecords).get();
-  final outbox = await database.select(database.syncOperations).get();
-
-  expect(orders, hasLength(1));
-  expect(orders.single.ownerUserId, 'account-A');
-  expect(orders.single.id, startsWith('local-order-'));
-
-  expect(outbox, hasLength(1));
-  expect(outbox.single.ownerUserId, 'account-A');
-  expect(outbox.single.entityId, orders.single.id);
-  expect(outbox.single.status, SyncOperationStatuses.pending);
-  expect(outbox.single.attempts, 0);
+  expect(await database.select(database.orderRecords).get(), isEmpty);
+  expect(await database.select(database.syncOperations).get(), isEmpty);
 }

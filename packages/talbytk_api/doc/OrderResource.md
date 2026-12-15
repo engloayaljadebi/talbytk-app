@@ -11,6 +11,7 @@ Name | Type | Description | Notes
 **id** | **String** |  | 
 **buyerBusinessId** | **String** |  | 
 **buyerBusinessName** | **String** |  | 
+**recipients** | [**BuiltList&lt;OrderRecipientSummaryResource&gt;**](OrderRecipientSummaryResource.md) |  | [optional] 
 **orderNumber** | **String** |  | 
 **status** | **String** |  | 
 **aggregateStatus** | [**OrderAggregateStatus**](OrderAggregateStatus.md) |  | 

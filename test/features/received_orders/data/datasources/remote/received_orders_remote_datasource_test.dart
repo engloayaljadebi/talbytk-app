@@ -67,6 +67,9 @@ void main() {
             {
               'id': recipientId,
               'order_id': orderId,
+              'buyer_business_id': '88888888-8888-4888-8888-888888888888',
+              'buyer_business_name': 'Buyer Business',
+              'buyer_business_governorate': 'Sanaa',
               'order_number': 'TK-000000000125',
               'supplier_id': businessId,
               'supplier_name': 'Supplier One',
@@ -113,14 +116,16 @@ void main() {
       final mapped = ReceivedOrdersMapper.fromResource(recipient);
       expect(mapped.orderNumber, 'TK-000000000125');
       expect(mapped.orderId, orderId);
+      expect(mapped.buyerBusinessId, '88888888-8888-4888-8888-888888888888');
+      expect(mapped.buyerBusinessName, 'Buyer Business');
+      expect(mapped.buyerBusinessGovernorate, 'Sanaa');
+      expect(mapped.supplierName, 'Supplier One');
+      expect(mapped.buyerBusinessStreetAddress, isNull);
+      expect(mapped.buyerBusinessContactPhone, isNull);
       expect(mapped.id, recipientId);
 
-      final legacyRecipient = recipient.rebuild(
-        (b) => b..orderNumber = null,
-      );
-      final legacyMapped = ReceivedOrdersMapper.fromResource(
-        legacyRecipient,
-      );
+      final legacyRecipient = recipient.rebuild((b) => b..orderNumber = null);
+      final legacyMapped = ReceivedOrdersMapper.fromResource(legacyRecipient);
       expect(legacyMapped.orderNumber, isNull);
       expect(legacyMapped.orderId, orderId);
       expect(legacyMapped.id, recipientId);
@@ -287,6 +292,9 @@ void main() {
             'data': {
               'id': recipientId,
               'order_id': orderId,
+              'buyer_business_id': '88888888-8888-4888-8888-888888888888',
+              'buyer_business_name': 'Buyer Business',
+              'buyer_business_governorate': 'Sanaa',
               'order_number': 'TK-000000000125',
               'supplier_id': businessId,
               'supplier_name': 'Supplier One',
@@ -328,6 +336,12 @@ void main() {
         final mapped = ReceivedOrdersMapper.fromResource(result);
         expect(mapped.orderNumber, 'TK-000000000125');
         expect(mapped.orderId, orderId);
+        expect(mapped.buyerBusinessId, '88888888-8888-4888-8888-888888888888');
+        expect(mapped.buyerBusinessName, 'Buyer Business');
+        expect(mapped.buyerBusinessGovernorate, 'Sanaa');
+        expect(mapped.supplierName, 'Supplier One');
+        expect(mapped.buyerBusinessStreetAddress, isNull);
+        expect(mapped.buyerBusinessContactPhone, isNull);
         expect(mapped.id, recipientId);
         expect(mapped.items.single.itemType, 'manual');
         expect(mapped.items.single.productId, isNull);

@@ -43,10 +43,15 @@ class OrdersLocalDataSource implements OrdersDataSource {
 
       lease.ensureCurrent();
 
+      final recipients = await _loadRecipientsForOrder(orderRow.id);
+
       orders.add(
         OrderModel(
           id: orderRow.id,
           orderNumber: orderRow.orderNumber,
+          buyerBusinessId: orderRow.buyerBusinessId,
+          buyerBusinessName: orderRow.buyerBusinessName,
+          recipients: recipients,
           status: orderRow.status,
           aggregateStatus: orderRow.aggregateStatus,
           items: itemRows.map(_itemRecordToModel).toList(growable: false),
@@ -97,10 +102,15 @@ class OrdersLocalDataSource implements OrdersDataSource {
         _database.orderItemRecords,
       )..where((table) => table.orderId.equals(row.id))).get();
       lease.ensureCurrent();
+      final recipients = await _loadRecipientsForOrder(row.id);
+      lease.ensureCurrent();
       orders.add(
         OrderModel(
           id: row.id,
           orderNumber: row.orderNumber,
+          buyerBusinessId: row.buyerBusinessId,
+          buyerBusinessName: row.buyerBusinessName,
+          recipients: recipients,
           status: row.status,
           aggregateStatus: row.aggregateStatus,
           items: itemRows.map(_itemRecordToModel).toList(growable: false),
@@ -146,10 +156,15 @@ class OrdersLocalDataSource implements OrdersDataSource {
         _database.orderItemRecords,
       )..where((table) => table.orderId.equals(row.id))).get();
       lease.ensureCurrent();
+      final recipients = await _loadRecipientsForOrder(row.id);
+      lease.ensureCurrent();
       orders.add(
         OrderModel(
           id: row.id,
           orderNumber: row.orderNumber,
+          buyerBusinessId: row.buyerBusinessId,
+          buyerBusinessName: row.buyerBusinessName,
+          recipients: recipients,
           status: row.status,
           aggregateStatus: row.aggregateStatus,
           items: itemRows.map(_itemRecordToModel).toList(growable: false),
@@ -242,12 +257,15 @@ class OrdersLocalDataSource implements OrdersDataSource {
 
     return OrderModel(
       id: order.id,
+      orderNumber: savedOrderNumber,
+      buyerBusinessId: order.buyerBusinessId,
+      buyerBusinessName: order.buyerBusinessName,
+      recipients: order.recipients,
       status: order.status,
       aggregateStatus: order.aggregateStatus,
       items: order.items,
       createdAt: order.createdAt.toUtc(),
       notes: order.notes,
-      orderNumber: savedOrderNumber,
     );
   }
 
@@ -271,6 +289,10 @@ class OrdersLocalDataSource implements OrdersDataSource {
       );
 
       lease.ensureCurrent();
+
+      await (_database.delete(
+        _database.orderRecipientRecords,
+      )..where((table) => table.orderId.equals(localOrderId))).go();
 
       await (_database.delete(
         _database.orderItemRecords,
@@ -323,6 +345,10 @@ class OrdersLocalDataSource implements OrdersDataSource {
       );
 
       lease.ensureCurrent();
+
+      await (_database.delete(
+        _database.orderRecipientRecords,
+      )..where((table) => table.orderId.equals(localOrderId))).go();
 
       await (_database.delete(
         _database.orderItemRecords,
@@ -476,6 +502,10 @@ class OrdersLocalDataSource implements OrdersDataSource {
           .toList(growable: false);
 
       if (staleServerOrderIds.isNotEmpty) {
+        await (_database.delete(
+          _database.orderRecipientRecords,
+        )..where((table) => table.orderId.isIn(staleServerOrderIds))).go();
+
         await (_database.delete(
           _database.orderItemRecords,
         )..where((table) => table.orderId.isIn(staleServerOrderIds))).go();
@@ -638,6 +668,24 @@ class OrdersLocalDataSource implements OrdersDataSource {
     }
 
     final effectiveNumber = storedNumber ?? incomingNumber;
+    final storedBuyerId = existing?.buyerBusinessId?.trim();
+    final incomingBuyerId = order.buyerBusinessId?.trim();
+    if (storedBuyerId != null &&
+        storedBuyerId.isNotEmpty &&
+        incomingBuyerId != null &&
+        incomingBuyerId.isNotEmpty &&
+        storedBuyerId != incomingBuyerId) {
+      throw StateError('Conflicting buyer_business_id for order ${order.id}.');
+    }
+    final effectiveBuyerId =
+        (storedBuyerId != null && storedBuyerId.isNotEmpty)
+            ? storedBuyerId
+            : incomingBuyerId;
+    final effectiveBuyerName =
+        (existing?.buyerBusinessName != null &&
+                existing!.buyerBusinessName!.trim().isNotEmpty)
+            ? existing.buyerBusinessName
+            : order.buyerBusinessName;
 
     await _database
         .into(_database.orderRecords)
@@ -645,6 +693,8 @@ class OrdersLocalDataSource implements OrdersDataSource {
           OrderRecordsCompanion.insert(
             id: order.id,
             orderNumber: Value(effectiveNumber),
+            buyerBusinessId: Value(effectiveBuyerId),
+            buyerBusinessName: Value(effectiveBuyerName),
             ownerUserId: Value(effectiveOwner),
             status: Value(order.status),
             aggregateStatus: Value(order.aggregateStatus),
@@ -657,6 +707,10 @@ class OrdersLocalDataSource implements OrdersDataSource {
     await (_database.delete(
       _database.orderItemRecords,
     )..where((OrderItemRecords table) => table.orderId.equals(order.id))).go();
+
+    if (order.recipients.isNotEmpty) {
+      await _saveRecipients(order.id, order.recipients);
+    }
 
     for (int index = 0; index < order.items.length; index++) {
       final OrderItemModel item = order.items[index];
@@ -687,6 +741,7 @@ class OrdersLocalDataSource implements OrdersDataSource {
 
   Map<String, Object?> _createOrderPayload(CreateOrderModel request) {
     return <String, Object?>{
+      'buyerBusinessId': request.buyerBusinessId,
       'idempotencyKey': request.idempotencyKey,
       'notes': request.notes,
       'supplierIds': request.supplierIds,
@@ -724,5 +779,33 @@ class OrdersLocalDataSource implements OrdersDataSource {
       unit: row.unit,
       note: row.note,
     );
+  }
+
+  Future<List<OrderSupplierModel>> _loadRecipientsForOrder(String orderId) async {
+    final rows = await (_database.select(_database.orderRecipientRecords)
+          ..where((t) => t.orderId.equals(orderId)))
+        .get();
+    return rows
+        .map((r) => OrderSupplierModel(id: r.supplierId, name: r.supplierName))
+        .toList(growable: false);
+  }
+
+  Future<void> _saveRecipients(
+    String orderId,
+    List<OrderSupplierModel> recipients,
+  ) async {
+    await (_database.delete(_database.orderRecipientRecords)
+          ..where((t) => t.orderId.equals(orderId)))
+        .go();
+
+    for (final recipient in recipients) {
+      await _database.into(_database.orderRecipientRecords).insertOnConflictUpdate(
+            OrderRecipientRecordsCompanion.insert(
+              orderId: orderId,
+              supplierId: recipient.id,
+              supplierName: recipient.name,
+            ),
+          );
+    }
   }
 }

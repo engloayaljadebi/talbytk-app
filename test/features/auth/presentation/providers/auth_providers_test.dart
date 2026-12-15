@@ -90,6 +90,7 @@ void main() {
 
       await local.createOrder(
         CreateOrderModel(
+          buyerBusinessId: '88888888-8888-4888-8888-888888888888',
           supplierIds: const ['supplier-1'],
           items: const [
             OrderItemModel(

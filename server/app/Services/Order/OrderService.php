@@ -153,7 +153,7 @@ class OrderService
                 }
             }
 
-            return $order->refresh()->load('items');
+            return $order->refresh()->load(['items', 'recipients']);
         });
 
         return $this->withAggregateStatus($order);
@@ -219,7 +219,7 @@ class OrderService
             );
         }
 
-        return $order->loadMissing('items');
+        return $order->loadMissing(['items', 'recipients']);
     }
 
     /**

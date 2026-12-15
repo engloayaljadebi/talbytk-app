@@ -11,6 +11,11 @@ abstract interface class ReceivedOrdersRemoteDataSource {
     required String businessId,
   });
 
+  Future<api.OrderRecipientResource> getReceivedOrderDetail(
+    String businessId,
+    String recipientId,
+  );
+
   Future<api.OrderRecipientResponseResource> submitResponse({
     required String businessId,
     required String recipientId,
@@ -59,6 +64,35 @@ final class ReceivedOrdersRemoteDataSourceImpl
 
     if (body == null) {
       throw StateError('Received orders response does not contain data.');
+    }
+
+    return body.data;
+  }
+
+  @override
+  Future<api.OrderRecipientResource> getReceivedOrderDetail(
+    String businessId,
+    String recipientId,
+  ) async {
+    final business = businessId.trim();
+    final recipient = recipientId.trim();
+    if (business.isEmpty || recipient.isEmpty) {
+      throw ArgumentError('Business id and recipient id cannot be empty.');
+    }
+
+    final authExtra = _apiClient.captureProtectedRequestAuthExtra();
+
+    final response = await _apiClient.supplierOrders.supplierOrderShow(
+      business: business,
+      recipient: recipient,
+      extra: authExtra,
+    );
+
+    _apiClient.ensureProtectedRequestAuthCurrent(authExtra);
+
+    final body = response.data;
+    if (body == null) {
+      throw StateError('Received order detail response does not contain data.');
     }
 
     return body.data;

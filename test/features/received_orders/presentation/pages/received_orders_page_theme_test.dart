@@ -12,6 +12,11 @@ import 'package:talbytk/features/received_orders/presentation/pages/received_ord
 import 'package:talbytk/features/received_orders/presentation/providers/received_orders_provider.dart';
 
 final class _MockReceivedOrdersRepository implements ReceivedOrdersRepository {
+  @override
+  Future<ReceivedOrderEntity> getReceivedOrderDetail({
+    required String businessId,
+    required String recipientId,
+  }) => throw UnimplementedError();
   List<ReceivedOrderEntity> orders = [];
 
   @override
@@ -49,6 +54,10 @@ ReceivedOrderEntity _createSampleOrder({
   return ReceivedOrderEntity(
     id: 'recipient-1',
     orderId: 'order-12345678',
+    buyerBusinessName: 'متجر تجريبي',
+    buyerBusinessGovernorate: 'صنعاء',
+    buyerBusinessStreetAddress: 'عنوان خاص للاختبار',
+    buyerBusinessContactPhone: '000000000',
     supplierId: 'business-1',
     supplierName: 'مورد تجريبي',
     orderStatus: 'pending',
@@ -122,6 +131,11 @@ void main() {
       expect(gradient.colors.first, equals(theme.colorScheme.surface));
       expect(gradient.colors.last, isNot(equals(gradient.colors.first)));
 
+      expect(find.text('مقدم الطلب: متجر تجريبي'), findsOneWidget);
+      expect(find.text('المحافظة: صنعاء'), findsOneWidget);
+      expect(find.text('مستلم الطلب: مورد تجريبي'), findsOneWidget);
+      expect(find.textContaining('عنوان خاص للاختبار'), findsNothing);
+      expect(find.textContaining('000000000'), findsNothing);
       expect(find.text('الطلبات'), findsOneWidget);
       expect(find.text('الطلبات المستلمة'), findsOneWidget);
       expect(find.byType(AppStatusBadge), findsOneWidget);

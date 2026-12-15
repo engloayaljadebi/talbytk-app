@@ -338,6 +338,22 @@ class OrderRecipientRoutingApiTest extends TestCase
             ->postJson('/api/v1/orders', $firstPayload)
             ->assertCreated();
 
+        $expectedRecipients = [
+            [
+                'supplier_id' => $supplierA->id,
+                'supplier_name' => $supplierA->name,
+            ],
+            [
+                'supplier_id' => $supplierB->id,
+                'supplier_name' => $supplierB->name,
+            ],
+        ];
+
+        $this->assertEqualsCanonicalizing(
+            $expectedRecipients,
+            $first->json('data.recipients'),
+        );
+
         $secondPayload = $firstPayload;
 
         $secondPayload['supplier_ids'] = [
@@ -358,6 +374,35 @@ class OrderRecipientRoutingApiTest extends TestCase
             $first->json('data.id'),
             $second->json('data.id'),
         );
+
+        $this->assertEqualsCanonicalizing(
+            $expectedRecipients,
+            $second->json('data.recipients'),
+        );
+
+        foreach (['/api/v1/orders', '/api/v1/orders?page=1&per_page=20'] as $url) {
+            $index = $this
+                ->withToken($this->tokenFor($user))
+                ->getJson($url)
+                ->assertOk();
+
+            $this->assertSame(
+                $first->json('data.id'),
+                $index->json('data.0.id'),
+            );
+
+            $this->assertEqualsCanonicalizing(
+                $expectedRecipients,
+                $index->json('data.0.recipients'),
+            );
+
+            foreach ($index->json('data.0.recipients') as $recipient) {
+                $this->assertEqualsCanonicalizing(
+                    ['supplier_id', 'supplier_name'],
+                    array_keys($recipient),
+                );
+            }
+        }
 
         $this->assertDatabaseCount('orders', 1);
         $this->assertDatabaseCount('order_recipients', 2);

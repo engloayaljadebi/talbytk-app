@@ -5,6 +5,11 @@ abstract interface class ReceivedOrdersRepository {
     required String businessId,
   });
 
+  Future<ReceivedOrderEntity> getReceivedOrderDetail({
+    required String businessId,
+    required String recipientId,
+  });
+
   Future<ReceivedOrderResponseEntity> submitResponse({
     required String businessId,
     required String recipientId,

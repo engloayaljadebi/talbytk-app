@@ -213,6 +213,14 @@ final class _FakeAuthRepository implements AuthRepository {
 
 final class _FakeReceivedOrdersRepository implements ReceivedOrdersRepository {
   @override
+  Future<ReceivedOrderEntity> getReceivedOrderDetail({
+    required String businessId,
+    required String recipientId,
+  }) async {
+    throw StateError('Received order not found');
+  }
+
+  @override
   Future<List<ReceivedOrderEntity>> getReceivedOrders({
     required String businessId,
   }) async => const <ReceivedOrderEntity>[];

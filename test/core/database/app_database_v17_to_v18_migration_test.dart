@@ -26,13 +26,21 @@ Map<String, Object?> schemaObjects(sqlite.Database db) {
   };
 }
 
-String expectedV20OrderSchema(String originalSql) {
+String expectedV21OrderSchema(String originalSql) {
   final expected = sqlite.sqlite3.openInMemory();
 
   try {
     expected.execute(originalSql);
     expected.execute(
       'ALTER TABLE "order_records" ADD COLUMN "order_number" TEXT NULL',
+    );
+
+    expected.execute(
+      'ALTER TABLE "order_records" ADD COLUMN "buyer_business_id" TEXT NULL',
+    );
+
+    expected.execute(
+      'ALTER TABLE "order_records" ADD COLUMN "buyer_business_name" TEXT NULL',
     );
 
     return expected
@@ -170,13 +178,13 @@ void main() {
 
     try {
       await upgraded.customSelect('SELECT 1;').get();
-      expect(upgraded.schemaVersion, 20);
+      expect(upgraded.schemaVersion, 22);
 
       final version = await upgraded
           .customSelect('PRAGMA user_version;')
           .getSingle();
 
-      expect(version.read<int>('user_version'), 20);
+      expect(version.read<int>('user_version'), 22);
     } finally {
       await upgraded.close();
     }
@@ -192,7 +200,7 @@ void main() {
         expect(
           newSchema[entry.key],
           entry.key == 'table:order_records'
-              ? expectedV20OrderSchema(entry.value as String)
+              ? expectedV21OrderSchema(entry.value as String)
               : entry.value,
           reason: 'Legacy schema changed: ${entry.key}',
         );
@@ -209,7 +217,12 @@ void main() {
           unorderedEquals(
             entry.key == 'order_records'
                 ? entry.value.map(
-                    (row) => <String, Object?>{...row, 'order_number': null},
+                    (row) => <String, Object?>{
+                      ...row,
+                      'order_number': null,
+                      'buyer_business_id': null,
+                      'buyer_business_name': null,
+                    },
                   )
                 : entry.value,
           ),
@@ -224,7 +237,7 @@ void main() {
           .map((key) => key.substring(6))
           .toSet();
 
-      expect(addedTables, attendanceTables.toSet());
+      expect(addedTables, {...attendanceTables, 'order_recipient_records'});
 
       for (final table in attendanceTables) {
         expect(
@@ -272,7 +285,7 @@ void main() {
         ),
       );
 
-      expect(migrated.select('PRAGMA user_version;').single.values.single, 20);
+      expect(migrated.select('PRAGMA user_version;').single.values.single, 22);
 
       expect(
         migrated.select('PRAGMA integrity_check;').single.values.single,

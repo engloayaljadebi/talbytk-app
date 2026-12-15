@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:uuid/uuid.dart';
 import 'package:talbytk/core/widgets/order_reference_number.dart';
 import 'package:talbytk/core/theme/app_spacing.dart';
 import 'package:talbytk/core/theme/app_text_styles.dart';
@@ -9,6 +10,7 @@ import 'package:talbytk/features/auth/presentation/providers/account_session_fen
 import 'package:talbytk/features/cart/domain/entities/cart_item_entity.dart';
 import 'package:talbytk/features/cart/presentation/controllers/cart_controller.dart';
 import 'package:talbytk/features/cart/presentation/providers/cart_provider.dart';
+import 'package:talbytk/features/business/domain/entities/business_entity.dart';
 import 'package:talbytk/features/business/presentation/providers/business_provider.dart';
 import 'package:talbytk/features/orders/domain/entities/orders_entity.dart';
 import 'package:talbytk/features/orders/presentation/providers/orders_provider.dart';
@@ -157,6 +159,7 @@ class CartPage extends ConsumerWidget {
       return;
     }
 
+    if (!context.mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -370,6 +373,7 @@ class CartPage extends ConsumerWidget {
     }
 
     if (!loaded) {
+      if (!context.mounted) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -386,9 +390,9 @@ class CartPage extends ConsumerWidget {
     }
 
     final suppliers = supplierDiscoveryController.state.suppliers;
-    final usingCachedSuppliers = supplierDiscoveryController.state.isFromCache;
 
     if (suppliers.isEmpty) {
+      if (!context.mounted) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -420,6 +424,7 @@ class CartPage extends ConsumerWidget {
     final currentItems = cart.items;
 
     if (currentItems.isEmpty) {
+      if (!context.mounted) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -486,8 +491,42 @@ class CartPage extends ConsumerWidget {
       return;
     }
 
+    final BusinessEntity? selectedBusiness = activeBusinesses.length == 1
+        ? activeBusinesses.first
+        : await showDialog<BusinessEntity>(
+            context: context,
+            builder: (dialogContext) => AlertDialog(
+              title: const Text('اختر النشاط التجاري مقدم الطلب'),
+              content: SizedBox(
+                width: double.maxFinite,
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: activeBusinesses.length,
+                  separatorBuilder: (_, _) => const Divider(height: 1),
+                  itemBuilder: (_, index) {
+                    final business = activeBusinesses[index];
+                    return ListTile(
+                      title: Text(business.name),
+                      onTap: () => Navigator.of(dialogContext).pop(business),
+                    );
+                  },
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: const Text('إلغاء'),
+                ),
+              ],
+            ),
+          );
+
+    if (selectedBusiness == null || !context.mounted) {
+      return;
+    }
+
     final request = CreateOrderRequest(
-      buyerBusinessId: activeBusinesses.first.id,
+      buyerBusinessId: selectedBusiness.id,
       supplierIds: selectedSuppliers.toList()..sort(),
       notes: reviewResult,
       items: submittedItems
@@ -520,33 +559,39 @@ class CartPage extends ConsumerWidget {
     );
 
     final ordersController = ref.read(ordersProvider);
+    final attemptKey = const Uuid().v4();
+    var currentRequest = CreateOrderRequest(
+      buyerBusinessId: selectedBusiness.id,
+      supplierIds: selectedSuppliers.toList()..sort(),
+      notes: reviewResult,
+      idempotencyKey: attemptKey,
+      items: request.items,
+    );
 
-    final createdOrder = await ordersController.createOrder(request);
-
-    if (!context.mounted ||
-        !sessionLease.isCurrent ||
-        !identical(ref.read(cartProvider), cart)) {
-      return;
-    }
+    var createdOrder = await ordersController.createOrder(currentRequest);
 
     if (createdOrder == null) {
-      // احتفظ بنص الملاحظة عند الفشل لإعادة عرضه في حوار المراجعة التالي،
-      // دون استبدال ملاحظات الأصناف (item.note).
       if (reviewResult.isEmpty) {
         drafts.remove(draftKey);
       } else {
         drafts[draftKey] = reviewResult;
       }
 
+      final isAmbiguous = ordersController.state.submissionFailureKind ==
+          OrderSubmissionFailureKind.ambiguous;
+
+      if (!context.mounted) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
             content: Text(
-              ordersController.state.errorMessage ??
-                  'تعذر إرسال الطلبية، حاول مرة أخرى',
+              isAmbiguous
+                  ? 'تعذر تأكيد حالة الطلب: ربما تم استلام طلبك. تحقق من حالة الطلب قبل إعادة الإرسال.'
+                  : 'تعذر الاتصال بالإنترنت: لم يتم إرسال طلبك. تم الاحتفاظ بجميع المنتجات في السلة.',
             ),
             backgroundColor: AppColors.errorStrong,
+            duration: const Duration(seconds: 3),
           ),
         );
 
@@ -558,17 +603,20 @@ class CartPage extends ConsumerWidget {
     // مسح الملاحظات المعلقة بعد الإرسال الناجح.
     drafts.remove(draftKey);
 
+    final refNumber = OrderReferenceNumber.validNumber(createdOrder.orderNumber);
+    final recipientCount = createdOrder.recipients.isNotEmpty
+        ? createdOrder.recipients.length
+        : selectedSuppliers.length;
+
+    if (!context.mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
           content: Text(
-            usingCachedSuppliers
-                ? 'تم حفظ الطلبية محليًا، وسيظهر رقم الطلب بعد المزامنة.'
-                : OrderReferenceNumber.validNumber(createdOrder.orderNumber) !=
-                      null
-                ? 'تم حفظ الطلبية رقم ${OrderReferenceNumber.validNumber(createdOrder.orderNumber)}، ويمكنك متابعتها من الطلبات.'
-                : 'تم حفظ الطلبية، وسيظهر رقم الطلب بعد المزامنة.',
+            refNumber != null
+                ? 'تم إرسال طلبك بنجاح ($refNumber) باسم ${selectedBusiness.name} إلى $recipientCount جهات.'
+                : 'تم إرسال طلبك بنجاح باسم ${selectedBusiness.name} إلى $recipientCount جهات.',
           ),
           backgroundColor: AppColors.successStrong,
         ),
