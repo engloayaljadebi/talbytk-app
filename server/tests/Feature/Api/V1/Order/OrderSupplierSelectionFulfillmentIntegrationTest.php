@@ -15,10 +15,12 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Tests\Support\BuildsBusinessMarkets;
+use Tests\Concerns\CreatesBuyerBusiness;
 use Tests\TestCase;
 
 class OrderSupplierSelectionFulfillmentIntegrationTest extends TestCase
 {
+    use CreatesBuyerBusiness;
     use BuildsBusinessMarkets;
     use RefreshDatabase;
 
@@ -318,6 +320,7 @@ class OrderSupplierSelectionFulfillmentIntegrationTest extends TestCase
         $order = app(OrderService::class)->create(
             $buyer,
             [
+            'buyer_business_id' => $this->createBuyerBusinessFor($buyer)->id,
                 'notes' => 'Selection fulfillment integration',
                 'supplier_ids' => [$supplier->id],
                 'items' => [

@@ -19,10 +19,12 @@ use RuntimeException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Tests\Concerns\CleansOrdersBeforeRollback;
 use Tests\Support\BuildsBusinessMarkets;
+use Tests\Concerns\CreatesBuyerBusiness;
 use Tests\TestCase;
 
 class OrderResponseComparisonConcurrencyTest extends TestCase
 {
+    use CreatesBuyerBusiness;
     use BuildsBusinessMarkets;
     use CleansOrdersBeforeRollback;
 
@@ -47,6 +49,7 @@ class OrderResponseComparisonConcurrencyTest extends TestCase
         $order = app(OrderService::class)->create(
             $buyer,
             [
+            'buyer_business_id' => $this->createBuyerBusinessFor($buyer)->id,
                 'notes' => 'Concurrent supplier selection order',
                 'supplier_ids' => [$supplier->id],
                 'items' => [

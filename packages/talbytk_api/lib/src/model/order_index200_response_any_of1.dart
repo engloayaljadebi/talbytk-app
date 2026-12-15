@@ -3,10 +3,10 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:talbytk_api/src/model/product_index200_response_links.dart';
+import 'package:talbytk_api/src/model/notification_index200_response_links.dart';
 import 'package:built_collection/built_collection.dart';
 import 'package:talbytk_api/src/model/order_resource.dart';
-import 'package:talbytk_api/src/model/product_index200_response_meta.dart';
+import 'package:talbytk_api/src/model/notification_index200_response_meta.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -24,10 +24,10 @@ abstract class OrderIndex200ResponseAnyOf1 implements Built<OrderIndex200Respons
   BuiltList<OrderResource> get data;
 
   @BuiltValueField(wireName: r'links')
-  ProductIndex200ResponseLinks get links;
+  NotificationIndex200ResponseLinks get links;
 
   @BuiltValueField(wireName: r'meta')
-  ProductIndex200ResponseMeta get meta;
+  NotificationIndex200ResponseMeta get meta;
 
   OrderIndex200ResponseAnyOf1._();
 
@@ -60,12 +60,12 @@ class _$OrderIndex200ResponseAnyOf1Serializer implements PrimitiveSerializer<Ord
     yield r'links';
     yield serializers.serialize(
       object.links,
-      specifiedType: const FullType(ProductIndex200ResponseLinks),
+      specifiedType: const FullType(NotificationIndex200ResponseLinks),
     );
     yield r'meta';
     yield serializers.serialize(
       object.meta,
-      specifiedType: const FullType(ProductIndex200ResponseMeta),
+      specifiedType: const FullType(NotificationIndex200ResponseMeta),
     );
   }
 
@@ -100,15 +100,15 @@ class _$OrderIndex200ResponseAnyOf1Serializer implements PrimitiveSerializer<Ord
         case r'links':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(ProductIndex200ResponseLinks),
-          ) as ProductIndex200ResponseLinks;
+            specifiedType: const FullType(NotificationIndex200ResponseLinks),
+          ) as NotificationIndex200ResponseLinks;
           result.links.replace(valueDes);
           break;
         case r'meta':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(ProductIndex200ResponseMeta),
-          ) as ProductIndex200ResponseMeta;
+            specifiedType: const FullType(NotificationIndex200ResponseMeta),
+          ) as NotificationIndex200ResponseMeta;
           result.meta.replace(valueDes);
           break;
         default:

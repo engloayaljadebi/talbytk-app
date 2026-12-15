@@ -12,6 +12,18 @@ class _$OrderRecipientResource extends OrderRecipientResource {
   @override
   final String orderId;
   @override
+  final String buyerBusinessId;
+  @override
+  final String? buyerBusinessName;
+  @override
+  final String? buyerBusinessGovernorate;
+  @override
+  final String? buyerBusinessDistrict;
+  @override
+  final String? buyerBusinessStreetAddress;
+  @override
+  final String? buyerBusinessContactPhone;
+  @override
   final String? orderNumber;
   @override
   final String supplierId;
@@ -41,6 +53,12 @@ class _$OrderRecipientResource extends OrderRecipientResource {
   _$OrderRecipientResource._(
       {required this.id,
       required this.orderId,
+      required this.buyerBusinessId,
+      this.buyerBusinessName,
+      this.buyerBusinessGovernorate,
+      this.buyerBusinessDistrict,
+      this.buyerBusinessStreetAddress,
+      this.buyerBusinessContactPhone,
       this.orderNumber,
       required this.supplierId,
       required this.supplierName,
@@ -68,6 +86,12 @@ class _$OrderRecipientResource extends OrderRecipientResource {
     return other is OrderRecipientResource &&
         id == other.id &&
         orderId == other.orderId &&
+        buyerBusinessId == other.buyerBusinessId &&
+        buyerBusinessName == other.buyerBusinessName &&
+        buyerBusinessGovernorate == other.buyerBusinessGovernorate &&
+        buyerBusinessDistrict == other.buyerBusinessDistrict &&
+        buyerBusinessStreetAddress == other.buyerBusinessStreetAddress &&
+        buyerBusinessContactPhone == other.buyerBusinessContactPhone &&
         orderNumber == other.orderNumber &&
         supplierId == other.supplierId &&
         supplierName == other.supplierName &&
@@ -86,6 +110,12 @@ class _$OrderRecipientResource extends OrderRecipientResource {
     var _$hash = 0;
     _$hash = $jc(_$hash, id.hashCode);
     _$hash = $jc(_$hash, orderId.hashCode);
+    _$hash = $jc(_$hash, buyerBusinessId.hashCode);
+    _$hash = $jc(_$hash, buyerBusinessName.hashCode);
+    _$hash = $jc(_$hash, buyerBusinessGovernorate.hashCode);
+    _$hash = $jc(_$hash, buyerBusinessDistrict.hashCode);
+    _$hash = $jc(_$hash, buyerBusinessStreetAddress.hashCode);
+    _$hash = $jc(_$hash, buyerBusinessContactPhone.hashCode);
     _$hash = $jc(_$hash, orderNumber.hashCode);
     _$hash = $jc(_$hash, supplierId.hashCode);
     _$hash = $jc(_$hash, supplierName.hashCode);
@@ -106,6 +136,12 @@ class _$OrderRecipientResource extends OrderRecipientResource {
     return (newBuiltValueToStringHelper(r'OrderRecipientResource')
           ..add('id', id)
           ..add('orderId', orderId)
+          ..add('buyerBusinessId', buyerBusinessId)
+          ..add('buyerBusinessName', buyerBusinessName)
+          ..add('buyerBusinessGovernorate', buyerBusinessGovernorate)
+          ..add('buyerBusinessDistrict', buyerBusinessDistrict)
+          ..add('buyerBusinessStreetAddress', buyerBusinessStreetAddress)
+          ..add('buyerBusinessContactPhone', buyerBusinessContactPhone)
           ..add('orderNumber', orderNumber)
           ..add('supplierId', supplierId)
           ..add('supplierName', supplierName)
@@ -132,6 +168,36 @@ class OrderRecipientResourceBuilder
   String? _orderId;
   String? get orderId => _$this._orderId;
   set orderId(String? orderId) => _$this._orderId = orderId;
+
+  String? _buyerBusinessId;
+  String? get buyerBusinessId => _$this._buyerBusinessId;
+  set buyerBusinessId(String? buyerBusinessId) =>
+      _$this._buyerBusinessId = buyerBusinessId;
+
+  String? _buyerBusinessName;
+  String? get buyerBusinessName => _$this._buyerBusinessName;
+  set buyerBusinessName(String? buyerBusinessName) =>
+      _$this._buyerBusinessName = buyerBusinessName;
+
+  String? _buyerBusinessGovernorate;
+  String? get buyerBusinessGovernorate => _$this._buyerBusinessGovernorate;
+  set buyerBusinessGovernorate(String? buyerBusinessGovernorate) =>
+      _$this._buyerBusinessGovernorate = buyerBusinessGovernorate;
+
+  String? _buyerBusinessDistrict;
+  String? get buyerBusinessDistrict => _$this._buyerBusinessDistrict;
+  set buyerBusinessDistrict(String? buyerBusinessDistrict) =>
+      _$this._buyerBusinessDistrict = buyerBusinessDistrict;
+
+  String? _buyerBusinessStreetAddress;
+  String? get buyerBusinessStreetAddress => _$this._buyerBusinessStreetAddress;
+  set buyerBusinessStreetAddress(String? buyerBusinessStreetAddress) =>
+      _$this._buyerBusinessStreetAddress = buyerBusinessStreetAddress;
+
+  String? _buyerBusinessContactPhone;
+  String? get buyerBusinessContactPhone => _$this._buyerBusinessContactPhone;
+  set buyerBusinessContactPhone(String? buyerBusinessContactPhone) =>
+      _$this._buyerBusinessContactPhone = buyerBusinessContactPhone;
 
   String? _orderNumber;
   String? get orderNumber => _$this._orderNumber;
@@ -192,6 +258,12 @@ class OrderRecipientResourceBuilder
     if ($v != null) {
       _id = $v.id;
       _orderId = $v.orderId;
+      _buyerBusinessId = $v.buyerBusinessId;
+      _buyerBusinessName = $v.buyerBusinessName;
+      _buyerBusinessGovernorate = $v.buyerBusinessGovernorate;
+      _buyerBusinessDistrict = $v.buyerBusinessDistrict;
+      _buyerBusinessStreetAddress = $v.buyerBusinessStreetAddress;
+      _buyerBusinessContactPhone = $v.buyerBusinessContactPhone;
       _orderNumber = $v.orderNumber;
       _supplierId = $v.supplierId;
       _supplierName = $v.supplierName;
@@ -230,6 +302,13 @@ class OrderRecipientResourceBuilder
                 id, r'OrderRecipientResource', 'id'),
             orderId: BuiltValueNullFieldError.checkNotNull(
                 orderId, r'OrderRecipientResource', 'orderId'),
+            buyerBusinessId: BuiltValueNullFieldError.checkNotNull(
+                buyerBusinessId, r'OrderRecipientResource', 'buyerBusinessId'),
+            buyerBusinessName: buyerBusinessName,
+            buyerBusinessGovernorate: buyerBusinessGovernorate,
+            buyerBusinessDistrict: buyerBusinessDistrict,
+            buyerBusinessStreetAddress: buyerBusinessStreetAddress,
+            buyerBusinessContactPhone: buyerBusinessContactPhone,
             orderNumber: orderNumber,
             supplierId: BuiltValueNullFieldError.checkNotNull(
                 supplierId, r'OrderRecipientResource', 'supplierId'),

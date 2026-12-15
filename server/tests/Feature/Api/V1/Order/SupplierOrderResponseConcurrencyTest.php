@@ -16,10 +16,12 @@ use Illuminate\Support\Str;
 use RuntimeException;
 use Tests\Concerns\CleansOrdersBeforeRollback;
 use Tests\Support\BuildsBusinessMarkets;
+use Tests\Concerns\CreatesBuyerBusiness;
 use Tests\TestCase;
 
 class SupplierOrderResponseConcurrencyTest extends TestCase
 {
+    use CreatesBuyerBusiness;
     use BuildsBusinessMarkets;
     use CleansOrdersBeforeRollback;
 
@@ -43,6 +45,7 @@ class SupplierOrderResponseConcurrencyTest extends TestCase
         $order = app(OrderService::class)->create(
             $buyer,
             [
+            'buyer_business_id' => $this->createBuyerBusinessFor($buyer)->id,
                 'notes' => 'Concurrent supplier response order',
                 'supplier_ids' => [$supplier->id],
                 'items' => [

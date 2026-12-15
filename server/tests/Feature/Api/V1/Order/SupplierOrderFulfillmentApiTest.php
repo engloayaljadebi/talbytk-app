@@ -16,10 +16,12 @@ use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\BuildsBusinessMarkets;
+use Tests\Concerns\CreatesBuyerBusiness;
 use Tests\TestCase;
 
 class SupplierOrderFulfillmentApiTest extends TestCase
 {
+    use CreatesBuyerBusiness;
     use BuildsBusinessMarkets;
     use RefreshDatabase;
 
@@ -375,6 +377,7 @@ class SupplierOrderFulfillmentApiTest extends TestCase
         $order = app(OrderService::class)->create(
             $buyer,
             [
+            'buyer_business_id' => $this->createBuyerBusinessFor($buyer)->id,
                 'notes' => 'Supplier fulfillment test order',
                 'supplier_ids' => [$supplier->id],
                 'items' => [

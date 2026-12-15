@@ -13,7 +13,7 @@ Method | HTTP request | Description
 
 
 # **supplierOrderFulfillmentUpdate**
-> SupplierOrderFulfillmentUpdate200Response supplierOrderFulfillmentUpdate(business, recipient, updateSupplierFulfillmentRequest)
+> SupplierOrderShow200Response supplierOrderFulfillmentUpdate(business, recipient, updateSupplierFulfillmentRequest)
 
 Advance one supplier Recipient through its fulfillment lifecycle
 
@@ -44,7 +44,7 @@ Name | Type | Description  | Notes
 
 ### Return type
 
-[**SupplierOrderFulfillmentUpdate200Response**](SupplierOrderFulfillmentUpdate200Response.md)
+[**SupplierOrderShow200Response**](SupplierOrderShow200Response.md)
 
 ### Authorization
 

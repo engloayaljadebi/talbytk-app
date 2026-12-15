@@ -5723,6 +5723,66 @@
                 }
             }
         },
+        "/businesses/{business}/received-orders/{recipient}": {
+            "get": {
+                "operationId": "supplierOrder.show",
+                "summary": "Show one received order for a supplier Business",
+                "tags": [
+                    "SupplierOrder"
+                ],
+                "parameters": [
+                    {
+                        "name": "business",
+                        "in": "path",
+                        "required": true,
+                        "description": "The business ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "recipient",
+                        "in": "path",
+                        "required": true,
+                        "description": "The recipient ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`OrderRecipientResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/OrderRecipientResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/businesses/{business}/received-orders/{recipient}/fulfillment": {
             "patch": {
                 "operationId": "supplierOrderFulfillment.update",
@@ -7678,6 +7738,10 @@
             "CreateOrderRequest": {
                 "type": "object",
                 "properties": {
+                    "buyer_business_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
                     "notes": {
                         "type": [
                             "string",
@@ -7764,6 +7828,7 @@
                     }
                 },
                 "required": [
+                    "buyer_business_id",
                     "supplier_ids",
                     "items"
                 ],
@@ -8137,6 +8202,40 @@
                         "type": "string",
                         "format": "uuid"
                     },
+                    "buyer_business_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "buyer_business_name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "buyer_business_governorate": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "buyer_business_district": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "buyer_business_street_address": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "buyer_business_contact_phone": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "order_number": {
                         "type": [
                             "string",
@@ -8199,6 +8298,9 @@
                 "required": [
                     "id",
                     "order_id",
+                    "buyer_business_id",
+                    "buyer_business_name",
+                    "buyer_business_governorate",
                     "order_number",
                     "supplier_id",
                     "supplier_name",
@@ -8260,6 +8362,16 @@
                         "type": "string",
                         "format": "uuid"
                     },
+                    "buyer_business_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "buyer_business_name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "order_number": {
                         "type": [
                             "string",
@@ -8302,6 +8414,8 @@
                 },
                 "required": [
                     "id",
+                    "buyer_business_id",
+                    "buyer_business_name",
                     "order_number",
                     "status",
                     "aggregate_status",

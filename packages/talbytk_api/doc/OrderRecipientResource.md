@@ -10,6 +10,12 @@ Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **id** | **String** |  | 
 **orderId** | **String** |  | 
+**buyerBusinessId** | **String** |  | 
+**buyerBusinessName** | **String** |  | 
+**buyerBusinessGovernorate** | **String** |  | 
+**buyerBusinessDistrict** | **String** |  | [optional] 
+**buyerBusinessStreetAddress** | **String** |  | [optional] 
+**buyerBusinessContactPhone** | **String** |  | [optional] 
 **orderNumber** | **String** |  | 
 **supplierId** | **String** |  | 
 **supplierName** | **String** |  | 

@@ -94,6 +94,12 @@ final class ReceivedOrderEntity {
   ReceivedOrderEntity({
     required this.id,
     required this.orderId,
+    this.buyerBusinessId,
+    this.buyerBusinessName,
+    this.buyerBusinessGovernorate,
+    this.buyerBusinessDistrict,
+    this.buyerBusinessStreetAddress,
+    this.buyerBusinessContactPhone,
     this.orderNumber,
     required this.supplierId,
     required this.supplierName,
@@ -109,6 +115,12 @@ final class ReceivedOrderEntity {
 
   final String id;
   final String orderId;
+  final String? buyerBusinessId;
+  final String? buyerBusinessName;
+  final String? buyerBusinessGovernorate;
+  final String? buyerBusinessDistrict;
+  final String? buyerBusinessStreetAddress;
+  final String? buyerBusinessContactPhone;
   final String? orderNumber;
   final String supplierId;
   final String supplierName;

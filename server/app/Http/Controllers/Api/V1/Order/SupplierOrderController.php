@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Order;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\OrderRecipientResource;
 use App\Models\Business;
+use App\Models\OrderRecipient;
 use App\Services\Order\SupplierOrderQueryService;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Gate;
@@ -29,6 +30,20 @@ class SupplierOrderController extends Controller
 
         return OrderRecipientResource::collection(
             $this->supplierOrderQueryService->receivedOrders($business),
+        );
+    }
+
+    /**
+     * Show one received order for a supplier Business.
+     */
+    public function show(
+        Business $business,
+        OrderRecipient $recipient,
+    ): OrderRecipientResource {
+        Gate::authorize('viewReceivedOrders', $business);
+
+        return new OrderRecipientResource(
+            $this->supplierOrderQueryService->receivedOrder($business, $recipient),
         );
     }
 }

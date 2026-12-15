@@ -10,6 +10,7 @@ All URIs are relative to *http://localhost/api/v1*
 Method | HTTP request | Description
 ------------- | ------------- | -------------
 [**supplierOrderIndex**](SupplierOrderApi.md#supplierorderindex) | **GET** /businesses/{business}/received-orders | List orders received by one supplier Business
+[**supplierOrderShow**](SupplierOrderApi.md#supplierordershow) | **GET** /businesses/{business}/received-orders/{recipient} | Show one received order for a supplier Business
 
 
 # **supplierOrderIndex**
@@ -41,6 +42,49 @@ Name | Type | Description  | Notes
 ### Return type
 
 [**SupplierOrderIndex200Response**](SupplierOrderIndex200Response.md)
+
+### Authorization
+
+[http](../README.md#http)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **supplierOrderShow**
+> SupplierOrderShow200Response supplierOrderShow(business, recipient)
+
+Show one received order for a supplier Business
+
+### Example
+```dart
+import 'package:talbytk_api/api.dart';
+
+final api = TalbytkApi().getSupplierOrderApi();
+final String business = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | The business ID
+final String recipient = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | The recipient ID
+
+try {
+    final response = api.supplierOrderShow(business, recipient);
+    print(response);
+} on DioException catch (e) {
+    print('Exception when calling SupplierOrderApi->supplierOrderShow: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **business** | **String**| The business ID | 
+ **recipient** | **String**| The recipient ID | 
+
+### Return type
+
+[**SupplierOrderShow200Response**](SupplierOrderShow200Response.md)
 
 ### Authorization
 

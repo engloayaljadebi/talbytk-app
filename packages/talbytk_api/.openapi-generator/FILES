@@ -92,6 +92,9 @@ doc/InlineObject.md
 doc/LoginRequest.md
 doc/NotificationApi.md
 doc/NotificationIndex200Response.md
+doc/NotificationIndex200ResponseLinks.md
+doc/NotificationIndex200ResponseMeta.md
+doc/NotificationIndex200ResponseMetaLinksInner.md
 doc/NotificationMarkAllRead200Response.md
 doc/NotificationMarkAllRead200ResponseData.md
 doc/NotificationMarkRead200Response.md
@@ -118,9 +121,6 @@ doc/OrderResponseComparisonShow200Response.md
 doc/OrderStore201Response.md
 doc/ProductApi.md
 doc/ProductIndex200Response.md
-doc/ProductIndex200ResponseLinks.md
-doc/ProductIndex200ResponseMeta.md
-doc/ProductIndex200ResponseMetaLinksInner.md
 doc/ProductResource.md
 doc/ProductStore201Response.md
 doc/RegisterRequest.md
@@ -150,10 +150,10 @@ doc/SupplierFollowStore422Response.md
 doc/SupplierFollowStore422ResponseErrors.md
 doc/SupplierOrderApi.md
 doc/SupplierOrderFulfillmentApi.md
-doc/SupplierOrderFulfillmentUpdate200Response.md
 doc/SupplierOrderIndex200Response.md
 doc/SupplierOrderResponseApi.md
 doc/SupplierOrderResponseStore201Response.md
+doc/SupplierOrderShow200Response.md
 doc/SupplierSummaryResource.md
 doc/UpdateBusinessContactRequest.md
 doc/UpdateBusinessLocationRequest.md
@@ -272,6 +272,9 @@ lib/src/model/fulfillment_status.dart
 lib/src/model/inline_object.dart
 lib/src/model/login_request.dart
 lib/src/model/notification_index200_response.dart
+lib/src/model/notification_index200_response_links.dart
+lib/src/model/notification_index200_response_meta.dart
+lib/src/model/notification_index200_response_meta_links_inner.dart
 lib/src/model/notification_mark_all_read200_response.dart
 lib/src/model/notification_mark_all_read200_response_data.dart
 lib/src/model/notification_mark_read200_response.dart
@@ -295,9 +298,6 @@ lib/src/model/order_response_comparison_selection_resource.dart
 lib/src/model/order_response_comparison_show200_response.dart
 lib/src/model/order_store201_response.dart
 lib/src/model/product_index200_response.dart
-lib/src/model/product_index200_response_links.dart
-lib/src/model/product_index200_response_meta.dart
-lib/src/model/product_index200_response_meta_links_inner.dart
 lib/src/model/product_resource.dart
 lib/src/model/product_store201_response.dart
 lib/src/model/register_request.dart
@@ -322,9 +322,9 @@ lib/src/model/supplier_follow_show200_response.dart
 lib/src/model/supplier_follow_show200_response_data.dart
 lib/src/model/supplier_follow_store422_response.dart
 lib/src/model/supplier_follow_store422_response_errors.dart
-lib/src/model/supplier_order_fulfillment_update200_response.dart
 lib/src/model/supplier_order_index200_response.dart
 lib/src/model/supplier_order_response_store201_response.dart
+lib/src/model/supplier_order_show200_response.dart
 lib/src/model/supplier_summary_resource.dart
 lib/src/model/update_business_contact_request.dart
 lib/src/model/update_business_location_request.dart
@@ -337,3 +337,7 @@ lib/src/model/user_resource_contacts_inner.dart
 lib/src/serializers.dart
 lib/talbytk_api.dart
 pubspec.yaml
+test/notification_index200_response_links_test.dart
+test/notification_index200_response_meta_links_inner_test.dart
+test/notification_index200_response_meta_test.dart
+test/supplier_order_show200_response_test.dart

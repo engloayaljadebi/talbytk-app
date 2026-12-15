@@ -13,10 +13,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use RuntimeException;
 use Tests\Support\BuildsBusinessMarkets;
+use Tests\Concerns\CreatesBuyerBusiness;
 use Tests\TestCase;
 
 class OrderIdempotencyConcurrencyTest extends TestCase
 {
+    use CreatesBuyerBusiness;
     use BuildsBusinessMarkets;
     use DatabaseTruncation;
 
@@ -49,6 +51,7 @@ class OrderIdempotencyConcurrencyTest extends TestCase
         );
 
         $payload = $this->orderPayload($supplier);
+        $payload['buyer_business_id'] = $this->createBuyerBusinessFor($user)->id;
 
         $userId = (string) $user->getKey();
         $idempotencyKey = self::IDEMPOTENCY_KEY;

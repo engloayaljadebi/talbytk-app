@@ -9,6 +9,8 @@ import 'package:talbytk_api/api.dart';
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **id** | **String** |  | 
+**buyerBusinessId** | **String** |  | 
+**buyerBusinessName** | **String** |  | 
 **orderNumber** | **String** |  | 
 **status** | **String** |  | 
 **aggregateStatus** | [**OrderAggregateStatus**](OrderAggregateStatus.md) |  | 

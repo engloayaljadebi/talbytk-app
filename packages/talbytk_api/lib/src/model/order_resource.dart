@@ -15,6 +15,8 @@ part 'order_resource.g.dart';
 ///
 /// Properties:
 /// * [id] 
+/// * [buyerBusinessId] 
+/// * [buyerBusinessName] 
 /// * [orderNumber] 
 /// * [status] 
 /// * [aggregateStatus] 
@@ -26,6 +28,12 @@ part 'order_resource.g.dart';
 abstract class OrderResource implements Built<OrderResource, OrderResourceBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
+
+  @BuiltValueField(wireName: r'buyer_business_id')
+  String get buyerBusinessId;
+
+  @BuiltValueField(wireName: r'buyer_business_name')
+  String? get buyerBusinessName;
 
   @BuiltValueField(wireName: r'order_number')
   String? get orderNumber;
@@ -77,6 +85,16 @@ class _$OrderResourceSerializer implements PrimitiveSerializer<OrderResource> {
     yield serializers.serialize(
       object.id,
       specifiedType: const FullType(String),
+    );
+    yield r'buyer_business_id';
+    yield serializers.serialize(
+      object.buyerBusinessId,
+      specifiedType: const FullType(String),
+    );
+    yield r'buyer_business_name';
+    yield object.buyerBusinessName == null ? null : serializers.serialize(
+      object.buyerBusinessName,
+      specifiedType: const FullType.nullable(String),
     );
     yield r'order_number';
     yield object.orderNumber == null ? null : serializers.serialize(
@@ -142,6 +160,21 @@ class _$OrderResourceSerializer implements PrimitiveSerializer<OrderResource> {
             specifiedType: const FullType(String),
           ) as String;
           result.id = valueDes;
+          break;
+        case r'buyer_business_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.buyerBusinessId = valueDes;
+          break;
+        case r'buyer_business_name':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.buyerBusinessName = valueDes;
           break;
         case r'order_number':
           final valueDes = serializers.deserialize(

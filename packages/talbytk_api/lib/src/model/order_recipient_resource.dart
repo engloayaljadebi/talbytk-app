@@ -17,6 +17,12 @@ part 'order_recipient_resource.g.dart';
 /// Properties:
 /// * [id] 
 /// * [orderId] 
+/// * [buyerBusinessId] 
+/// * [buyerBusinessName] 
+/// * [buyerBusinessGovernorate] 
+/// * [buyerBusinessDistrict] 
+/// * [buyerBusinessStreetAddress] 
+/// * [buyerBusinessContactPhone] 
 /// * [orderNumber] 
 /// * [supplierId] 
 /// * [supplierName] 
@@ -35,6 +41,24 @@ abstract class OrderRecipientResource implements Built<OrderRecipientResource, O
 
   @BuiltValueField(wireName: r'order_id')
   String get orderId;
+
+  @BuiltValueField(wireName: r'buyer_business_id')
+  String get buyerBusinessId;
+
+  @BuiltValueField(wireName: r'buyer_business_name')
+  String? get buyerBusinessName;
+
+  @BuiltValueField(wireName: r'buyer_business_governorate')
+  String? get buyerBusinessGovernorate;
+
+  @BuiltValueField(wireName: r'buyer_business_district')
+  String? get buyerBusinessDistrict;
+
+  @BuiltValueField(wireName: r'buyer_business_street_address')
+  String? get buyerBusinessStreetAddress;
+
+  @BuiltValueField(wireName: r'buyer_business_contact_phone')
+  String? get buyerBusinessContactPhone;
 
   @BuiltValueField(wireName: r'order_number')
   String? get orderNumber;
@@ -103,6 +127,42 @@ class _$OrderRecipientResourceSerializer implements PrimitiveSerializer<OrderRec
       object.orderId,
       specifiedType: const FullType(String),
     );
+    yield r'buyer_business_id';
+    yield serializers.serialize(
+      object.buyerBusinessId,
+      specifiedType: const FullType(String),
+    );
+    yield r'buyer_business_name';
+    yield object.buyerBusinessName == null ? null : serializers.serialize(
+      object.buyerBusinessName,
+      specifiedType: const FullType.nullable(String),
+    );
+    yield r'buyer_business_governorate';
+    yield object.buyerBusinessGovernorate == null ? null : serializers.serialize(
+      object.buyerBusinessGovernorate,
+      specifiedType: const FullType.nullable(String),
+    );
+    if (object.buyerBusinessDistrict != null) {
+      yield r'buyer_business_district';
+      yield serializers.serialize(
+        object.buyerBusinessDistrict,
+        specifiedType: const FullType.nullable(String),
+      );
+    }
+    if (object.buyerBusinessStreetAddress != null) {
+      yield r'buyer_business_street_address';
+      yield serializers.serialize(
+        object.buyerBusinessStreetAddress,
+        specifiedType: const FullType.nullable(String),
+      );
+    }
+    if (object.buyerBusinessContactPhone != null) {
+      yield r'buyer_business_contact_phone';
+      yield serializers.serialize(
+        object.buyerBusinessContactPhone,
+        specifiedType: const FullType.nullable(String),
+      );
+    }
     yield r'order_number';
     yield object.orderNumber == null ? null : serializers.serialize(
       object.orderNumber,
@@ -196,6 +256,53 @@ class _$OrderRecipientResourceSerializer implements PrimitiveSerializer<OrderRec
             specifiedType: const FullType(String),
           ) as String;
           result.orderId = valueDes;
+          break;
+        case r'buyer_business_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.buyerBusinessId = valueDes;
+          break;
+        case r'buyer_business_name':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.buyerBusinessName = valueDes;
+          break;
+        case r'buyer_business_governorate':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.buyerBusinessGovernorate = valueDes;
+          break;
+        case r'buyer_business_district':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.buyerBusinessDistrict = valueDes;
+          break;
+        case r'buyer_business_street_address':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.buyerBusinessStreetAddress = valueDes;
+          break;
+        case r'buyer_business_contact_phone':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.buyerBusinessContactPhone = valueDes;
           break;
         case r'order_number':
           final valueDes = serializers.deserialize(

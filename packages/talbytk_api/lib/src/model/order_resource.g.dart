@@ -10,6 +10,10 @@ class _$OrderResource extends OrderResource {
   @override
   final String id;
   @override
+  final String buyerBusinessId;
+  @override
+  final String? buyerBusinessName;
+  @override
   final String? orderNumber;
   @override
   final String status;
@@ -29,6 +33,8 @@ class _$OrderResource extends OrderResource {
 
   _$OrderResource._(
       {required this.id,
+      required this.buyerBusinessId,
+      this.buyerBusinessName,
       this.orderNumber,
       required this.status,
       required this.aggregateStatus,
@@ -49,6 +55,8 @@ class _$OrderResource extends OrderResource {
     if (identical(other, this)) return true;
     return other is OrderResource &&
         id == other.id &&
+        buyerBusinessId == other.buyerBusinessId &&
+        buyerBusinessName == other.buyerBusinessName &&
         orderNumber == other.orderNumber &&
         status == other.status &&
         aggregateStatus == other.aggregateStatus &&
@@ -62,6 +70,8 @@ class _$OrderResource extends OrderResource {
   int get hashCode {
     var _$hash = 0;
     _$hash = $jc(_$hash, id.hashCode);
+    _$hash = $jc(_$hash, buyerBusinessId.hashCode);
+    _$hash = $jc(_$hash, buyerBusinessName.hashCode);
     _$hash = $jc(_$hash, orderNumber.hashCode);
     _$hash = $jc(_$hash, status.hashCode);
     _$hash = $jc(_$hash, aggregateStatus.hashCode);
@@ -77,6 +87,8 @@ class _$OrderResource extends OrderResource {
   String toString() {
     return (newBuiltValueToStringHelper(r'OrderResource')
           ..add('id', id)
+          ..add('buyerBusinessId', buyerBusinessId)
+          ..add('buyerBusinessName', buyerBusinessName)
           ..add('orderNumber', orderNumber)
           ..add('status', status)
           ..add('aggregateStatus', aggregateStatus)
@@ -95,6 +107,16 @@ class OrderResourceBuilder
   String? _id;
   String? get id => _$this._id;
   set id(String? id) => _$this._id = id;
+
+  String? _buyerBusinessId;
+  String? get buyerBusinessId => _$this._buyerBusinessId;
+  set buyerBusinessId(String? buyerBusinessId) =>
+      _$this._buyerBusinessId = buyerBusinessId;
+
+  String? _buyerBusinessName;
+  String? get buyerBusinessName => _$this._buyerBusinessName;
+  set buyerBusinessName(String? buyerBusinessName) =>
+      _$this._buyerBusinessName = buyerBusinessName;
 
   String? _orderNumber;
   String? get orderNumber => _$this._orderNumber;
@@ -134,6 +156,8 @@ class OrderResourceBuilder
     final $v = _$v;
     if ($v != null) {
       _id = $v.id;
+      _buyerBusinessId = $v.buyerBusinessId;
+      _buyerBusinessName = $v.buyerBusinessName;
       _orderNumber = $v.orderNumber;
       _status = $v.status;
       _aggregateStatus = $v.aggregateStatus;
@@ -166,6 +190,9 @@ class OrderResourceBuilder
           _$OrderResource._(
             id: BuiltValueNullFieldError.checkNotNull(
                 id, r'OrderResource', 'id'),
+            buyerBusinessId: BuiltValueNullFieldError.checkNotNull(
+                buyerBusinessId, r'OrderResource', 'buyerBusinessId'),
+            buyerBusinessName: buyerBusinessName,
             orderNumber: orderNumber,
             status: BuiltValueNullFieldError.checkNotNull(
                 status, r'OrderResource', 'status'),

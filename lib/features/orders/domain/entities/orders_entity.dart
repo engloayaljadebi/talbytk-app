@@ -77,6 +77,7 @@ class CreateOrderRequest {
   CreateOrderRequest({
     required List<OrderItemEntity> items,
     required List<String> supplierIds,
+    this.buyerBusinessId = '',
     this.notes = '',
   }) : items = List<OrderItemEntity>.unmodifiable(items),
        supplierIds = List<String>.unmodifiable(
@@ -100,6 +101,8 @@ class CreateOrderRequest {
 
   /// المورد الذي ستُرسل إليه الطلبية.
   final List<String> supplierIds;
+
+  final String buyerBusinessId;
 
   final String notes;
 
