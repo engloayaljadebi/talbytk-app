@@ -95,9 +95,6 @@ import 'package:talbytk_api/src/model/fulfillment_status.dart';
 import 'package:talbytk_api/src/model/inline_object.dart';
 import 'package:talbytk_api/src/model/login_request.dart';
 import 'package:talbytk_api/src/model/notification_index200_response.dart';
-import 'package:talbytk_api/src/model/notification_index200_response_links.dart';
-import 'package:talbytk_api/src/model/notification_index200_response_meta.dart';
-import 'package:talbytk_api/src/model/notification_index200_response_meta_links_inner.dart';
 import 'package:talbytk_api/src/model/notification_mark_all_read200_response.dart';
 import 'package:talbytk_api/src/model/notification_mark_all_read200_response_data.dart';
 import 'package:talbytk_api/src/model/notification_mark_read200_response.dart';
@@ -246,9 +243,6 @@ part 'serializers.g.dart';
   InlineObject,
   LoginRequest,
   NotificationIndex200Response,
-  NotificationIndex200ResponseLinks,
-  NotificationIndex200ResponseMeta,
-  NotificationIndex200ResponseMetaLinksInner,
   NotificationMarkAllRead200Response,
   NotificationMarkAllRead200ResponseData,
   NotificationMarkRead200Response,

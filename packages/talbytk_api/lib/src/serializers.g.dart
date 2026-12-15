@@ -151,9 +151,6 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(InlineObject.serializer)
       ..add(LoginRequest.serializer)
       ..add(NotificationIndex200Response.serializer)
-      ..add(NotificationIndex200ResponseLinks.serializer)
-      ..add(NotificationIndex200ResponseMeta.serializer)
-      ..add(NotificationIndex200ResponseMetaLinksInner.serializer)
       ..add(NotificationMarkAllRead200Response.serializer)
       ..add(NotificationMarkAllRead200ResponseData.serializer)
       ..add(NotificationMarkRead200Response.serializer)
@@ -267,11 +264,6 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(BusinessResource)]),
           () => ListBuilder<BusinessResource>())
-      ..addBuilderFactory(
-          const FullType(BuiltList, const [
-            const FullType(NotificationIndex200ResponseMetaLinksInner)
-          ]),
-          () => ListBuilder<NotificationIndex200ResponseMetaLinksInner>())
       ..addBuilderFactory(
           const FullType(
               BuiltList, const [const FullType(NotificationResource)]),

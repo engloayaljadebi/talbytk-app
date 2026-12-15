@@ -23,7 +23,13 @@ void main() {
       // TODO
     });
 
-    // ---------------------------------------------------------------- قدرات النشاط ---------------------------------------------------------------- مثال:  capabilities: - supplier - shop  لا نقبل قدرة متوقفة retired_at.
+    // فئة النشاط التجاري يجب اختيار فئة نشاط نهائية ونشطة واحدة فقط.
+    // BuiltList<String> categoryIds
+    test('to test the property `categoryIds`', () async {
+      // TODO
+    });
+
+    // قدرات النشاط التجاري يمكن طلب supplier أو shop. لا نقبل قدرة متوقفة retired_at.
     // BuiltList<String> capabilities
     test('to test the property `capabilities`', () async {
       // TODO

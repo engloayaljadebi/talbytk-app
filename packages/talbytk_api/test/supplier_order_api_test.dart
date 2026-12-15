@@ -14,5 +14,12 @@ void main() {
       // TODO
     });
 
+    // Show one received order for a supplier Business
+    //
+    //Future<SupplierOrderShow200Response> supplierOrderShow(String business, String recipient) async
+    test('test supplierOrderShow', () async {
+      // TODO
+    });
+
   });
 }

@@ -12,6 +12,11 @@ void main() {
       // TODO
     });
 
+    // String itemType
+    test('to test the property `itemType`', () async {
+      // TODO
+    });
+
     // String productId
     test('to test the property `productId`', () async {
       // TODO
@@ -24,6 +29,16 @@ void main() {
 
     // int requestedQuantity
     test('to test the property `requestedQuantity`', () async {
+      // TODO
+    });
+
+    // String unit
+    test('to test the property `unit`', () async {
+      // TODO
+    });
+
+    // String note
+    test('to test the property `note`', () async {
       // TODO
     });
 
@@ -42,7 +57,7 @@ void main() {
       // TODO
     });
 
-    // OrderResponseComparisonItemResourceSelection selection
+    // OrderResponseComparisonSelectionResource selection
     test('to test the property `selection`', () async {
       // TODO
     });

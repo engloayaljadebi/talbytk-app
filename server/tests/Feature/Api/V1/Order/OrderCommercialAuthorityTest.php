@@ -93,8 +93,8 @@ class OrderCommercialAuthorityTest extends TestCase
             ->withToken($this->tokenFor($user))
             ->withHeader('Idempotency-Key', self::IDEMPOTENCY_KEY)
             ->postJson('/api/v1/orders', [
-            'buyer_business_id' => $this->createBuyerBusinessFor($user)->id,
-            'supplier_ids' => [$supplier->id],
+                'buyer_business_id' => $this->createBuyerBusinessFor($user)->id,
+                'supplier_ids' => [$supplier->id],
                 'items' => [
                     [
                         'product_id' => '00000000-0000-4000-8000-000000000099',

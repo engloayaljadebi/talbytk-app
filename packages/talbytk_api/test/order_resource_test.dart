@@ -12,8 +12,33 @@ void main() {
       // TODO
     });
 
+    // String buyerBusinessId
+    test('to test the property `buyerBusinessId`', () async {
+      // TODO
+    });
+
+    // String buyerBusinessName
+    test('to test the property `buyerBusinessName`', () async {
+      // TODO
+    });
+
+    // BuiltList<OrderRecipientSummaryResource> recipients
+    test('to test the property `recipients`', () async {
+      // TODO
+    });
+
+    // String orderNumber
+    test('to test the property `orderNumber`', () async {
+      // TODO
+    });
+
     // String status
     test('to test the property `status`', () async {
+      // TODO
+    });
+
+    // OrderAggregateStatus aggregateStatus
+    test('to test the property `aggregateStatus`', () async {
       // TODO
     });
 

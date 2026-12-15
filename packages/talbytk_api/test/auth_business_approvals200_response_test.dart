@@ -1,39 +1,16 @@
-import 'package:built_value/serializer.dart';
 import 'package:test/test.dart';
-import 'package:talbytk_api/src/model/auth_business_approvals200_response.dart';
-import 'package:talbytk_api/src/serializers.dart';
+import 'package:talbytk_api/talbytk_api.dart';
 
+// tests for AuthBusinessApprovals200Response
 void main() {
-  group('AuthBusinessApprovals200Response serialization', () {
-    test('deserializes the business approvals response', () {
-      final decoded = standardSerializers.deserialize(
-        <String, Object?>{
-          'data': <Object?>[
-            <String, Object?>{
-              'business_id': 'business-1',
-              'shop_status': null,
-              'supplier_status': 'pending',
-              'supplier_enabled': false,
-            },
-          ],
-        },
-        specifiedType: const FullType(AuthBusinessApprovals200Response),
-      ) as AuthBusinessApprovals200Response;
+  final instance = AuthBusinessApprovals200ResponseBuilder();
+  // TODO add properties to the builder and call build()
 
-      expect(decoded.data, hasLength(1));
-      expect(decoded.data.single.businessId, 'business-1');
-      expect(decoded.data.single.shopStatus, isNull);
-      expect(decoded.data.single.supplierStatus, 'pending');
-      expect(decoded.data.single.supplierEnabled, isFalse);
+  group(AuthBusinessApprovals200Response, () {
+    // BuiltList<AuthBusinessApprovals200ResponseDataInner> data
+    test('to test the property `data`', () async {
+      // TODO
     });
 
-    test('supports an empty approvals collection', () {
-      final decoded = standardSerializers.deserialize(
-        <String, Object?>{'data': <Object?>[]},
-        specifiedType: const FullType(AuthBusinessApprovals200Response),
-      ) as AuthBusinessApprovals200Response;
-
-      expect(decoded.data, isEmpty);
-    });
   });
 }

@@ -18,14 +18,14 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
-use Tests\Support\BuildsBusinessMarkets;
 use Tests\Concerns\CreatesBuyerBusiness;
+use Tests\Support\BuildsBusinessMarkets;
 use Tests\TestCase;
 
 class SupplierOrderFulfillmentConcurrencyTest extends TestCase
 {
-    use CreatesBuyerBusiness;
     use BuildsBusinessMarkets;
+    use CreatesBuyerBusiness;
     use DatabaseTruncation;
 
     protected function setUp(): void
@@ -484,7 +484,7 @@ class SupplierOrderFulfillmentConcurrencyTest extends TestCase
         return app(OrderService::class)->create(
             $buyer,
             [
-            'buyer_business_id' => $this->createBuyerBusinessFor($buyer)->id,
+                'buyer_business_id' => $this->createBuyerBusinessFor($buyer)->id,
                 'notes' => 'Fulfillment concurrency order',
                 'supplier_ids' => array_values(array_unique(array_map(
                     static fn (array $entry): string => $entry[0]->supplier_id,

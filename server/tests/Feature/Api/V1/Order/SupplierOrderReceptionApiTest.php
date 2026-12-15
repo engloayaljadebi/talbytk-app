@@ -12,14 +12,14 @@ use Database\Seeders\BusinessCapabilitySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
-use Tests\Support\BuildsBusinessMarkets;
 use Tests\Concerns\CreatesBuyerBusiness;
+use Tests\Support\BuildsBusinessMarkets;
 use Tests\TestCase;
 
 class SupplierOrderReceptionApiTest extends TestCase
 {
-    use CreatesBuyerBusiness;
     use BuildsBusinessMarkets;
+    use CreatesBuyerBusiness;
     use RefreshDatabase;
 
     private const FIRST_PRODUCT_ID = '00000000-0000-4000-8000-000000000401';
@@ -324,7 +324,7 @@ class SupplierOrderReceptionApiTest extends TestCase
         return app(OrderService::class)->create(
             $buyer,
             [
-            'buyer_business_id' => $this->createBuyerBusinessFor($buyer)->id,
+                'buyer_business_id' => $this->createBuyerBusinessFor($buyer)->id,
                 'notes' => 'Supplier reception test order',
                 'supplier_ids' => array_values(array_unique(array_map(
                     static fn (Product $product): string => $product->supplier_id,

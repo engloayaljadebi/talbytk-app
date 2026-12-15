@@ -9,7 +9,7 @@ void main() {
   group(SupplierOrderFulfillmentApi, () {
     // Advance one supplier Recipient through its fulfillment lifecycle
     //
-    //Future<SupplierOrderFulfillmentUpdate200Response> supplierOrderFulfillmentUpdate(String business, String recipient, UpdateSupplierFulfillmentRequest updateSupplierFulfillmentRequest) async
+    //Future<SupplierOrderShow200Response> supplierOrderFulfillmentUpdate(String business, String recipient, UpdateSupplierFulfillmentRequest updateSupplierFulfillmentRequest) async
     test('test supplierOrderFulfillmentUpdate', () async {
       // TODO
     });

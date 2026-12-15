@@ -660,8 +660,8 @@ class OrderRecipientRoutingApiTest extends TestCase
         $this->withToken($this->tokenFor($user))
             ->withHeader('Idempotency-Key', (string) Str::uuid())
             ->postJson('/api/v1/orders', [
-            'buyer_business_id' => $this->createBuyerBusinessFor($user)->id,
-            'supplier_ids' => [$sameMarket->id, $otherMarket->id],
+                'buyer_business_id' => $this->createBuyerBusinessFor($user)->id,
+                'supplier_ids' => [$sameMarket->id, $otherMarket->id],
                 'items' => [$this->manualItem()],
             ])
             ->assertUnprocessable()
@@ -683,8 +683,8 @@ class OrderRecipientRoutingApiTest extends TestCase
         $this->withToken($this->tokenFor($user))
             ->withHeader('Idempotency-Key', (string) Str::uuid())
             ->postJson('/api/v1/orders', [
-            'buyer_business_id' => $this->createBuyerBusinessFor($user)->id,
-            'supplier_ids' => [$recipient->id],
+                'buyer_business_id' => $this->createBuyerBusinessFor($user)->id,
+                'supplier_ids' => [$recipient->id],
                 'items' => [[
                     'product_id' => $product->id,
                     'quantity' => 1,

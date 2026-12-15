@@ -21,15 +21,15 @@ use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use RuntimeException;
 use Tests\Concerns\CleansOrdersBeforeRollback;
-use Tests\Support\BuildsBusinessMarkets;
 use Tests\Concerns\CreatesBuyerBusiness;
+use Tests\Support\BuildsBusinessMarkets;
 use Tests\TestCase;
 
 final class OrderResponseNotificationLifecycleTest extends TestCase
 {
-    use CreatesBuyerBusiness;
     use BuildsBusinessMarkets;
     use CleansOrdersBeforeRollback;
+    use CreatesBuyerBusiness;
 
     private const IDEMPOTENCY_KEY =
         '72000000-0000-4000-8000-000000000001';
@@ -504,7 +504,7 @@ final class OrderResponseNotificationLifecycleTest extends TestCase
             )->create(
                 $buyer,
                 [
-            'buyer_business_id' => $this->createBuyerBusinessFor($buyer)->id,
+                    'buyer_business_id' => $this->createBuyerBusinessFor($buyer)->id,
                     'notes' => 'Notification lifecycle test',
                     'supplier_ids' => [
                         $supplier->id,
