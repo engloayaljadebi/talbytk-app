@@ -6,7 +6,6 @@ import 'package:talbytk/features/orders/data/datasources/local/orders_local_data
 import 'package:talbytk/features/orders/data/datasources/orders_datasource.dart';
 import 'package:talbytk/features/orders/data/models/orders_model.dart';
 import 'package:talbytk/features/orders/data/repositories/orders_repository_impl.dart';
-import 'package:talbytk/features/orders/data/sync/orders_sync_coordinator.dart';
 import 'package:talbytk/features/orders/domain/entities/orders_entity.dart';
 import '../../../../support/legacy_order_test_fence.dart';
 
