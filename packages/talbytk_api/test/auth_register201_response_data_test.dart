@@ -12,6 +12,11 @@ void main() {
       // TODO
     });
 
+    // BusinessResource business
+    test('to test the property `business`', () async {
+      // TODO
+    });
+
     // String accessToken
     test('to test the property `accessToken`', () async {
       // TODO

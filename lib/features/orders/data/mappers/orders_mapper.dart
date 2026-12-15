@@ -16,6 +16,9 @@ class OrdersMapper {
           : _dtoSupplierToModel(dto.supplier!),
       notes: dto.notes,
       orderNumber: dto.orderNumber,
+      buyerBusinessId: dto.buyerBusinessId,
+      buyerBusinessName: dto.buyerBusinessName,
+      recipients: dto.recipients.map(_dtoSupplierToModel).toList(growable: false),
     );
   }
 
@@ -51,8 +54,11 @@ class OrdersMapper {
       supplier: model.supplier == null
           ? null
           : _modelSupplierToEntity(model.supplier!),
+      recipients: model.recipients.map(_modelSupplierToEntity).toList(growable: false),
       notes: model.notes,
       orderNumber: model.orderNumber,
+      buyerBusinessId: model.buyerBusinessId,
+      buyerBusinessName: model.buyerBusinessName,
     );
   }
 
@@ -63,6 +69,7 @@ class OrdersMapper {
       supplierIds: request.supplierIds,
       buyerBusinessId: request.buyerBusinessId,
       notes: request.notes,
+      idempotencyKey: request.idempotencyKey,
     );
   }
 

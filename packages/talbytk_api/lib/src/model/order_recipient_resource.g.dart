@@ -12,7 +12,7 @@ class _$OrderRecipientResource extends OrderRecipientResource {
   @override
   final String orderId;
   @override
-  final String buyerBusinessId;
+  final String? buyerBusinessId;
   @override
   final String? buyerBusinessName;
   @override
@@ -53,7 +53,7 @@ class _$OrderRecipientResource extends OrderRecipientResource {
   _$OrderRecipientResource._(
       {required this.id,
       required this.orderId,
-      required this.buyerBusinessId,
+      this.buyerBusinessId,
       this.buyerBusinessName,
       this.buyerBusinessGovernorate,
       this.buyerBusinessDistrict,
@@ -302,8 +302,7 @@ class OrderRecipientResourceBuilder
                 id, r'OrderRecipientResource', 'id'),
             orderId: BuiltValueNullFieldError.checkNotNull(
                 orderId, r'OrderRecipientResource', 'orderId'),
-            buyerBusinessId: BuiltValueNullFieldError.checkNotNull(
-                buyerBusinessId, r'OrderRecipientResource', 'buyerBusinessId'),
+            buyerBusinessId: buyerBusinessId,
             buyerBusinessName: buyerBusinessName,
             buyerBusinessGovernorate: buyerBusinessGovernorate,
             buyerBusinessDistrict: buyerBusinessDistrict,

@@ -5,6 +5,7 @@
 // ignore_for_file: unused_element
 import 'package:talbytk_api/src/model/order_item_resource.dart';
 import 'package:built_collection/built_collection.dart';
+import 'package:talbytk_api/src/model/order_recipient_summary_resource.dart';
 import 'package:talbytk_api/src/model/order_aggregate_status.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
@@ -17,6 +18,7 @@ part 'order_resource.g.dart';
 /// * [id] 
 /// * [buyerBusinessId] 
 /// * [buyerBusinessName] 
+/// * [recipients] 
 /// * [orderNumber] 
 /// * [status] 
 /// * [aggregateStatus] 
@@ -30,10 +32,13 @@ abstract class OrderResource implements Built<OrderResource, OrderResourceBuilde
   String get id;
 
   @BuiltValueField(wireName: r'buyer_business_id')
-  String get buyerBusinessId;
+  String? get buyerBusinessId;
 
   @BuiltValueField(wireName: r'buyer_business_name')
   String? get buyerBusinessName;
+
+  @BuiltValueField(wireName: r'recipients')
+  BuiltList<OrderRecipientSummaryResource>? get recipients;
 
   @BuiltValueField(wireName: r'order_number')
   String? get orderNumber;
@@ -87,15 +92,22 @@ class _$OrderResourceSerializer implements PrimitiveSerializer<OrderResource> {
       specifiedType: const FullType(String),
     );
     yield r'buyer_business_id';
-    yield serializers.serialize(
+    yield object.buyerBusinessId == null ? null : serializers.serialize(
       object.buyerBusinessId,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType.nullable(String),
     );
     yield r'buyer_business_name';
     yield object.buyerBusinessName == null ? null : serializers.serialize(
       object.buyerBusinessName,
       specifiedType: const FullType.nullable(String),
     );
+    if (object.recipients != null) {
+      yield r'recipients';
+      yield serializers.serialize(
+        object.recipients,
+        specifiedType: const FullType(BuiltList, [FullType(OrderRecipientSummaryResource)]),
+      );
+    }
     yield r'order_number';
     yield object.orderNumber == null ? null : serializers.serialize(
       object.orderNumber,
@@ -164,8 +176,9 @@ class _$OrderResourceSerializer implements PrimitiveSerializer<OrderResource> {
         case r'buyer_business_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
           result.buyerBusinessId = valueDes;
           break;
         case r'buyer_business_name':
@@ -175,6 +188,13 @@ class _$OrderResourceSerializer implements PrimitiveSerializer<OrderResource> {
           ) as String?;
           if (valueDes == null) continue;
           result.buyerBusinessName = valueDes;
+          break;
+        case r'recipients':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(OrderRecipientSummaryResource)]),
+          ) as BuiltList<OrderRecipientSummaryResource>;
+          result.recipients.replace(valueDes);
           break;
         case r'order_number':
           final valueDes = serializers.deserialize(

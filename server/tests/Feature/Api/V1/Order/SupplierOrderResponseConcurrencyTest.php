@@ -15,15 +15,15 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Tests\Concerns\CleansOrdersBeforeRollback;
-use Tests\Support\BuildsBusinessMarkets;
 use Tests\Concerns\CreatesBuyerBusiness;
+use Tests\Support\BuildsBusinessMarkets;
 use Tests\TestCase;
 
 class SupplierOrderResponseConcurrencyTest extends TestCase
 {
-    use CreatesBuyerBusiness;
     use BuildsBusinessMarkets;
     use CleansOrdersBeforeRollback;
+    use CreatesBuyerBusiness;
 
     private const IDEMPOTENCY_KEY = '650e8400-e29b-41d4-a716-446655440099';
 
@@ -45,7 +45,7 @@ class SupplierOrderResponseConcurrencyTest extends TestCase
         $order = app(OrderService::class)->create(
             $buyer,
             [
-            'buyer_business_id' => $this->createBuyerBusinessFor($buyer)->id,
+                'buyer_business_id' => $this->createBuyerBusinessFor($buyer)->id,
                 'notes' => 'Concurrent supplier response order',
                 'supplier_ids' => [$supplier->id],
                 'items' => [

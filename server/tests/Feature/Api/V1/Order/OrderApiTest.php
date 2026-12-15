@@ -2,14 +2,21 @@
 
 namespace Tests\Feature\Api\V1\Order;
 
+use App\Enums\Order\AvailabilityStatus;
+use App\Http\Resources\Api\V1\OrderRecipientResource;
 use App\Models\Business;
 use App\Models\BusinessMembership;
 use App\Models\BusinessRole;
+use App\Models\OrderItemSelection;
+use App\Models\OrderRecipientItemResponse;
+use App\Models\OrderRecipientResponse;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\Order\SupplierOrderQueryService;
 use Database\Seeders\BusinessCapabilitySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Tests\Support\BuildsBusinessMarkets;
 use Tests\TestCase;
 
@@ -268,7 +275,7 @@ class OrderApiTest extends TestCase
             ->assertCreated();
 
         $query = app(
-            \App\Services\Order\SupplierOrderQueryService::class,
+            SupplierOrderQueryService::class,
         );
 
         $recipients = $query->receivedOrders($supplier);
@@ -294,7 +301,7 @@ class OrderApiTest extends TestCase
             $recipient->order->buyer_business_name,
         );
 
-        $resource = new \App\Http\Resources\Api\V1\OrderRecipientResource(
+        $resource = new OrderRecipientResource(
             $recipient,
         );
 
@@ -334,7 +341,7 @@ class OrderApiTest extends TestCase
         ]);
 
         $recipientsWithSecondary = $query->receivedOrders($supplier);
-        $dataWithSecondary = (new \App\Http\Resources\Api\V1\OrderRecipientResource(
+        $dataWithSecondary = (new OrderRecipientResource(
             $recipientsWithSecondary->first(),
         ))->resolve(request());
 
@@ -352,7 +359,7 @@ class OrderApiTest extends TestCase
         ]);
 
         $recipientsWithPrimary = $query->receivedOrders($supplier);
-        $dataWithPrimary = (new \App\Http\Resources\Api\V1\OrderRecipientResource(
+        $dataWithPrimary = (new OrderRecipientResource(
             $recipientsWithPrimary->first(),
         ))->resolve(request());
 
@@ -367,11 +374,11 @@ class OrderApiTest extends TestCase
         $supplierUser = User::factory()->create();
         $this->joinMarket($supplierUser, $this->market());
         $supplier = $this->createSupplier('Detail supplier');
-        $ownerRole = \App\Models\BusinessRole::query()->firstOrCreate(
+        $ownerRole = BusinessRole::query()->firstOrCreate(
             ['code' => 'owner'],
             ['name' => 'Owner'],
         );
-        $supplierMembership = \App\Models\BusinessMembership::query()->create([
+        $supplierMembership = BusinessMembership::query()->create([
             'user_id' => $supplierUser->id,
             'business_id' => $supplier->id,
             'status' => 'active',
@@ -382,7 +389,7 @@ class OrderApiTest extends TestCase
         $otherSupplierUser = User::factory()->create();
         $this->joinMarket($otherSupplierUser, $this->market());
         $otherSupplier = $this->createSupplier('Other supplier');
-        $otherMembership = \App\Models\BusinessMembership::query()->create([
+        $otherMembership = BusinessMembership::query()->create([
             'user_id' => $otherSupplierUser->id,
             'business_id' => $otherSupplier->id,
             'status' => 'active',
@@ -453,11 +460,11 @@ class OrderApiTest extends TestCase
         $supplierUser = User::factory()->create();
         $this->joinMarket($supplierUser, $this->market());
         $supplier = $this->createSupplier('Selected supplier');
-        $ownerRole = \App\Models\BusinessRole::query()->firstOrCreate(
+        $ownerRole = BusinessRole::query()->firstOrCreate(
             ['code' => 'owner'],
             ['name' => 'Owner'],
         );
-        $membership = \App\Models\BusinessMembership::query()->create([
+        $membership = BusinessMembership::query()->create([
             'user_id' => $supplierUser->id,
             'business_id' => $supplier->id,
             'status' => 'active',
@@ -518,22 +525,22 @@ class OrderApiTest extends TestCase
         $this->assertArrayNotHasKey('buyer_business_street_address', $beforeSelection->json('data'));
         $this->assertArrayNotHasKey('buyer_business_contact_phone', $beforeSelection->json('data'));
 
-        $response = \App\Models\OrderRecipientResponse::query()->create([
+        $response = OrderRecipientResponse::query()->create([
             'order_recipient_id' => $recipientId,
-            'idempotency_key' => (string) \Illuminate\Support\Str::uuid(),
+            'idempotency_key' => (string) Str::uuid(),
             'idempotency_payload_hash' => hash('sha256', 'test'),
         ]);
 
-        $responseItem = \App\Models\OrderRecipientItemResponse::query()->create([
+        $responseItem = OrderRecipientItemResponse::query()->create([
             'order_recipient_response_id' => $response->id,
             'order_recipient_item_id' => $orderRecipientItemId,
             'requested_quantity' => 5,
             'available_quantity' => 5,
-            'availability_status' => \App\Enums\Order\AvailabilityStatus::Full->value,
+            'availability_status' => AvailabilityStatus::Full->value,
             'unit_price' => 100,
         ]);
 
-        $selection = \App\Models\OrderItemSelection::query()->create([
+        $selection = OrderItemSelection::query()->create([
             'order_item_id' => $created->json('data.items.0.id'),
             'order_recipient_item_response_id' => $responseItem->id,
             'selected_quantity' => 5,

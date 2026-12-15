@@ -37,8 +37,8 @@ void main() {
       // TODO
     });
 
-    // String roleCodes
-    test('to test the property `roleCodes`', () async {
+    // String roleCode
+    test('to test the property `roleCode`', () async {
       // TODO
     });
 

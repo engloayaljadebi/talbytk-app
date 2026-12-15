@@ -7,8 +7,18 @@ void main() {
   // TODO add properties to the builder and call build()
 
   group(CreateOrderRequest, () {
+    // String buyerBusinessId
+    test('to test the property `buyerBusinessId`', () async {
+      // TODO
+    });
+
     // String notes
     test('to test the property `notes`', () async {
+      // TODO
+    });
+
+    // BuiltList<String> supplierIds
+    test('to test the property `supplierIds`', () async {
       // TODO
     });
 

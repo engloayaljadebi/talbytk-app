@@ -95,9 +95,6 @@ import 'package:talbytk_api/src/model/fulfillment_status.dart';
 import 'package:talbytk_api/src/model/inline_object.dart';
 import 'package:talbytk_api/src/model/login_request.dart';
 import 'package:talbytk_api/src/model/notification_index200_response.dart';
-import 'package:talbytk_api/src/model/notification_index200_response_links.dart';
-import 'package:talbytk_api/src/model/notification_index200_response_meta.dart';
-import 'package:talbytk_api/src/model/notification_index200_response_meta_links_inner.dart';
 import 'package:talbytk_api/src/model/notification_mark_all_read200_response.dart';
 import 'package:talbytk_api/src/model/notification_mark_all_read200_response_data.dart';
 import 'package:talbytk_api/src/model/notification_mark_read200_response.dart';
@@ -113,6 +110,7 @@ import 'package:talbytk_api/src/model/order_recipient_item_resource.dart';
 import 'package:talbytk_api/src/model/order_recipient_item_response_resource.dart';
 import 'package:talbytk_api/src/model/order_recipient_resource.dart';
 import 'package:talbytk_api/src/model/order_recipient_response_resource.dart';
+import 'package:talbytk_api/src/model/order_recipient_summary_resource.dart';
 import 'package:talbytk_api/src/model/order_resource.dart';
 import 'package:talbytk_api/src/model/order_response_comparison_item_resource.dart';
 import 'package:talbytk_api/src/model/order_response_comparison_item_resource_supplier.dart';
@@ -121,6 +119,9 @@ import 'package:talbytk_api/src/model/order_response_comparison_selection_resour
 import 'package:talbytk_api/src/model/order_response_comparison_show200_response.dart';
 import 'package:talbytk_api/src/model/order_store201_response.dart';
 import 'package:talbytk_api/src/model/product_index200_response.dart';
+import 'package:talbytk_api/src/model/product_index200_response_links.dart';
+import 'package:talbytk_api/src/model/product_index200_response_meta.dart';
+import 'package:talbytk_api/src/model/product_index200_response_meta_links_inner.dart';
 import 'package:talbytk_api/src/model/product_resource.dart';
 import 'package:talbytk_api/src/model/product_store201_response.dart';
 import 'package:talbytk_api/src/model/register_request.dart';
@@ -242,9 +243,6 @@ part 'serializers.g.dart';
   InlineObject,
   LoginRequest,
   NotificationIndex200Response,
-  NotificationIndex200ResponseLinks,
-  NotificationIndex200ResponseMeta,
-  NotificationIndex200ResponseMetaLinksInner,
   NotificationMarkAllRead200Response,
   NotificationMarkAllRead200ResponseData,
   NotificationMarkRead200Response,
@@ -260,6 +258,7 @@ part 'serializers.g.dart';
   OrderRecipientItemResponseResource,
   OrderRecipientResource,
   OrderRecipientResponseResource,
+  OrderRecipientSummaryResource,
   OrderResource,
   OrderResponseComparisonItemResource,
   OrderResponseComparisonItemResourceSupplier,
@@ -268,6 +267,9 @@ part 'serializers.g.dart';
   OrderResponseComparisonShow200Response,
   OrderStore201Response,
   ProductIndex200Response,
+  ProductIndex200ResponseLinks,
+  ProductIndex200ResponseMeta,
+  ProductIndex200ResponseMetaLinksInner,
   ProductResource,
   ProductStore201Response,
   RegisterRequest,

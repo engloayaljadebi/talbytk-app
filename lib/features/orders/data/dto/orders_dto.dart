@@ -86,12 +86,16 @@ class OrderDto {
   OrderDto({
     required this.id,
     this.orderNumber,
+    this.buyerBusinessId,
+    this.buyerBusinessName,
     required this.status,
     required List<OrderItemDto> items,
     required this.createdAt,
     this.supplier,
+    List<OrderSupplierDto> recipients = const [],
     this.notes = '',
-  }) : items = List<OrderItemDto>.unmodifiable(items);
+  }) : items = List<OrderItemDto>.unmodifiable(items),
+       recipients = List<OrderSupplierDto>.unmodifiable(recipients);
 
   factory OrderDto.fromJson(Map<String, dynamic> json) {
     final Object? itemsValue = _valueFor(json, const ['items', 'order_items']);
@@ -103,6 +107,8 @@ class OrderDto {
     return OrderDto(
       id: _requiredString(json, const ['id']),
       orderNumber: json['order_number'] as String?,
+      buyerBusinessId: json['buyer_business_id'] as String?,
+      buyerBusinessName: json['buyer_business_name'] as String?,
       status: _requiredString(json, const ['status']),
       items: itemsValue
           .map((Object? item) {
@@ -121,12 +127,15 @@ class OrderDto {
           .toList(growable: false),
       createdAt: _requiredDateTime(json, const ['createdAt', 'created_at']),
       supplier: _supplierFromJson(json),
+      recipients: _recipientsFromJson(json),
       notes: _optionalString(json, const ['notes']),
     );
   }
 
   final String id;
   final String? orderNumber;
+  final String? buyerBusinessId;
+  final String? buyerBusinessName;
   final String status;
   final List<OrderItemDto> items;
   final DateTime createdAt;
@@ -134,7 +143,27 @@ class OrderDto {
   /// بيانات المورد إن كانت موجودة في استجابة الخادم.
   final OrderSupplierDto? supplier;
 
+  final List<OrderSupplierDto> recipients;
+
   final String notes;
+}
+
+List<OrderSupplierDto> _recipientsFromJson(Map<String, dynamic> json) {
+  final Object? raw = json['recipients'];
+  if (raw is! List) {
+    return const [];
+  }
+
+  return raw
+      .whereType<Map>()
+      .map((item) {
+        final map = item.map((k, v) => MapEntry(k.toString(), v));
+        final id = (map['supplier_id'] ?? map['id'])?.toString().trim() ?? '';
+        final name = (map['supplier_name'] ?? map['name'])?.toString().trim() ?? '';
+        return OrderSupplierDto(id: id, name: name);
+      })
+      .where((r) => r.id.isNotEmpty)
+      .toList(growable: false);
 }
 
 /// قراءة بيانات المورد من أكثر من صيغة API محتملة.

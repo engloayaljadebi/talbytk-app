@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -109,7 +107,7 @@ void main() {
           .select(database.syncOperations)
           .get();
 
-      // النجاح المباشر مع السيرفر لا يجب أن يترك عملية Outbox.
+      // ط·آ·ط¢آ·ط·آ¢ط¢آ§ط·آ·ط¢آ¸ط£آ¢أ¢â€ڑآ¬أ¢â‚¬ع†ط·آ·ط¢آ¸ط£آ¢أ¢â€ڑآ¬ط¢آ ط·آ·ط¢آ·ط·آ¢ط¢آ¬ط·آ·ط¢آ·ط·آ¢ط¢آ§ط·آ·ط¢آ·ط·آ¢ط¢آ­ ط·آ·ط¢آ·ط·آ¢ط¢آ§ط·آ·ط¢آ¸ط£آ¢أ¢â€ڑآ¬أ¢â‚¬ع†ط·آ·ط¢آ¸ط£آ¢أ¢â€ڑآ¬ط¢آ¦ط·آ·ط¢آ·ط·آ¢ط¢آ¨ط·آ·ط¢آ·ط·آ¢ط¢آ§ط·آ·ط¢آ·ط·آ¢ط¢آ´ط·آ·ط¢آ·ط·آ¢ط¢آ± ط·آ·ط¢آ¸ط£آ¢أ¢â€ڑآ¬ط¢آ¦ط·آ·ط¢آ·ط·آ¢ط¢آ¹ ط·آ·ط¢آ·ط·آ¢ط¢آ§ط·آ·ط¢آ¸ط£آ¢أ¢â€ڑآ¬أ¢â‚¬ع†ط·آ·ط¢آ·ط·آ¢ط¢آ³ط·آ·ط¢آ¸ط·آ¸ط¢آ¹ط·آ·ط¢آ·ط·آ¢ط¢آ±ط·آ·ط¢آ¸ط·آ¸ط¢آ¾ط·آ·ط¢آ·ط·آ¢ط¢آ± ط·آ·ط¢آ¸ط£آ¢أ¢â€ڑآ¬أ¢â‚¬ع†ط·آ·ط¢آ·ط·آ¢ط¢آ§ ط·آ·ط¢آ¸ط·آ¸ط¢آ¹ط·آ·ط¢آ·ط·آ¢ط¢آ¬ط·آ·ط¢آ·ط·آ¢ط¢آ¨ ط·آ·ط¢آ·ط·آ¢ط¢آ£ط·آ·ط¢آ¸ط£آ¢أ¢â€ڑآ¬ط¢آ  ط·آ·ط¢آ¸ط·آ¸ط¢آ¹ط·آ·ط¢آ·ط·آ¹ط¢آ¾ط·آ·ط¢آ·ط·آ¢ط¢آ±ط·آ·ط¢آ¸ط·آ¦أ¢â‚¬â„¢ ط·آ·ط¢آ·ط·آ¢ط¢آ¹ط·آ·ط¢آ¸ط£آ¢أ¢â€ڑآ¬ط¢آ¦ط·آ·ط¢آ¸ط£آ¢أ¢â€ڑآ¬أ¢â‚¬ع†ط·آ·ط¢آ¸ط·آ¸ط¢آ¹ط·آ·ط¢آ·ط·آ¢ط¢آ© Outbox.
       expect(syncOperations, isEmpty);
     });
 
@@ -264,502 +262,155 @@ void main() {
       },
     );
 
-    test(
-      'queues a local order when remote creation fails due to connectivity',
-      () async {
-        final AppDatabase database = AppDatabase.forTesting(
-          NativeDatabase.memory(),
-        );
-
-        addTearDown(database.close);
-
-        final localDataSource = OrdersLocalDataSource(
-          database,
-          sessionFence: createLegacyOrderTestFence(),
-        );
-
-        final remoteDataSource = _FakeRemoteOrdersDataSource(
-          createError: DioException(
-            requestOptions: RequestOptions(path: '/orders'),
-            type: DioExceptionType.connectionError,
-            message: 'network unavailable',
+    CreateOrderRequest buildOnlineRequest() {
+      return CreateOrderRequest(
+        buyerBusinessId: '88888888-8888-4888-8888-888888888888',
+        idempotencyKey: '550e8400-e29b-41d4-a716-446655440000',
+        supplierIds: const ['supplier-1'],
+        notes: 'Online order regression',
+        items: const [
+          OrderItemEntity(
+            productId: 'product-1',
+            productName: 'Product 1',
+            unitPrice: 100,
+            quantity: 2,
+            supplierId: 'supplier-1',
+            supplierName: 'Supplier 1',
           ),
-        );
-
-        final repository = OrdersRepositoryImpl(
-          localDataSource,
-          sessionFence: createLegacyOrderTestFence(),
-          remoteDataSource: remoteDataSource,
-        );
-
-        final request = CreateOrderRequest(
-          supplierIds: const ['supplier-1'],
-          notes: 'Offline order',
-          items: const [
-            OrderItemEntity(
-              productId: 'product-1',
-              productName: 'Product 1',
-              unitPrice: 100,
-              quantity: 2,
-              supplierId: 'supplier-1',
-              supplierName: 'Supplier 1',
-            ),
-            OrderItemEntity(
-              productId: 'product-2',
-              productName: 'Product 2',
-              unitPrice: 200,
-              quantity: 1,
-              supplierId: 'supplier-2',
-              supplierName: 'Supplier 2',
-            ),
-          ],
-        );
-
-        final OrderEntity created = await repository.createOrder(request);
-
-        final localOrders = await localDataSource.getOrders();
-
-        final syncOperations = await database
-            .select(database.syncOperations)
-            .get();
-
-        expect(created.id, startsWith('local-order-'));
-        expect(created.status, OrderStatus.pending);
-        expect(created.items, hasLength(2));
-
-        expect(localOrders, hasLength(1));
-        expect(localOrders.single.id, created.id);
-
-        expect(syncOperations, hasLength(1));
-
-        final operation = syncOperations.single;
-
-        expect(operation.id, 'order:create:${created.id}');
-        expect(operation.entityType, 'order');
-        expect(operation.entityId, created.id);
-        expect(operation.operation, 'create');
-        expect(operation.attempts, 0);
-        expect(operation.lastError, isNull);
-
-        final payload =
-            jsonDecode(operation.payloadJson) as Map<String, dynamic>;
-        final String firstAttemptKey =
-            remoteDataSource.createRequest!.idempotencyKey;
-
-        expect(firstAttemptKey, isNotEmpty);
-        expect(payload['idempotencyKey'], firstAttemptKey);
-
-        expect(payload['notes'], 'Offline order');
-
-        final items = payload['items'] as List<dynamic>;
-
-        expect(items, hasLength(2));
-
-        expect(
-          items
-              .map((item) => (item as Map<String, dynamic>)['supplierId'])
-              .toSet(),
-          <String>{'supplier-1', 'supplier-2'},
-        );
-      },
-    );
-
-    test('keeps local order queued when server returns HTTP 503', () async {
-      final AppDatabase database = AppDatabase.forTesting(
-        NativeDatabase.memory(),
+        ],
       );
+    }
 
-      addTearDown(database.close);
-
-      final localDataSource = OrdersLocalDataSource(
-        database,
-        sessionFence: createLegacyOrderTestFence(),
-      );
-      final requestOptions = RequestOptions(path: '/orders');
-
-      final remoteError = DioException(
-        requestOptions: requestOptions,
-        response: Response<dynamic>(
-          requestOptions: requestOptions,
-          statusCode: 503,
-          data: <String, dynamic>{'message': 'Service unavailable'},
-        ),
-        type: DioExceptionType.badResponse,
-        message: 'Service unavailable',
-      );
-
-      final remoteDataSource = _FakeRemoteOrdersDataSource(
-        createError: remoteError,
-      );
-
-      final repository = OrdersRepositoryImpl(
-        localDataSource,
-        sessionFence: createLegacyOrderTestFence(),
-        remoteDataSource: remoteDataSource,
-      );
-
-      final OrderEntity created = await repository.createOrder(
-        CreateOrderRequest(
-          supplierIds: const ['supplier-1'],
-          items: const [
-            OrderItemEntity(
-              productId: 'product-1',
-              productName: 'Product 1',
-              unitPrice: 100,
-              quantity: 1,
-              supplierId: 'supplier-1',
-              supplierName: 'Supplier 1',
-            ),
-          ],
-        ),
-      );
-
-      final localOrders = await localDataSource.getOrders();
-      final syncOperations = await database
-          .select(database.syncOperations)
-          .get();
-
-      expect(created.id, startsWith('local-order-'));
-      expect(localOrders, hasLength(1));
-      expect(localOrders.single.id, created.id);
-      expect(syncOperations, hasLength(1));
-
-      final payload =
-          jsonDecode(syncOperations.single.payloadJson) as Map<String, dynamic>;
-
-      expect(remoteDataSource.createRequest, isNotNull);
-      expect(
-        payload['idempotencyKey'],
-        remoteDataSource.createRequest!.idempotencyKey,
-      );
-    });
-    test(
-      'initial HTTP 429 respects Retry-After before background sync',
-      () async {
-        final database = AppDatabase.forTesting(NativeDatabase.memory());
-        addTearDown(database.close);
-        final fence = createLegacyOrderTestFence();
-        final local = OrdersLocalDataSource(database, sessionFence: fence);
-        final options = RequestOptions(path: '/orders');
-        final remote = _FakeRemoteOrdersDataSource(
-          createError: DioException(
-            requestOptions: options,
-            response: Response<dynamic>(
-              requestOptions: options,
-              statusCode: 429,
-              headers: Headers.fromMap({
-                'retry-after': ['180'],
-              }),
-            ),
-            type: DioExceptionType.badResponse,
-          ),
-        );
-        final repository = OrdersRepositoryImpl(
-          local,
-          sessionFence: fence,
-          remoteDataSource: remote,
-        );
-        final before = DateTime.now().toUtc();
-        final created = await repository.createOrder(
-          CreateOrderRequest(
-            supplierIds: const ['supplier-1'],
-            items: const [
-              OrderItemEntity(
-                productId: 'product-1',
-                productName: 'Product 1',
-                unitPrice: 100,
-                quantity: 1,
-                supplierId: 'supplier-1',
-                supplierName: 'Supplier 1',
-              ),
-            ],
-          ),
-        );
-        final operations = await database.select(database.syncOperations).get();
-        expect(created.id, startsWith('local-order-'));
-        expect(operations, hasLength(1));
-        expect(operations.single.status, SyncOperationStatuses.retrying);
-        expect(operations.single.attempts, 1);
-        expect(operations.single.entityId, created.id);
-        expect(
-          operations.single.nextAttemptAt!.isBefore(
-            before.add(const Duration(seconds: 180)),
-          ),
-          isFalse,
-        );
-        final payload =
-            jsonDecode(operations.single.payloadJson) as Map<String, dynamic>;
-        expect(payload['idempotencyKey'], remote.createRequest!.idempotencyKey);
-        expect((await local.getOrders()).single.id, created.id);
-      },
-    );
-
-    test('preserves the local order and Outbox on HTTP 401', () async {
+    Future<void> verifyRejectedSubmission(Object error) async {
       final database = AppDatabase.forTesting(NativeDatabase.memory());
+
       addTearDown(database.close);
 
       final fence = createLegacyOrderTestFence();
+
       final local = OrdersLocalDataSource(database, sessionFence: fence);
-      final requestOptions = RequestOptions(path: '/orders');
-      final remoteError = DioException(
-        requestOptions: requestOptions,
-        response: Response<dynamic>(
-          requestOptions: requestOptions,
-          statusCode: 401,
-        ),
-        type: DioExceptionType.badResponse,
-      );
-      final remote = _FakeRemoteOrdersDataSource(createError: remoteError);
+
+      final remote = _FakeRemoteOrdersDataSource(createError: error);
+
       final repository = OrdersRepositoryImpl(
         local,
         sessionFence: fence,
         remoteDataSource: remote,
       );
 
-      await expectLater(
-        repository.createOrder(
-          CreateOrderRequest(
-            supplierIds: const ['supplier-1'],
-            items: const [
-              OrderItemEntity(
-                productId: 'product-1',
-                productName: 'Product 1',
-                unitPrice: 100,
-                quantity: 1,
-                supplierId: 'supplier-1',
-                supplierName: 'Supplier 1',
-              ),
-            ],
-          ),
-        ),
-        throwsA(same(remoteError)),
+      final request = buildOnlineRequest();
+
+      await expectLater(repository.createOrder(request), throwsA(same(error)));
+
+      expect(remote.createRequest, isNotNull);
+
+      expect(remote.createRequest!.buyerBusinessId, request.buyerBusinessId);
+
+      expect(remote.createRequest!.idempotencyKey, request.idempotencyKey);
+
+      expect(remote.createRequest!.supplierIds, request.supplierIds);
+
+      expect(await local.getOrders(), isEmpty);
+
+      expect(await database.select(database.orderRecords).get(), isEmpty);
+
+      expect(await database.select(database.orderItemRecords).get(), isEmpty);
+
+      expect(
+        await database.select(database.orderRecipientRecords).get(),
+        isEmpty,
       );
 
-      final orders = await local.getOrders();
-      final operations = await database.select(database.syncOperations).get();
+      expect(await database.select(database.syncOperations).get(), isEmpty);
+    }
 
-      expect(orders, hasLength(1));
-      expect(orders.single.id, startsWith('local-order-'));
-      expect(operations, hasLength(1));
-      expect(operations.single.entityId, orders.single.id);
-      expect(operations.single.status, SyncOperationStatuses.pending);
-      expect(operations.single.attempts, 0);
-      final payload =
-          jsonDecode(operations.single.payloadJson) as Map<String, dynamic>;
-      expect(payload['idempotencyKey'], remote.createRequest!.idempotencyKey);
-    });
+    test(
+      'offline submission does not create a local order or Outbox',
+      () async {
+        final error = DioException(
+          requestOptions: RequestOptions(path: '/orders'),
+          type: DioExceptionType.connectionError,
+          message: 'Network unavailable',
+        );
 
-    for (final statusCode in <int>[409, 422]) {
+        await verifyRejectedSubmission(error);
+      },
+    );
+
+    for (final statusCode in <int>[503, 429, 401, 409, 422]) {
       test(
-        'retains rejected order as a dead letter on HTTP $statusCode',
+        'HTTP $statusCode preserves failure without automatic queueing',
         () async {
-          final AppDatabase database = AppDatabase.forTesting(
-            NativeDatabase.memory(),
-          );
+          final options = RequestOptions(path: '/orders');
 
-          addTearDown(database.close);
-
-          final localDataSource = OrdersLocalDataSource(
-            database,
-            sessionFence: createLegacyOrderTestFence(),
-          );
-
-          final requestOptions = RequestOptions(path: '/orders');
-
-          final remoteError = DioException(
-            requestOptions: requestOptions,
-            response: Response<dynamic>(
-              requestOptions: requestOptions,
-              statusCode: statusCode,
-              data: <String, dynamic>{'message': 'Order rejected'},
+          final response = Response<dynamic>(
+            requestOptions: options,
+            statusCode: statusCode,
+            headers: Headers.fromMap(
+              statusCode == 429 || statusCode == 503
+                  ? <String, List<String>>{
+                      'retry-after': ['120'],
+                    }
+                  : <String, List<String>>{},
             ),
+          );
+
+          final error = DioException(
+            requestOptions: options,
+            response: response,
             type: DioExceptionType.badResponse,
-            message: 'Validation failed',
           );
 
-          final remoteDataSource = _FakeRemoteOrdersDataSource(
-            createError: remoteError,
-          );
+          await verifyRejectedSubmission(error);
 
-          final repository = OrdersRepositoryImpl(
-            localDataSource,
-            sessionFence: createLegacyOrderTestFence(),
-            remoteDataSource: remoteDataSource,
-          );
+          expect(error.response?.statusCode, statusCode);
 
-          final request = CreateOrderRequest(
-            supplierIds: const ['supplier-1'],
-            items: const [
-              OrderItemEntity(
-                productId: 'product-1',
-                productName: 'Product 1',
-                unitPrice: 100,
-                quantity: 1,
-                supplierId: 'supplier-1',
-                supplierName: 'Supplier 1',
-              ),
-            ],
-          );
-
-          await expectLater(
-            repository.createOrder(request),
-            throwsA(same(remoteError)),
-          );
-
-          final localOrders = await localDataSource.getOrders();
-
-          final syncOperations = await database
-              .select(database.syncOperations)
-              .get();
-
-          // Reject the submission without losing the local draft or retrying it.
-          expect(localOrders, hasLength(1));
-          expect(localOrders.single.id, startsWith('local-order-'));
-          expect(localOrders.single.items, hasLength(1));
-          expect(syncOperations, hasLength(1));
-          final operation = syncOperations.single;
-          expect(operation.entityId, localOrders.single.id);
-          expect(operation.status, SyncOperationStatuses.permanentFailure);
-          expect(operation.attempts, 1);
-          expect(operation.lastError, isNotNull);
-          expect(operation.nextAttemptAt, isNull);
-          final payload =
-              jsonDecode(operation.payloadJson) as Map<String, dynamic>;
-          expect(
-            payload['idempotencyKey'],
-            remoteDataSource.createRequest!.idempotencyKey,
-          );
+          if (statusCode == 429 || statusCode == 503) {
+            expect(error.response?.headers.value('retry-after'), '120');
+          }
         },
       );
     }
 
     test(
-      'does not hide programming failures and keeps durable state',
+      'programming failures propagate without creating an offline order',
       () async {
-        final AppDatabase database = AppDatabase.forTesting(
-          NativeDatabase.memory(),
-        );
+        final error = StateError('Remote create failed');
 
-        addTearDown(database.close);
-
-        final localDataSource = OrdersLocalDataSource(
-          database,
-          sessionFence: createLegacyOrderTestFence(),
-        );
-
-        final remoteError = StateError('Remote create failed');
-
-        final remoteDataSource = _FakeRemoteOrdersDataSource(
-          createError: remoteError,
-        );
-
-        final repository = OrdersRepositoryImpl(
-          localDataSource,
-          sessionFence: createLegacyOrderTestFence(),
-          remoteDataSource: remoteDataSource,
-        );
-
-        final request = CreateOrderRequest(
-          supplierIds: const ['supplier-1'],
-          items: const [
-            OrderItemEntity(
-              productId: 'product-1',
-              productName: 'Product 1',
-              unitPrice: 100,
-              quantity: 1,
-              supplierId: 'supplier-1',
-              supplierName: 'Supplier 1',
-            ),
-          ],
-        );
-
-        await expectLater(
-          repository.createOrder(request),
-          throwsA(same(remoteError)),
-        );
-
-        final localOrders = await localDataSource.getOrders();
-
-        final syncOperations = await database
-            .select(database.syncOperations)
-            .get();
-
-        expect(localOrders, hasLength(1));
-        expect(localOrders.single.id, startsWith('local-order-'));
-
-        expect(syncOperations, hasLength(1));
-        expect(syncOperations.single.entityId, localOrders.single.id);
-
-        final payload =
-            jsonDecode(syncOperations.single.payloadJson)
-                as Map<String, dynamic>;
-
-        expect(remoteDataSource.createRequest, isNotNull);
-        expect(
-          payload['idempotencyKey'],
-          remoteDataSource.createRequest!.idempotencyKey,
-        );
+        await verifyRejectedSubmission(error);
       },
     );
 
     test(
-      'supports local-only creation when no remote source is configured',
+      'missing remote source cannot create a successful commercial order',
       () async {
-        final AppDatabase database = AppDatabase.forTesting(
-          NativeDatabase.memory(),
-        );
+        final database = AppDatabase.forTesting(NativeDatabase.memory());
 
         addTearDown(database.close);
 
-        final localDataSource = OrdersLocalDataSource(
-          database,
-          sessionFence: createLegacyOrderTestFence(),
+        final fence = createLegacyOrderTestFence();
+
+        final local = OrdersLocalDataSource(database, sessionFence: fence);
+
+        final repository = OrdersRepositoryImpl(local, sessionFence: fence);
+
+        await expectLater(
+          repository.createOrder(buildOnlineRequest()),
+          throwsStateError,
         );
 
-        final repository = OrdersRepositoryImpl(
-          localDataSource,
-          sessionFence: createLegacyOrderTestFence(),
+        expect(await local.getOrders(), isEmpty);
+
+        expect(await database.select(database.orderRecords).get(), isEmpty);
+
+        expect(await database.select(database.orderItemRecords).get(), isEmpty);
+
+        expect(
+          await database.select(database.orderRecipientRecords).get(),
+          isEmpty,
         );
 
-        final request = CreateOrderRequest(
-          supplierIds: const ['supplier-1'],
-          items: const [
-            OrderItemEntity(
-              productId: 'product-1',
-              productName: 'Product 1',
-              unitPrice: 4500,
-              quantity: 2,
-              supplierId: 'supplier-1',
-              supplierName: 'Supplier 1',
-            ),
-          ],
-        );
-
-        final OrderEntity created = await repository.createOrder(request);
-
-        final List<OrderEntity> orders = await repository.getOrders();
-
-        final syncOperations = await database
-            .select(database.syncOperations)
-            .get();
-
-        expect(created.status, OrderStatus.pending);
-        expect(created.totalQuantity, 2);
-        expect(created.totalPrice, 9000);
-
-        expect(created.id, startsWith('local-order-'));
-
-        expect(orders, hasLength(1));
-        expect(orders.single.id, created.id);
-
-        // local-only يعني أن الطلب يحتاج مزامنة لاحقًا.
-        expect(syncOperations, hasLength(1));
-
-        final operation = syncOperations.single;
-
-        expect(operation.entityType, 'order');
-        expect(operation.operation, 'create');
-        expect(operation.entityId, created.id);
+        expect(await database.select(database.syncOperations).get(), isEmpty);
       },
     );
   });

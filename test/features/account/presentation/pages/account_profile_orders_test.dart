@@ -44,7 +44,7 @@ void main() {
                   ReceivedOrderEntity(
                     id: 'recipient-a',
                     orderId: 'ABCDEF12',
-                  orderNumber: 'TK-000000000125',
+                    orderNumber: 'TK-000000000125',
                     supplierId: 'business-a',
                     supplierName: 'متجر أ',
                     orderStatus: 'paid',
@@ -96,7 +96,7 @@ void main() {
                   ReceivedOrderEntity(
                     id: 'recipient-b',
                     orderId: 'BCDEFG34',
-                  orderNumber: 'TK-000000000126',
+                    orderNumber: 'TK-000000000126',
                     supplierId: 'business-b',
                     supplierName: 'متجر ب',
                     orderStatus: 'paid',
@@ -296,6 +296,17 @@ final class _FakeReceivedOrdersRepository implements ReceivedOrdersRepository {
   const _FakeReceivedOrdersRepository(this._orders);
 
   final List<ReceivedOrderEntity> _orders;
+
+  @override
+  Future<ReceivedOrderEntity> getReceivedOrderDetail({
+    required String businessId,
+    required String recipientId,
+  }) async {
+    return _orders.firstWhere(
+      (order) => order.id == recipientId && order.supplierId == businessId,
+      orElse: () => throw StateError('Received order not found'),
+    );
+  }
 
   @override
   Future<List<ReceivedOrderEntity>> getReceivedOrders({

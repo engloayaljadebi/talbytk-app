@@ -11,7 +11,6 @@ import '../datasources/orders_datasource.dart';
 import '../datasources/remote/orders_remote_datasource.dart';
 import '../mappers/orders_mapper.dart';
 import '../models/orders_model.dart';
-import '../sync/order_retry_policy.dart';
 import 'package:uuid/uuid.dart';
 
 class OrdersRepositoryImpl
@@ -209,101 +208,34 @@ class OrdersRepositoryImpl
   Future<OrderEntity> createOrder(CreateOrderRequest request) async {
     final lease = _sessionFence.capture();
 
+    final remote = remoteDataSource;
+    if (remote == null) {
+      throw StateError('Online order submission requires a remote datasource.');
+    }
+
+    final resolvedKey = request.idempotencyKey.trim().isNotEmpty
+        ? request.idempotencyKey.trim()
+        : const Uuid().v4();
+
     final CreateOrderModel createModel = OrdersMapper.toCreateModel(
       request,
-    ).copyWith(idempotencyKey: Uuid().v4());
+    ).copyWith(idempotencyKey: resolvedKey);
 
     lease.ensureCurrent();
 
-    // Durable local Order + Outbox before attempting the network.
-    final localOrder = await localDataSource.createOrder(createModel);
+    final OrderModel remoteOrder = await remote.createOrder(createModel);
 
-    // An account switch here must prevent the first remote attempt.
     lease.ensureCurrent();
 
-    final remote = remoteDataSource;
-
-    if (remote == null) {
-      lease.ensureCurrent();
-      return OrdersMapper.toEntity(localOrder);
-    }
-
-    final operationId = 'order:create:${localOrder.id}';
-
-    late final OrderModel remoteOrder;
-
     try {
-      lease.ensureCurrent();
-
-      remoteOrder = await remote.createOrder(createModel);
-
-      lease.ensureCurrent();
-    } catch (error) {
-      // Invalidation must never become an offline success result.
-      lease.ensureCurrent();
-
-      if (_shouldRemainQueued(error)) {
-        // The first foreground attempt is also subject to Retry-After.
-        // Otherwise the periodic outbox worker could immediately retry a 429.
-        if (error is DioException &&
-            (error.response?.statusCode == 429 ||
-                error.response?.statusCode == 503)) {
-          try {
-            await localDataSource.markCreateSyncRetry(
-              operationId: operationId,
-              attempts: 1,
-              error: error,
-              nextAttemptAt: OrderRetryPolicy.nextAttemptAt(
-                error: error,
-                attempts: 1,
-              ),
-            );
-          } catch (_) {
-            // The durable pending operation already exists. A failed retry
-            // metadata update must not lose it or hide a session switch.
-            lease.ensureCurrent();
-          }
-          lease.ensureCurrent();
-        }
-        return OrdersMapper.toEntity(localOrder);
-      }
-
-      if (_isDefinitiveRemoteRejection(error)) {
-        // A rejected request is not an offline success, but deleting the
-        // durable draft loses the customer's items and recipient selection.
-        // Keep the Outbox as a non-retryable dead letter for inspection.
-        await localDataSource.markCreateSyncPermanentFailure(
-          operationId: operationId,
-          attempts: 1,
-          error: error,
-        );
-
-        lease.ensureCurrent();
-      }
-
-      // Preserve local state for unknown or ambiguous outcomes.
-      rethrow;
-    }
-
-    try {
-      lease.ensureCurrent();
-
-      final savedOrder = await localDataSource.completeCreateSync(
-        localOrderId: localOrder.id,
-        operationId: operationId,
-        remoteOrder: remoteOrder,
-      );
-
-      lease.ensureCurrent();
-
-      return OrdersMapper.toEntity(savedOrder);
+      await localDataSource.saveOrder(remoteOrder);
     } catch (_) {
-      // Preserve idempotent replay for a reconciliation failure,
-      // but do not hide a change of authenticated account.
+      // Server confirmed the order; local cache failure must not fail the order
+      // or encourage duplicate submission.
       lease.ensureCurrent();
-
-      return OrdersMapper.toEntity(localOrder);
     }
+
+    return OrdersMapper.toEntity(remoteOrder);
   }
 
   bool _shouldUseLocalReadFallback(Object error) {
@@ -322,44 +254,6 @@ class OrdersRepositoryImpl
     }
 
     return statusCode == 408 || statusCode == 429 || statusCode >= 500;
-  }
-
-  bool _shouldRemainQueued(Object error) {
-    if (_isConnectivityFailure(error)) {
-      return true;
-    }
-
-    if (error is! DioException || error.type != DioExceptionType.badResponse) {
-      return false;
-    }
-
-    final int? statusCode = error.response?.statusCode;
-
-    if (statusCode == null) {
-      return false;
-    }
-
-    return statusCode == 408 || statusCode == 429 || statusCode >= 500;
-  }
-
-  bool _isDefinitiveRemoteRejection(Object error) {
-    if (error is! DioException || error.type != DioExceptionType.badResponse) {
-      return false;
-    }
-
-    final int? statusCode = error.response?.statusCode;
-
-    if (statusCode == null) {
-      return false;
-    }
-
-    // Authentication expiry is not a definitive rejection of the order.
-    // Preserve its durable Outbox operation for replay after re-authentication.
-    return statusCode >= 400 &&
-        statusCode < 500 &&
-        statusCode != 401 &&
-        statusCode != 408 &&
-        statusCode != 429;
   }
 
   bool _isConnectivityFailure(Object error) {

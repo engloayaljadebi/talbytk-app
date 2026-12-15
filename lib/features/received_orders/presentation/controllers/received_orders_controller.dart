@@ -281,4 +281,14 @@ final class ReceivedOrdersController extends ChangeNotifier {
 
     return null;
   }
+
+  Future<ReceivedOrderEntity> loadOrderDetail({
+    required String businessId,
+    required String recipientId,
+  }) {
+    return _useCase.getReceivedOrderDetail(
+      businessId: businessId,
+      recipientId: recipientId,
+    );
+  }
 }

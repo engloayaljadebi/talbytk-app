@@ -10,9 +10,11 @@ class _$OrderResource extends OrderResource {
   @override
   final String id;
   @override
-  final String buyerBusinessId;
+  final String? buyerBusinessId;
   @override
   final String? buyerBusinessName;
+  @override
+  final BuiltList<OrderRecipientSummaryResource>? recipients;
   @override
   final String? orderNumber;
   @override
@@ -33,8 +35,9 @@ class _$OrderResource extends OrderResource {
 
   _$OrderResource._(
       {required this.id,
-      required this.buyerBusinessId,
+      this.buyerBusinessId,
       this.buyerBusinessName,
+      this.recipients,
       this.orderNumber,
       required this.status,
       required this.aggregateStatus,
@@ -57,6 +60,7 @@ class _$OrderResource extends OrderResource {
         id == other.id &&
         buyerBusinessId == other.buyerBusinessId &&
         buyerBusinessName == other.buyerBusinessName &&
+        recipients == other.recipients &&
         orderNumber == other.orderNumber &&
         status == other.status &&
         aggregateStatus == other.aggregateStatus &&
@@ -72,6 +76,7 @@ class _$OrderResource extends OrderResource {
     _$hash = $jc(_$hash, id.hashCode);
     _$hash = $jc(_$hash, buyerBusinessId.hashCode);
     _$hash = $jc(_$hash, buyerBusinessName.hashCode);
+    _$hash = $jc(_$hash, recipients.hashCode);
     _$hash = $jc(_$hash, orderNumber.hashCode);
     _$hash = $jc(_$hash, status.hashCode);
     _$hash = $jc(_$hash, aggregateStatus.hashCode);
@@ -89,6 +94,7 @@ class _$OrderResource extends OrderResource {
           ..add('id', id)
           ..add('buyerBusinessId', buyerBusinessId)
           ..add('buyerBusinessName', buyerBusinessName)
+          ..add('recipients', recipients)
           ..add('orderNumber', orderNumber)
           ..add('status', status)
           ..add('aggregateStatus', aggregateStatus)
@@ -117,6 +123,12 @@ class OrderResourceBuilder
   String? get buyerBusinessName => _$this._buyerBusinessName;
   set buyerBusinessName(String? buyerBusinessName) =>
       _$this._buyerBusinessName = buyerBusinessName;
+
+  ListBuilder<OrderRecipientSummaryResource>? _recipients;
+  ListBuilder<OrderRecipientSummaryResource> get recipients =>
+      _$this._recipients ??= ListBuilder<OrderRecipientSummaryResource>();
+  set recipients(ListBuilder<OrderRecipientSummaryResource>? recipients) =>
+      _$this._recipients = recipients;
 
   String? _orderNumber;
   String? get orderNumber => _$this._orderNumber;
@@ -158,6 +170,7 @@ class OrderResourceBuilder
       _id = $v.id;
       _buyerBusinessId = $v.buyerBusinessId;
       _buyerBusinessName = $v.buyerBusinessName;
+      _recipients = $v.recipients?.toBuilder();
       _orderNumber = $v.orderNumber;
       _status = $v.status;
       _aggregateStatus = $v.aggregateStatus;
@@ -190,9 +203,9 @@ class OrderResourceBuilder
           _$OrderResource._(
             id: BuiltValueNullFieldError.checkNotNull(
                 id, r'OrderResource', 'id'),
-            buyerBusinessId: BuiltValueNullFieldError.checkNotNull(
-                buyerBusinessId, r'OrderResource', 'buyerBusinessId'),
+            buyerBusinessId: buyerBusinessId,
             buyerBusinessName: buyerBusinessName,
+            recipients: _recipients?.build(),
             orderNumber: orderNumber,
             status: BuiltValueNullFieldError.checkNotNull(
                 status, r'OrderResource', 'status'),
@@ -206,6 +219,9 @@ class OrderResourceBuilder
     } catch (_) {
       late String _$failedField;
       try {
+        _$failedField = 'recipients';
+        _recipients?.build();
+
         _$failedField = 'items';
         items.build();
       } catch (e) {

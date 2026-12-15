@@ -12,14 +12,14 @@ use Illuminate\Support\Facades\Concurrency;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use RuntimeException;
-use Tests\Support\BuildsBusinessMarkets;
 use Tests\Concerns\CreatesBuyerBusiness;
+use Tests\Support\BuildsBusinessMarkets;
 use Tests\TestCase;
 
 class OrderIdempotencyConcurrencyTest extends TestCase
 {
-    use CreatesBuyerBusiness;
     use BuildsBusinessMarkets;
+    use CreatesBuyerBusiness;
     use DatabaseTruncation;
 
     protected function setUp(): void

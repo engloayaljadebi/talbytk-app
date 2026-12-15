@@ -41,7 +41,7 @@ class SupplierOrderQueryService
     }
 
     /**
-     * @param array<int, string> $locationColumns
+     * @param  array<int, string>  $locationColumns
      * @return array<int|string, mixed>
      */
     private function receivedOrderRelations(array $locationColumns, bool $includeContacts = false): array

@@ -12,6 +12,11 @@ void main() {
       // TODO
     });
 
+    // String orderNumber
+    test('to test the property `orderNumber`', () async {
+      // TODO
+    });
+
     // int version
     test('to test the property `version`', () async {
       // TODO
@@ -19,6 +24,11 @@ void main() {
 
     // String status
     test('to test the property `status`', () async {
+      // TODO
+    });
+
+    // OrderAggregateStatus aggregateStatus
+    test('to test the property `aggregateStatus`', () async {
       // TODO
     });
 

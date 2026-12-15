@@ -10,9 +10,9 @@ class _$ProductIndex200Response extends ProductIndex200Response {
   @override
   final BuiltList<ProductResource> data;
   @override
-  final NotificationIndex200ResponseLinks links;
+  final ProductIndex200ResponseLinks links;
   @override
-  final NotificationIndex200ResponseMeta meta;
+  final ProductIndex200ResponseMeta meta;
 
   factory _$ProductIndex200Response(
           [void Function(ProductIndex200ResponseBuilder)? updates]) =>
@@ -69,17 +69,16 @@ class ProductIndex200ResponseBuilder
       _$this._data ??= ListBuilder<ProductResource>();
   set data(ListBuilder<ProductResource>? data) => _$this._data = data;
 
-  NotificationIndex200ResponseLinksBuilder? _links;
-  NotificationIndex200ResponseLinksBuilder get links =>
-      _$this._links ??= NotificationIndex200ResponseLinksBuilder();
-  set links(NotificationIndex200ResponseLinksBuilder? links) =>
+  ProductIndex200ResponseLinksBuilder? _links;
+  ProductIndex200ResponseLinksBuilder get links =>
+      _$this._links ??= ProductIndex200ResponseLinksBuilder();
+  set links(ProductIndex200ResponseLinksBuilder? links) =>
       _$this._links = links;
 
-  NotificationIndex200ResponseMetaBuilder? _meta;
-  NotificationIndex200ResponseMetaBuilder get meta =>
-      _$this._meta ??= NotificationIndex200ResponseMetaBuilder();
-  set meta(NotificationIndex200ResponseMetaBuilder? meta) =>
-      _$this._meta = meta;
+  ProductIndex200ResponseMetaBuilder? _meta;
+  ProductIndex200ResponseMetaBuilder get meta =>
+      _$this._meta ??= ProductIndex200ResponseMetaBuilder();
+  set meta(ProductIndex200ResponseMetaBuilder? meta) => _$this._meta = meta;
 
   ProductIndex200ResponseBuilder() {
     ProductIndex200Response._defaults(this);

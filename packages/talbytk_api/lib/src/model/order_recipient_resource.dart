@@ -43,7 +43,7 @@ abstract class OrderRecipientResource implements Built<OrderRecipientResource, O
   String get orderId;
 
   @BuiltValueField(wireName: r'buyer_business_id')
-  String get buyerBusinessId;
+  String? get buyerBusinessId;
 
   @BuiltValueField(wireName: r'buyer_business_name')
   String? get buyerBusinessName;
@@ -128,9 +128,9 @@ class _$OrderRecipientResourceSerializer implements PrimitiveSerializer<OrderRec
       specifiedType: const FullType(String),
     );
     yield r'buyer_business_id';
-    yield serializers.serialize(
+    yield object.buyerBusinessId == null ? null : serializers.serialize(
       object.buyerBusinessId,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType.nullable(String),
     );
     yield r'buyer_business_name';
     yield object.buyerBusinessName == null ? null : serializers.serialize(
@@ -260,8 +260,9 @@ class _$OrderRecipientResourceSerializer implements PrimitiveSerializer<OrderRec
         case r'buyer_business_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
           result.buyerBusinessId = valueDes;
           break;
         case r'buyer_business_name':

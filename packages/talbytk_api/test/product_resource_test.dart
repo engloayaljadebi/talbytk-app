@@ -22,6 +22,11 @@ void main() {
       // TODO
     });
 
+    // String supplierGovernorate
+    test('to test the property `supplierGovernorate`', () async {
+      // TODO
+    });
+
     // String name
     test('to test the property `name`', () async {
       // TODO
@@ -54,6 +59,11 @@ void main() {
 
     // bool isAvailable
     test('to test the property `isAvailable`', () async {
+      // TODO
+    });
+
+    // int version
+    test('to test the property `version`', () async {
       // TODO
     });
 

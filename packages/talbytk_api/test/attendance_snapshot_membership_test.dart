@@ -27,6 +27,16 @@ void main() {
       // TODO
     });
 
+    // String displayName
+    test('to test the property `displayName`', () async {
+      // TODO
+    });
+
+    // String username
+    test('to test the property `username`', () async {
+      // TODO
+    });
+
     // String joinedAt
     test('to test the property `joinedAt`', () async {
       // TODO

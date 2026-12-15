@@ -25,6 +25,7 @@ void main() {
       OrdersUseCase(
         OrdersRepositoryImpl(
           dataSource,
+          remoteDataSource: dataSource,
           sessionFence: createLegacyOrderTestFence(),
         ),
       ),

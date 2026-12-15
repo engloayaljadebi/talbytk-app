@@ -22,15 +22,15 @@ use Illuminate\Support\Str;
 use RuntimeException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Tests\Concerns\CleansOrdersBeforeRollback;
-use Tests\Support\BuildsBusinessMarkets;
 use Tests\Concerns\CreatesBuyerBusiness;
+use Tests\Support\BuildsBusinessMarkets;
 use Tests\TestCase;
 
 final class OrderFulfillmentNotificationLifecycleTest extends TestCase
 {
-    use CreatesBuyerBusiness;
     use BuildsBusinessMarkets;
     use CleansOrdersBeforeRollback;
+    use CreatesBuyerBusiness;
 
     protected function setUp(): void
     {
@@ -574,7 +574,7 @@ final class OrderFulfillmentNotificationLifecycleTest extends TestCase
             )->create(
                 $buyer,
                 [
-            'buyer_business_id' => $this->createBuyerBusinessFor($buyer)->id,
+                    'buyer_business_id' => $this->createBuyerBusinessFor($buyer)->id,
                     'notes' => 'Fulfillment notification lifecycle test',
                     'supplier_ids' => [
                         $supplier->id,

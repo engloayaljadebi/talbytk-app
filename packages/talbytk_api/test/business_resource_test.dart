@@ -32,6 +32,11 @@ void main() {
       // TODO
     });
 
+    // SupplierApprovalResource supplierApproval
+    test('to test the property `supplierApproval`', () async {
+      // TODO
+    });
+
     // قدرات النشاط: supplier shop
     // BuiltList<JsonObject> capabilities
     test('to test the property `capabilities`', () async {

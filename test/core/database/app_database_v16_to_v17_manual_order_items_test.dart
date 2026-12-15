@@ -73,7 +73,7 @@ void main() {
     try {
       expect(
         raw.select('PRAGMA user_version;').single.values.single,
-        20,
+        22,
       );
 
       removeV18AttendanceSchemaFromLegacyFixture(raw);
@@ -90,7 +90,7 @@ void main() {
     final upgraded = AppDatabase.forTesting(NativeDatabase(file));
 
     try {
-      expect(upgraded.schemaVersion, 20);
+      expect(upgraded.schemaVersion, 22);
 
       final oldRows = await upgraded
           .customSelect(
@@ -160,7 +160,7 @@ void main() {
           .customSelect('PRAGMA user_version;')
           .getSingle();
 
-      expect(version.read<int>('user_version'), 20);
+      expect(version.read<int>('user_version'), 22);
     } finally {
       await upgraded.close();
     }

@@ -14,14 +14,14 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Tests\Support\BuildsBusinessMarkets;
 use Tests\Concerns\CreatesBuyerBusiness;
+use Tests\Support\BuildsBusinessMarkets;
 use Tests\TestCase;
 
 class SupplierOrderResponseApiTest extends TestCase
 {
-    use CreatesBuyerBusiness;
     use BuildsBusinessMarkets;
+    use CreatesBuyerBusiness;
     use RefreshDatabase;
 
     private const IDEMPOTENCY_KEY = '10000000-0000-4000-8000-000000000001';
@@ -492,7 +492,7 @@ class SupplierOrderResponseApiTest extends TestCase
         $order = app(OrderService::class)->create(
             $buyer,
             [
-            'buyer_business_id' => $this->createBuyerBusinessFor($buyer)->id,
+                'buyer_business_id' => $this->createBuyerBusinessFor($buyer)->id,
                 'notes' => 'Supplier response test order',
                 'supplier_ids' => [$supplier->id],
                 'items' => array_map(

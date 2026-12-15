@@ -15,7 +15,6 @@ import '../../../cart/presentation/pages/cart_page.dart';
 import '../../../received_orders/presentation/providers/received_orders_provider.dart';
 import '../../../home/presentation/pages/home_page.dart';
 import '../../../orders/presentation/pages/orders_page.dart';
-import '../../../orders/presentation/providers/orders_provider.dart';
 import '../../../browse/presentation/pages/browse_page.dart';
 import '../../../products/presentation/providers/products_provider.dart';
 import '../widgets/home_bottom_navigation.dart';
@@ -38,18 +37,15 @@ class _MainPageState extends ConsumerState<MainPage>
   int _currentIndex = 0;
 
   /// يمنع تشغيل أكثر من مزامنة للطلبات في الوقت نفسه.
-  bool _isSyncingOrders = false;
-
   // Poll only while the authenticated shell is in the foreground.
   // No connectivity plugin is required: due operations are retried after
   // nextAttemptAt, including when the network returns without app resume.
-  Timer? _orderRetryTimer;
+  Timer? _attendanceSyncTimer;
 
-  void _startOrderRetryTimer() {
-    _orderRetryTimer?.cancel();
-    _orderRetryTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+  void _startAttendanceSyncTimer() {
+    _attendanceSyncTimer?.cancel();
+    _attendanceSyncTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       if (mounted) {
-        unawaited(_syncPendingOrders(onlyIfDue: true));
         unawaited(
           ref.read(attendanceAutoSyncDriverProvider).onPeriodicTick(),
         );
@@ -66,12 +62,11 @@ class _MainPageState extends ConsumerState<MainPage>
     super.initState();
 
     WidgetsBinding.instance.addObserver(this);
-    _startOrderRetryTimer();
+    _startAttendanceSyncTimer();
 
     // نبدأ المزامنة بعد بناء الـ authenticated shell لأول مرة.
     final attendanceAutoSync = ref.read(attendanceAutoSyncDriverProvider);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      unawaited(_syncPendingOrders());
       unawaited(_syncPendingProducts());
       unawaited(_refreshReceivedOrders());
       attendanceAutoSync.onShellOpened();
@@ -81,63 +76,21 @@ class _MainPageState extends ConsumerState<MainPage>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      _startOrderRetryTimer();
+      _startAttendanceSyncTimer();
       final userId = ref.read(authProvider).state.user?.id;
 
       if (userId != null) {
         ref.invalidate(accountBusinessApprovalsProvider(userId));
       }
 
-      unawaited(_syncPendingOrders());
       unawaited(_syncPendingProducts());
       unawaited(_refreshReceivedOrders());
       ref.read(attendanceAutoSyncDriverProvider).onAppResumed();
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden ||
         state == AppLifecycleState.detached) {
-      _orderRetryTimer?.cancel();
-      _orderRetryTimer = null;
-    }
-  }
-
-  /// يرسل الطلبات الموجودة في Outbox إلى الخادم،
-  /// ثم يعيد تحميل الطلبات المحلية بعد reconciliation.
-  Future<void> _syncPendingOrders({bool onlyIfDue = false}) async {
-    if (_isSyncingOrders) {
-      return;
-    }
-
-    _isSyncingOrders = true;
-
-    // نقرأ الاعتمادات قبل await حتى لا نستخدم ref
-    // بعد التخلص من الصفحة.
-    final syncCoordinator = ref.read(ordersSyncCoordinatorProvider);
-
-    final ordersController = ref.read(ordersProvider);
-
-    try {
-      // Avoid a remote refresh every 30 seconds when the Outbox is empty
-      // or its next retry time has not arrived yet.
-      if (onlyIfDue) {
-        if (!await syncCoordinator.hasDuePendingOrders() || !mounted) {
-          return;
-        }
-      }
-
-      await syncCoordinator.syncPendingOrders();
-
-      if (!mounted) {
-        return;
-      }
-
-      // يعيد تحميل Local source بعد reconciliation حتى تختفي
-      // local-order-* وتظهر نسخة السيرفر مباشرة في Orders UI.
-      await ordersController.loadOrders();
-    } catch (error, stackTrace) {
-      // المزامنة الخلفية يجب ألا تكسر الـShell الرئيسي.
-      debugPrint('Orders background sync failed: $error\n$stackTrace');
-    } finally {
-      _isSyncingOrders = false;
+      _attendanceSyncTimer?.cancel();
+      _attendanceSyncTimer = null;
     }
   }
 
@@ -206,7 +159,7 @@ class _MainPageState extends ConsumerState<MainPage>
 
   @override
   void dispose() {
-    _orderRetryTimer?.cancel();
+    _attendanceSyncTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
 
     super.dispose();

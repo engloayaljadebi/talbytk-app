@@ -19,6 +19,7 @@ class OrdersState {
     this.nextPage = 1,
     this.loadMoreErrorMessage,
     this.errorMessage,
+    this.submissionFailureKind,
     this.lastCreatedOrder,
   });
 
@@ -43,6 +44,8 @@ class OrdersState {
   /// رسالة الخطأ الحالية.
   final String? errorMessage;
 
+  final OrderSubmissionFailureKind? submissionFailureKind;
+
   /// آخر طلبية تم إنشاؤها.
   final OrderEntity? lastCreatedOrder;
 
@@ -59,6 +62,8 @@ class OrdersState {
     bool clearLoadMoreErrorMessage = false,
     String? errorMessage,
     bool clearErrorMessage = false,
+    OrderSubmissionFailureKind? submissionFailureKind,
+    bool clearSubmissionFailureKind = false,
     OrderEntity? lastCreatedOrder,
     bool clearLastCreatedOrder = false,
   }) {
@@ -77,6 +82,9 @@ class OrdersState {
       errorMessage: clearErrorMessage
           ? null
           : errorMessage ?? this.errorMessage,
+      submissionFailureKind: clearSubmissionFailureKind
+          ? null
+          : submissionFailureKind ?? this.submissionFailureKind,
 
       // حذف آخر طلبية عند بدء عملية إنشاء جديدة.
       lastCreatedOrder: clearLastCreatedOrder

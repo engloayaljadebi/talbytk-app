@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Api\V1;
 
 use App\Enums\Order\FulfillmentStatus;
+use App\Http\Controllers\Api\V1\Order\SupplierOrderController;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -32,7 +33,7 @@ class OrderRecipientResource extends JsonResource
             : null;
         $route = $request->route();
         $isDetailRequest = $request->isMethod('GET')
-            && $route?->getActionName() === \App\Http\Controllers\Api\V1\Order\SupplierOrderController::class.'@show';
+            && $route?->getActionName() === SupplierOrderController::class.'@show';
         $canViewProtectedContact = $isDetailRequest && $hasSelection;
 
         return [

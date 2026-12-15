@@ -324,6 +324,7 @@ final class OrdersSyncCoordinator {
       idempotencyKey: rawIdempotencyKey.trim(),
       notes: decoded['notes'] as String? ?? '',
       supplierIds: supplierIds,
+      buyerBusinessId: decoded['buyerBusinessId'] as String? ?? '',
       items: rawItems
           .map((Object? rawItem) {
             if (rawItem is! Map<String, dynamic>) {

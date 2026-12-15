@@ -85,12 +85,14 @@ class CreateOrderModel {
   CreateOrderModel copyWith({
     List<OrderItemModel>? items,
     List<String>? supplierIds,
+    String? buyerBusinessId,
     String? notes,
     String? idempotencyKey,
   }) {
     return CreateOrderModel(
       items: items ?? this.items,
       supplierIds: supplierIds ?? this.supplierIds,
+      buyerBusinessId: buyerBusinessId ?? this.buyerBusinessId,
       notes: notes ?? this.notes,
       idempotencyKey: idempotencyKey ?? this.idempotencyKey,
     );
@@ -112,42 +114,55 @@ class OrderModel {
   OrderModel({
     required this.id,
     this.orderNumber,
+    this.buyerBusinessId,
+    this.buyerBusinessName,
     required this.status,
     this.aggregateStatus = 'pending_responses',
     required List<OrderItemModel> items,
     required this.createdAt,
     this.supplier,
+    List<OrderSupplierModel> recipients = const [],
     this.notes = '',
-  }) : items = List<OrderItemModel>.unmodifiable(items);
+  }) : items = List<OrderItemModel>.unmodifiable(items),
+       recipients = List<OrderSupplierModel>.unmodifiable(recipients);
 
   final String id;
   final String? orderNumber;
+  final String? buyerBusinessId;
+  final String? buyerBusinessName;
   final String status;
   final String aggregateStatus;
   final List<OrderItemModel> items;
   final DateTime createdAt;
   final OrderSupplierModel? supplier;
+  final List<OrderSupplierModel> recipients;
   final String notes;
 
   /// إنشاء نسخة جديدة من نموذج الطلب مع تعديل الحقول المطلوبة فقط.
   OrderModel copyWith({
     String? id,
     String? orderNumber,
+    String? buyerBusinessId,
+    String? buyerBusinessName,
     String? status,
     String? aggregateStatus,
     List<OrderItemModel>? items,
     DateTime? createdAt,
     OrderSupplierModel? supplier,
+    List<OrderSupplierModel>? recipients,
     String? notes,
   }) {
     return OrderModel(
       id: id ?? this.id,
       orderNumber: orderNumber ?? this.orderNumber,
+      buyerBusinessId: buyerBusinessId ?? this.buyerBusinessId,
+      buyerBusinessName: buyerBusinessName ?? this.buyerBusinessName,
       status: status ?? this.status,
       aggregateStatus: aggregateStatus ?? this.aggregateStatus,
       items: items ?? this.items,
       createdAt: createdAt ?? this.createdAt,
       supplier: supplier ?? this.supplier,
+      recipients: recipients ?? this.recipients,
       notes: notes ?? this.notes,
     );
   }

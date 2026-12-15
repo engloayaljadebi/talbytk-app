@@ -12,5 +12,15 @@ void main() {
       // TODO
     });
 
+    // ProductIndex200ResponseLinks links
+    test('to test the property `links`', () async {
+      // TODO
+    });
+
+    // ProductIndex200ResponseMeta meta
+    test('to test the property `meta`', () async {
+      // TODO
+    });
+
   });
 }

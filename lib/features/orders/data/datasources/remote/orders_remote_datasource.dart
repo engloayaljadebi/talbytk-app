@@ -231,6 +231,16 @@ class OrdersRemoteDataSource implements OrdersDataSource {
     return OrderModel(
       id: resource.id,
       orderNumber: resource.orderNumber,
+      buyerBusinessId: resource.buyerBusinessId,
+      buyerBusinessName: resource.buyerBusinessName,
+      recipients: (resource.recipients?.toList() ?? const [])
+          .map(
+            (r) => OrderSupplierModel(
+              id: r.supplierId,
+              name: r.supplierName,
+            ),
+          )
+          .toList(growable: false),
       status: resource.status,
       aggregateStatus: _aggregateStatusToDataValue(resource.aggregateStatus),
       notes: resource.notes ?? '',

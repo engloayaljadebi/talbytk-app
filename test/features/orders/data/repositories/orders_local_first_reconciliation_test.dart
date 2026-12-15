@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:talbytk/core/database/app_database.dart';
@@ -46,8 +44,8 @@ void main() {
         ),
         beforeCreate: (CreateOrderModel request) async {
           /*
-           * This assertion is the Local-First boundary:
-           * durable local state and Outbox must exist before network I/O.
+           * Online-Only boundary:
+           * no local order or Outbox must exist before confirmed server I/O.
            */
           final List<OrderModel> localOrders = await localDataSource
               .getOrders();
@@ -56,21 +54,9 @@ void main() {
               .select(database.syncOperations)
               .get();
 
-          expect(localOrders, hasLength(1));
-          expect(operations, hasLength(1));
-
-          final OrderModel localOrder = localOrders.single;
-          final operation = operations.single;
-
-          expect(localOrder.id, startsWith('local-order-'));
-          expect(operation.entityId, localOrder.id);
-          expect(operation.id, 'order:create:${localOrder.id}');
-
-          final Map<String, dynamic> payload =
-              jsonDecode(operation.payloadJson) as Map<String, dynamic>;
-
+          expect(localOrders, isEmpty);
+          expect(operations, isEmpty);
           expect(request.idempotencyKey, isNotEmpty);
-          expect(payload['idempotencyKey'], request.idempotencyKey);
         },
       );
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:talbytk/core/widgets/order_reference_number.dart';
+import 'package:talbytk/features/received_orders/presentation/widgets/received_order_detail_sheet.dart';
 import 'package:talbytk/core/theme/app_spacing.dart';
 import 'package:talbytk/core/theme/app_text_styles.dart';
 import 'package:talbytk/core/theme/app_radius.dart';
@@ -313,10 +314,53 @@ final class _OrderHeader extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
+    final buyer = order.buyerBusinessName?.trim() ?? '';
+    final region = order.buyerBusinessGovernorate?.trim() ?? '';
+    final supplier = order.supplierName.trim();
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         OrderReferenceNumber(orderNumber: order.orderNumber),
+        const SizedBox(height: 8),
+        Text(
+          'مقدم الطلب: ${buyer.isEmpty ? 'غير متوفر' : buyer}',
+          style: theme.textTheme.titleSmall,
+          textDirection: TextDirection.rtl,
+        ),
+        if (region.isNotEmpty)
+          Text(
+            'المحافظة: $region',
+            style: theme.textTheme.bodySmall,
+            textDirection: TextDirection.rtl,
+          ),
+        Text(
+          'مستلم الطلب: ${supplier.isEmpty ? 'غير متوفر' : supplier}',
+          style: theme.textTheme.bodyMedium,
+          textDirection: TextDirection.rtl,
+        ),
+        const SizedBox(height: 8),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: OutlinedButton.icon(
+            onPressed: () {
+              showModalBottomSheet<void>(
+                context: context,
+                isScrollControlled: true,
+                builder: (_) => ReceivedOrderDetailSheet(
+                  controller: ProviderScope.containerOf(
+                    context,
+                    listen: false,
+                  ).read(receivedOrdersControllerProvider(order.supplierId)),
+                  businessId: order.supplierId,
+                  recipientId: order.id,
+                ),
+              );
+            },
+            icon: const Icon(Icons.visibility_outlined, size: 18),
+            label: const Text('تفاصيل الطلب'),
+          ),
+        ),
         const SizedBox(height: 8),
         Wrap(
           crossAxisAlignment: WrapCrossAlignment.center,

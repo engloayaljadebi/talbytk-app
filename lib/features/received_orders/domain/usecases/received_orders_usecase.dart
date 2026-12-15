@@ -12,6 +12,16 @@ final class ReceivedOrdersUseCase {
     return _repository.getReceivedOrders(businessId: businessId);
   }
 
+  Future<ReceivedOrderEntity> getReceivedOrderDetail({
+    required String businessId,
+    required String recipientId,
+  }) {
+    return _repository.getReceivedOrderDetail(
+      businessId: businessId,
+      recipientId: recipientId,
+    );
+  }
+
   Future<ReceivedOrderResponseEntity> submitResponse({
     required String businessId,
     required String recipientId,

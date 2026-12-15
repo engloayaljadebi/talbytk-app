@@ -110,6 +110,7 @@ Future<void> _checkDispatch({
   if (create) {
     pending = remote.createOrder(
       CreateOrderModel(
+        buyerBusinessId: '88888888-8888-4888-8888-888888888888',
         supplierIds: const ['supplier-test'],
         idempotencyKey: '550e8400-e29b-41d4-a716-446655440000',
         items: const [

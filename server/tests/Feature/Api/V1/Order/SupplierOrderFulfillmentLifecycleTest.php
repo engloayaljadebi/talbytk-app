@@ -15,14 +15,14 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
-use Tests\Support\BuildsBusinessMarkets;
 use Tests\Concerns\CreatesBuyerBusiness;
+use Tests\Support\BuildsBusinessMarkets;
 use Tests\TestCase;
 
 class SupplierOrderFulfillmentLifecycleTest extends TestCase
 {
-    use CreatesBuyerBusiness;
     use BuildsBusinessMarkets;
+    use CreatesBuyerBusiness;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -192,7 +192,7 @@ class SupplierOrderFulfillmentLifecycleTest extends TestCase
         $order = app(OrderService::class)->create(
             $buyer,
             [
-            'buyer_business_id' => $this->createBuyerBusinessFor($buyer)->id,
+                'buyer_business_id' => $this->createBuyerBusinessFor($buyer)->id,
                 'notes' => 'Independent supplier fulfillment',
                 'supplier_ids' => [$supplierA->id, $supplierB->id],
                 'items' => [
@@ -467,7 +467,7 @@ class SupplierOrderFulfillmentLifecycleTest extends TestCase
         $order = app(OrderService::class)->create(
             $buyer,
             [
-            'buyer_business_id' => $this->createBuyerBusinessFor($buyer)->id,
+                'buyer_business_id' => $this->createBuyerBusinessFor($buyer)->id,
                 'notes' => 'Full fulfillment lifecycle',
                 'supplier_ids' => [$supplier->id],
                 'items' => [
