@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:talbytk/core/theme/app_spacing.dart';
-import 'package:talbytk/core/theme/app_text_styles.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_radius.dart';
@@ -14,6 +13,7 @@ import '../utils/product_cart_action.dart';
 import 'add_to_cart_button.dart';
 import 'product_image.dart';
 import 'product_price.dart';
+import 'product_card_text_styles.dart';
 
 /// بطاقة منتج داخل Product Discovery.
 ///
@@ -88,20 +88,14 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                             product.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.titleSmall
-                                ?.copyWith(fontWeight: AppFontWeights.bold),
+                            style: ProductCardTextStyles.name(context),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             product.brand,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onSurfaceVariant,
-                                ),
+                            style: ProductCardTextStyles.brand(context),
                           ),
                           const SizedBox(height: 6),
                           ProductPrice(price: product.price),

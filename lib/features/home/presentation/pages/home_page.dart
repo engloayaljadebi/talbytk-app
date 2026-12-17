@@ -14,6 +14,7 @@ import '../../../cart/presentation/providers/cart_provider.dart';
 import '../../../notifications/presentation/providers/notifications_provider.dart';
 import '../../../products/presentation/providers/products_provider.dart';
 import '../widgets/widgets.dart';
+import '../widgets/home_skeletons.dart';
 
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({
@@ -147,7 +148,10 @@ class _HomePageState extends ConsumerState<HomePage> {
                     selectedCategory: selectedCategory,
                     onSelected: _openCategory,
                   ),
-                ),
+                )
+              else if (productsController.state.isLoading &&
+                  !productsController.hasLoadedProducts)
+                const SliverToBoxAdapter(child: HomeCategoriesSkeleton()),
               SliverToBoxAdapter(
                 child: LatestProductsSection(onViewAll: widget.onViewProducts),
               ),

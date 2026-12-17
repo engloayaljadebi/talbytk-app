@@ -18,11 +18,14 @@ class ProductsController extends ChangeNotifier {
   final Future<void> Function()? syncPendingMutations;
 
   List<ProductEntity> _allProducts = [];
+  bool _hasLoadedProducts = false;
 
   /// Snapshot of loaded discovery products, independent of active UI filters.
   /// This is NOT the complete server catalog when the API is paginated.
   List<ProductEntity> get loadedDiscoveryProducts =>
       List<ProductEntity>.unmodifiable(_allProducts);
+
+  bool get hasLoadedProducts => _hasLoadedProducts;
 
   ProductsState state = const ProductsState();
 
@@ -89,19 +92,27 @@ class ProductsController extends ChangeNotifier {
       final products = await _useCase.getProducts();
       if (_disposed) return;
       _allProducts = products;
+      _hasLoadedProducts = true;
 
       state = state.copyWith(isLoading: false, clearErrorMessage: true);
 
       _applyCurrentFilters();
     } catch (_) {
       if (_disposed) return;
-      _allProducts = [];
 
-      state = state.copyWith(
-        isLoading: false,
-        products: const [],
-        errorMessage: 'تعذر تحميل المنتجات، حاول مرة أخرى',
-      );
+      if (!_hasLoadedProducts) {
+        _allProducts = [];
+        state = state.copyWith(
+          isLoading: false,
+          products: const [],
+          errorMessage: 'تعذر تحميل المنتجات، حاول مرة أخرى',
+        );
+      } else {
+        state = state.copyWith(
+          isLoading: false,
+          errorMessage: 'تعذر تحميل المنتجات، حاول مرة أخرى',
+        );
+      }
 
       notifyListeners();
     }
