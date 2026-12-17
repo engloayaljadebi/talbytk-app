@@ -27,16 +27,24 @@ void main() {
     expect(management, isNot(contains('side: const BorderSide')));
   });
 
-  test('orders use shared cards, loading, empty and status components', () {
+  test('orders use shared cards, skeleton, empty and status components', () {
     final orders = File(
       'lib/features/orders/presentation/pages/orders_page.dart',
+    ).readAsStringSync();
+    final receivedOrders = File(
+      'lib/features/received_orders/presentation/pages/received_orders_page.dart',
+    ).readAsStringSync();
+    final skeleton = File(
+      'lib/features/orders/presentation/widgets/order_card_skeleton.dart',
     ).readAsStringSync();
     final card = File(
       'lib/features/orders/presentation/widgets/order_card_surface.dart',
     ).readAsStringSync();
 
     expect(orders, contains('AppCard('));
-    expect(orders, contains('AppLoadingState('));
+    expect(orders, contains('OrderCardsSkeleton.sent()'));
+    expect(receivedOrders, contains('OrderCardsSkeleton.received()'));
+    expect(skeleton, contains('SkeletonShimmer('));
     expect(orders, contains('AppEmptyState('));
     expect(orders, contains('AppStatusBadge('));
     expect(orders, contains('orders-tabs-segment'));

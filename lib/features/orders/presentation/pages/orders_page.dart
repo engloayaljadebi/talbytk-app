@@ -9,7 +9,6 @@ import 'package:talbytk/core/theme/app_shadows.dart';
 import 'package:talbytk/core/theme/app_spacing.dart';
 import 'package:talbytk/core/widgets/app_card.dart';
 import 'package:talbytk/core/widgets/app_empty_state.dart';
-import 'package:talbytk/core/widgets/app_loading_state.dart';
 import 'package:talbytk/core/widgets/app_status_badge.dart';
 
 import '../../../business/presentation/providers/business_provider.dart';
@@ -21,6 +20,7 @@ import '../providers/orders_provider.dart';
 import '../providers/order_delivery_status_provider.dart';
 import '../widgets/order_delivery_badge.dart';
 import '../widgets/order_card_surface.dart';
+import '../widgets/order_card_skeleton.dart';
 import 'order_details_page.dart';
 
 class OrdersPage extends ConsumerStatefulWidget {
@@ -64,7 +64,7 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
     final Widget body;
 
     if (state.isLoading && state.orders.isEmpty) {
-      body = const _OrdersLoading();
+      body = const OrderCardsSkeleton.sent();
     } else if (state.errorMessage != null && state.orders.isEmpty) {
       body = _OrdersMessage(
         icon: Icons.cloud_off_rounded,
@@ -526,15 +526,6 @@ class _OrderStatusBadge extends StatelessWidget {
       backgroundColor: status.color.withValues(alpha: 0.09),
       compact: true,
     );
-  }
-}
-
-class _OrdersLoading extends StatelessWidget {
-  const _OrdersLoading();
-
-  @override
-  Widget build(BuildContext context) {
-    return const AppLoadingState(compact: false);
   }
 }
 

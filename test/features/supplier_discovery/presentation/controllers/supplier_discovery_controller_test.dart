@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:talbytk/features/supplier_discovery/domain/entities/supplier_candidate_entity.dart';
 import 'package:talbytk/features/supplier_discovery/domain/repositories/supplier_discovery_repository.dart';
@@ -48,6 +50,39 @@ void main() {
     expect(controller.state.errorMessage, isNotNull);
     expect(controller.state.isLoading, isFalse);
   });
+
+  test('loadSuppliers retains cached candidates while refreshing', () async {
+    final cachedSupplier = const SupplierCandidateEntity(
+      id: 'supplier-a',
+      name: 'Supplier A',
+      isFromCache: true,
+    );
+    final repository = _FakeSupplierDiscoveryRepository(
+      suppliers: [cachedSupplier],
+    );
+    final controller = SupplierDiscoveryController(
+      SupplierDiscoveryUseCase(repository),
+    );
+
+    expect(await controller.loadSuppliers(), isTrue);
+    final response = Completer<List<SupplierCandidateEntity>>();
+    repository.nextResponse = response;
+
+    final refresh = controller.loadSuppliers();
+
+    expect(controller.state.isLoading, isTrue);
+    expect(controller.state.suppliers, [cachedSupplier]);
+    expect(controller.state.isFromCache, isTrue);
+
+    response.complete(const [
+      SupplierCandidateEntity(id: 'supplier-a', name: 'Updated supplier'),
+    ]);
+
+    expect(await refresh, isTrue);
+    expect(controller.state.isLoading, isFalse);
+    expect(controller.state.suppliers.single.name, 'Updated supplier');
+    expect(controller.state.isFromCache, isFalse);
+  });
 }
 
 final class _FakeSupplierDiscoveryRepository
@@ -56,9 +91,16 @@ final class _FakeSupplierDiscoveryRepository
 
   final List<SupplierCandidateEntity> suppliers;
   Object? error;
+  Completer<List<SupplierCandidateEntity>>? nextResponse;
 
   @override
   Future<List<SupplierCandidateEntity>> getSuppliers() async {
+    final pendingResponse = nextResponse;
+    nextResponse = null;
+    if (pendingResponse != null) {
+      return pendingResponse.future;
+    }
+
     final currentError = error;
 
     if (currentError != null) {

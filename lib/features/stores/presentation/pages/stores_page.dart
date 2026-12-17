@@ -6,12 +6,12 @@ import 'package:talbytk/core/theme/app_radius.dart';
 import 'package:talbytk/core/theme/app_spacing.dart';
 import 'package:talbytk/core/widgets/app_card.dart';
 import 'package:talbytk/core/widgets/app_empty_state.dart';
-import 'package:talbytk/core/widgets/app_loading_state.dart';
 import 'package:talbytk/core/widgets/app_text_field.dart';
 
 import '../../../supplier_discovery/domain/entities/supplier_candidate_entity.dart';
 import '../../../supplier_discovery/presentation/providers/supplier_discovery_provider.dart';
 import '../../../account/presentation/pages/account_page.dart';
+import '../widgets/store_card_skeleton.dart';
 
 /// Customer-facing list of supplier business accounts.
 /// Reads the existing generated API /suppliers via SupplierDiscoveryController.
@@ -24,14 +24,15 @@ class StoresPage extends ConsumerStatefulWidget {
 
 class _StoresPageState extends ConsumerState<StoresPage> {
   final TextEditingController _query = TextEditingController();
+  bool _initialLoadPending = true;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        ref.read(supplierDiscoveryControllerProvider).loadSuppliers();
-      }
+      if (!mounted) return;
+      _initialLoadPending = false;
+      ref.read(supplierDiscoveryControllerProvider).loadSuppliers();
     });
   }
 
@@ -49,6 +50,10 @@ class _StoresPageState extends ConsumerState<StoresPage> {
     final stores = state.suppliers
         .where((store) => store.name.toLowerCase().contains(needle))
         .toList(growable: false);
+    final showInitialSkeleton =
+        state.suppliers.isEmpty &&
+        (state.isLoading ||
+            (_initialLoadPending && state.errorMessage == null));
 
     return Column(
       children: [
@@ -101,8 +106,8 @@ class _StoresPageState extends ConsumerState<StoresPage> {
             ),
           ),
         Expanded(
-          child: state.isLoading && state.suppliers.isEmpty
-              ? const AppLoadingState()
+          child: showInitialSkeleton
+              ? const StoreCardsSkeleton()
               : state.errorMessage != null
               ? _StoresFeedback(
                   message: state.errorMessage!,

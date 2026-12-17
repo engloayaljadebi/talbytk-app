@@ -8,6 +8,8 @@ import 'package:talbytk/features/products/presentation/providers/products_provid
 import 'package:talbytk/features/products/presentation/widgets/product_card.dart';
 import 'package:talbytk/features/products/presentation/widgets/product_grid.dart';
 
+import 'home_skeletons.dart';
+
 /// قسم أحدث المنتجات في الصفحة الرئيسية.
 ///
 /// يستخدم ProductCard الرسمية ونفس Geometry Contract المستخدم في ProductGrid.
@@ -27,13 +29,8 @@ class LatestProductsSection extends ConsumerWidget {
     final state = controller.state;
     final products = controller.latestProducts;
 
-    if (state.isLoading && products.isEmpty) {
-      return _withRtl(
-        const SizedBox(
-          height: 260,
-          child: Center(child: CircularProgressIndicator()),
-        ),
-      );
+    if (state.isLoading && !controller.hasLoadedProducts) {
+      return const HomeLatestProductsSkeleton();
     }
 
     if (state.errorMessage != null && products.isEmpty) {
@@ -99,6 +96,13 @@ class LatestProductsSection extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.smPlus),
+            if (state.errorMessage != null) ...[
+              _LatestProductsInlineError(
+                message: state.errorMessage!,
+                onRetry: controller.loadProducts,
+              ),
+              const SizedBox(height: AppSpacing.smPlus),
+            ],
             // نفس عرض وارتفاع ProductCard داخل ProductGrid تماماً.
             LayoutBuilder(
               builder: (context, constraints) {
@@ -141,6 +145,44 @@ class LatestProductsSection extends ConsumerWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _LatestProductsInlineError extends StatelessWidget {
+  const _LatestProductsInlineError({
+    required this.message,
+    required this.onRetry,
+  });
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: ProductGrid.horizontalPadding,
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.info_outline_rounded, size: 17, color: colors.error),
+          const SizedBox(width: AppSpacing.xs),
+          Expanded(
+            child: Text(
+              message,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: colors.error),
+            ),
+          ),
+          TextButton(onPressed: onRetry, child: const Text('إعادة المحاولة')),
+        ],
       ),
     );
   }

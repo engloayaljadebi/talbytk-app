@@ -24,7 +24,11 @@ final class SupplierDiscoveryController extends ChangeNotifier {
       return false;
     }
 
-    _state = const SupplierDiscoveryState(isLoading: true);
+    _state = SupplierDiscoveryState(
+      suppliers: _state.suppliers,
+      isLoading: true,
+      isFromCache: _state.isFromCache,
+    );
     notifyListeners();
 
     try {

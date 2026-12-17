@@ -7,10 +7,15 @@ void main() {
     final files = Directory('lib/features')
         .listSync(recursive: true)
         .whereType<File>()
-        .where((file) => file.path.endsWith('.dart') &&
-            file.path.split(Platform.pathSeparator).contains('presentation'));
+        .where(
+          (file) =>
+              file.path.endsWith('.dart') &&
+              file.path.split(Platform.pathSeparator).contains('presentation'),
+        );
     final hex = RegExp(r'\bColor\s*\(\s*0x', caseSensitive: true);
-    final offenders = files.where((file) => hex.hasMatch(file.readAsStringSync()));
+    final offenders = files.where(
+      (file) => hex.hasMatch(file.readAsStringSync()),
+    );
     expect(offenders.map((file) => file.path), isEmpty);
   });
 
@@ -24,8 +29,12 @@ void main() {
     final price = File(
       'lib/features/products/presentation/widgets/product_price.dart',
     ).readAsStringSync();
+    final productCardTextStyles = File(
+      'lib/features/products/presentation/widgets/product_card_text_styles.dart',
+    ).readAsStringSync();
     expect(RegExp(r'\bAppCard\(').allMatches(details).length, 2);
     expect(banner, contains('AppColors.primary'));
-    expect(price, contains('AppColors.primary'));
+    expect(price, contains('ProductCardTextStyles.price(context)'));
+    expect(productCardTextStyles, contains('AppColors.primary'));
   });
 }

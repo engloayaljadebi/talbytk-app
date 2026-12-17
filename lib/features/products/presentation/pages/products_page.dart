@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:talbytk/core/theme/app_spacing.dart';
+import 'package:talbytk/core/theme/app_radius.dart';
 import 'package:talbytk/core/theme/app_text_styles.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:talbytk/core/theme/app_colors.dart';
@@ -7,6 +8,7 @@ import 'package:talbytk/core/widgets/app_widgets.dart';
 
 import '../providers/products_provider.dart';
 import '../widgets/filter_button.dart';
+import '../widgets/product_card_skeleton.dart';
 import '../widgets/product_filter_sheet.dart';
 import '../widgets/product_grid.dart';
 import '../widgets/product_list.dart';
@@ -159,11 +161,13 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
     final controller = ref.read(productDiscoveryProvider);
     final state = controller.state;
 
-    if (state.isLoading) {
-      return const AppLoadingState();
+    if (state.isLoading && !controller.hasLoadedProducts) {
+      return state.isGrid
+          ? const ProductGridSkeleton()
+          : const ProductListSkeleton();
     }
 
-    if (state.errorMessage != null) {
+    if (state.errorMessage != null && !controller.hasLoadedProducts) {
       return _ProductsMessage(
         icon: Icons.cloud_off_rounded,
         title: state.errorMessage!,
@@ -172,20 +176,36 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
       );
     }
 
+    final Widget content;
+
     if (state.products.isEmpty) {
       final hasCriteria = state.hasSearch || controller.hasActiveFilters;
 
-      return _ProductsMessage(
+      content = _ProductsMessage(
         icon: Icons.search_off_rounded,
         title: hasCriteria ? 'لا توجد منتجات مطابقة' : 'لا توجد منتجات حاليًا',
         buttonText: hasCriteria ? 'عرض كل المنتجات' : null,
         onPressed: hasCriteria ? _clearAll : null,
       );
+    } else {
+      content = state.isGrid
+          ? ProductGrid(products: state.products)
+          : ProductList(products: state.products);
     }
 
-    return state.isGrid
-        ? ProductGrid(products: state.products)
-        : ProductList(products: state.products);
+    if (state.errorMessage == null) {
+      return content;
+    }
+
+    return Column(
+      children: [
+        _ProductsRefreshError(
+          message: state.errorMessage!,
+          onRetry: controller.loadProducts,
+        ),
+        Expanded(child: content),
+      ],
+    );
   }
 
   /// يفتح صفحة إضافة المنتج.
@@ -258,6 +278,61 @@ class _ProductsMessage extends StatelessWidget {
         actionLabel: buttonText,
         onAction: onPressed,
         actionVariant: AppButtonVariant.secondary,
+      ),
+    );
+  }
+}
+
+class _ProductsRefreshError extends StatelessWidget {
+  const _ProductsRefreshError({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.sm,
+        AppSpacing.lg,
+        0,
+      ),
+      child: Material(
+        color: colors.errorContainer,
+        borderRadius: BorderRadius.circular(AppRadius.input),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(
+            AppSpacing.md,
+            AppSpacing.xs,
+            AppSpacing.xs,
+            AppSpacing.xs,
+          ),
+          child: Row(
+            children: [
+              Icon(
+                Icons.info_outline_rounded,
+                size: 18,
+                color: colors.onErrorContainer,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  message,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: colors.onErrorContainer,
+                  ),
+                ),
+              ),
+              TextButton(
+                onPressed: onRetry,
+                child: const Text('إعادة المحاولة'),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

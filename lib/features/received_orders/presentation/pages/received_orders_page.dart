@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../../orders/presentation/widgets/order_card_surface.dart';
 import '../../../orders/presentation/widgets/order_item_metadata.dart';
+import '../../../orders/presentation/widgets/order_card_skeleton.dart';
 import '../../domain/entities/received_order_entity.dart';
 import '../controllers/received_orders_controller.dart';
 import '../providers/received_orders_provider.dart';
@@ -93,7 +94,7 @@ final class ReceivedOrdersPage extends ConsumerWidget {
     dynamic state,
   ) {
     if (state.isLoading && state.orders.isEmpty) {
-      return const _LoadingState();
+      return const OrderCardsSkeleton.received();
     }
 
     if (state.errorMessage != null && state.orders.isEmpty) {
@@ -1068,15 +1069,6 @@ final class _InlineErrorBanner extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-final class _LoadingState extends StatelessWidget {
-  const _LoadingState();
-
-  @override
-  Widget build(BuildContext context) {
-    return const AppLoadingState(message: 'جارٍ تحميل الطلبات');
   }
 }
 
