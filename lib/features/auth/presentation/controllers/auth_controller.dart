@@ -26,13 +26,19 @@ import '../states/auth_state.dart';
 
 /// يدير حالة المصادقة التي تعتمد عليها واجهة التطبيق.
 final class AuthController extends ChangeNotifier {
-  AuthController(this._useCase, {bool autoRestore = true}) {
+  AuthController(
+    this._useCase, {
+    bool autoRestore = true,
+    void Function(String message)? restoreFailureLogger,
+  }) {
+    _restoreFailureLogger = restoreFailureLogger;
     if (autoRestore) {
       restoreSession();
     }
   }
 
   final AuthUseCase _useCase;
+  late final void Function(String message)? _restoreFailureLogger;
   Future<void>? _expiredSessionCleanup;
 
   void handleSessionExpired(Future<void> Function() clearSavedSession) {
@@ -90,7 +96,19 @@ final class AuthController extends ChangeNotifier {
           clearErrorMessage: true,
         );
       }
-    } catch (_) {
+    } catch (error, stackTrace) {
+      final logger = _restoreFailureLogger ?? _debugPrintRestoreFailure;
+      logger(
+        'Auth session restore failed in controller: '
+        'exceptionType=${error.runtimeType}.',
+      );
+      if (kDebugMode) {
+        debugPrintStack(
+          label: 'Auth session restore stack trace',
+          stackTrace: stackTrace,
+        );
+      }
+
       /*
        * لا نحول خطأ استعادة الجلسة مباشرة إلى unauthenticated.
        *
@@ -105,6 +123,10 @@ final class AuthController extends ChangeNotifier {
     }
 
     notifyListeners();
+  }
+
+  void _debugPrintRestoreFailure(String message) {
+    debugPrint(message);
   }
 
   /// يسجل دخول المستخدم.

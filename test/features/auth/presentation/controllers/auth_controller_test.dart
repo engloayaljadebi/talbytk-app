@@ -43,8 +43,10 @@ void main() {
     late FakeAuthRepository repository;
     late AuthUseCase useCase;
     late AuthController controller;
+    late List<String> restoreLogs;
 
     setUp(() {
+      restoreLogs = <String>[];
       repository = FakeAuthRepository(
         loginResult: session,
         restoreResult: session,
@@ -53,7 +55,11 @@ void main() {
 
       useCase = AuthUseCase(repository);
 
-      controller = AuthController(useCase, autoRestore: false);
+      controller = AuthController(
+        useCase,
+        autoRestore: false,
+        restoreFailureLogger: restoreLogs.add,
+      );
     });
 
     tearDown(() {
@@ -240,6 +246,9 @@ void main() {
         controller.state.errorMessage,
         'تعذر التحقق من جلسة المستخدم. حاول مرة أخرى.',
       );
+      expect(restoreLogs, hasLength(1));
+      expect(restoreLogs.single, contains('Auth session restore failed'));
+      expect(restoreLogs.single, contains('exceptionType='));
     });
 
     test('login becomes authenticated and returns true on success', () async {
