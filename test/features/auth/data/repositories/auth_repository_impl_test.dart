@@ -51,6 +51,8 @@ void main() {
 
     late FakeVerifiedAuthSessionStorage verifiedSessionStorage;
 
+    late List<String> restoreLogs;
+
     late AuthRepositoryImpl repository;
 
     setUp(() {
@@ -63,10 +65,13 @@ void main() {
 
       verifiedSessionStorage = FakeVerifiedAuthSessionStorage();
 
+      restoreLogs = <String>[];
+
       repository = AuthRepositoryImpl(
         remoteDataSource: remoteDataSource,
         tokenStorage: tokenStorage,
         verifiedSessionStorage: verifiedSessionStorage,
+        restoreFailureLogger: restoreLogs.add,
       );
     });
 
@@ -194,6 +199,39 @@ void main() {
       expect(remoteDataSource.appliedAccessToken, isNull);
     });
 
+    test(
+      'restoreSession logs token storage read failures without a token',
+      () async {
+        tokenStorage.readError = StateError('secure storage unavailable');
+
+        await expectLater(
+          repository.restoreSession(),
+          throwsA(isA<StateError>()),
+        );
+
+        expect(restoreLogs, hasLength(1));
+        expect(restoreLogs.single, contains('stage=token-read'));
+        expect(restoreLogs.single, contains('exceptionType=StateError'));
+        expect(restoreLogs.single, isNot(contains('server-access-token')));
+        expect(remoteDataSource.meCalled, isFalse);
+      },
+    );
+
+    test('restoreSession logs verified session persistence failures', () async {
+      tokenStorage.savedToken = 'stored-access-token';
+      verifiedSessionStorage.saveError = StateError('storage unavailable');
+
+      await expectLater(
+        repository.restoreSession(),
+        throwsA(isA<StateError>()),
+      );
+
+      expect(restoreLogs, hasLength(1));
+      expect(restoreLogs.single, contains('stage=verified-session-save'));
+      expect(restoreLogs.single, contains('exceptionType=StateError'));
+      expect(tokenStorage.savedToken, 'stored-access-token');
+    });
+
     test('restoreSession preserves stored token on network failure', () async {
       tokenStorage.savedToken = 'stored-access-token';
 
@@ -290,9 +328,13 @@ void main() {
 
       remoteDataSource.meError = DioException(
         requestOptions: requestOptions,
-        response: Response<void>(
+        response: Response<Map<String, Object?>>(
           requestOptions: requestOptions,
           statusCode: 403,
+          data: <String, Object?>{
+            'message': 'هذا الحساب غير نشط.',
+            'code': 'ACCOUNT_INACTIVE',
+          },
         ),
         type: DioExceptionType.badResponse,
       );
@@ -311,6 +353,15 @@ void main() {
       expect(verifiedSessionStorage.deleteCalled, isTrue);
 
       expect(verifiedSessionStorage.session, isNull);
+
+      expect(restoreLogs, hasLength(1));
+      expect(restoreLogs.single, contains('stage=auth-me-request'));
+      expect(restoreLogs.single, contains('exceptionType=DioException'));
+      expect(restoreLogs.single, contains('dioType=badResponse'));
+      expect(restoreLogs.single, contains('httpStatus=403'));
+      expect(restoreLogs.single, contains('apiCode=ACCOUNT_INACTIVE'));
+      expect(restoreLogs.single, contains('هذا الحساب غير نشط.'));
+      expect(restoreLogs.single, isNot(contains('stored-access-token')));
     });
     test(
       'restoreSession cannot use cache after previous 403 invalidated it',
@@ -652,6 +703,7 @@ final class FakeAuthTokenStorage implements AuthTokenStorage {
   bool deleteCalled = false;
 
   Object? saveError;
+  Object? readError;
 
   @override
   Future<void> saveAccessToken(String token) async {
@@ -669,6 +721,11 @@ final class FakeAuthTokenStorage implements AuthTokenStorage {
   @override
   Future<String?> readAccessToken() async {
     readCalled = true;
+
+    final Object? error = readError;
+    if (error != null) {
+      throw error;
+    }
 
     return savedToken;
   }
