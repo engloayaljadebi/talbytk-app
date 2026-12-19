@@ -439,4 +439,98 @@ final class AttendanceApiIntegrationTest extends TestCase
         $this->assertSame('approved', $updated['check_in_approval_status']);
         $this->assertSame('تصحيح وقت البصمة الرسمي', $updated['correction_reason']);
     }
+
+    public function test_multiple_periods_keep_independent_ids_and_reject_a_second_open_period(): void
+    {
+        $this->enableAttendanceApis();
+        $ctx = $this->seedContext();
+        $businessId = $ctx['business']->id;
+        $membershipId = $ctx['staffMembership']->id;
+        $locationId = $ctx['location']->id;
+        $workDate = '2026-12-20';
+
+        $this->travelTo(CarbonImmutable::parse('2026-12-20 23:00:00', 'UTC'));
+        Sanctum::actingAs($ctx['owner']);
+
+        $event = static fn (string $clientId, string $operation, string $at): array => [
+            'schema_version' => 1,
+            'idempotency_key' => "attendance:{$operation}:{$clientId}",
+            'client_attendance_id' => $clientId,
+            'business_membership_id' => $membershipId,
+            'business_location_id' => $locationId,
+            'timezone_at_event' => 'UTC',
+            'work_date' => $workDate,
+            'operation' => $operation,
+            'reported_at' => "2026-12-20T{$at}:00Z",
+            'source' => 'kiosk',
+        ];
+        $send = fn (array $payload) => $this->postJson(
+            "/api/v1/businesses/{$businessId}/attendance/events",
+            $payload,
+        );
+
+        $periods = [
+            ['08:00', '12:00'],
+            ['12:30', '15:00'],
+            ['16:00', '18:00'],
+        ];
+        $recordIds = [];
+        foreach ($periods as [$checkInAt, $checkOutAt]) {
+            $clientId = (string) Str::uuid();
+            $checkIn = $event($clientId, 'check_in', $checkInAt);
+            $checkInReceipt = $send($checkIn)->assertOk()->json();
+            $recordId = $checkInReceipt['server_attendance_id'];
+            $recordIds[] = $recordId;
+
+            $send($event((string) Str::uuid(), 'check_in', $checkInAt))
+                ->assertStatus(409)
+                ->assertJson(['code' => 'attendance_period_open']);
+
+            $this->assertTrue($send($checkIn)->assertOk()->json()['replayed']);
+            $checkOut = $event($clientId, 'check_out', $checkOutAt);
+            $checkOutReceipt = $send($checkOut)->assertOk()->json();
+            $this->assertSame($recordId, $checkOutReceipt['server_attendance_id']);
+            $this->assertSame(
+                $recordId,
+                $send($checkOut)->assertOk()->json()['server_attendance_id'],
+            );
+        }
+
+        $this->assertCount(3, array_unique($recordIds));
+        $this->assertSame(
+            3,
+            DB::table('attendance_records')
+                ->where('business_membership_id', $membershipId)
+                ->where('work_date', $workDate)
+                ->count(),
+        );
+
+        $history = $this->get(
+            "/api/v1/businesses/{$businessId}/attendance/history?from_work_date={$workDate}&to_work_date={$workDate}",
+            ['Accept' => 'application/json'],
+        )->assertOk()->json();
+        $this->assertCount(3, $history['records']);
+        $this->assertCount(
+            3,
+            array_unique(array_column($history['records'], 'server_attendance_id')),
+        );
+
+        $restore = $this->get(
+            "/api/v1/businesses/{$businessId}/attendance/restore?from_work_date={$workDate}&to_work_date={$workDate}",
+            ['Accept' => 'application/json'],
+        )->assertOk()->json();
+        $this->assertCount(6, $restore['events']);
+        $this->assertCount(3, $restore['records']);
+        foreach ($restore['records'] as $record) {
+            $recordEvents = array_values(array_filter(
+                $restore['events'],
+                fn (array $item): bool => $item['attendance_record_id'] === $record['server_attendance_id'],
+            ));
+            $this->assertCount(2, $recordEvents);
+            $this->assertSame(
+                ['check_in', 'check_out'],
+                array_column($recordEvents, 'operation'),
+            );
+        }
+    }
 }

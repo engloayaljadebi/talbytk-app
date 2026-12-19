@@ -242,9 +242,12 @@ class _PeriodAttendanceSummaryCard extends StatelessWidget {
                     label: 'فتح النشاط (باليوم)',
                     value: '${report.businessOpenDays} يوم',
                     subtitle:
-                        report.businessCompletedDays == report.businessOpenDays
+                        report.businessCompletedDays ==
+                                report.businessOpenDays &&
+                            report.businessCompletedPeriods ==
+                                report.businessCompletedDays
                         ? null
-                        : 'مكتمل الانصراف: ${report.businessCompletedDays}',
+                        : 'أيام مكتملة: ${report.businessCompletedDays} · فترات مكتملة: ${report.businessCompletedPeriods}',
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
@@ -293,7 +296,7 @@ class _PeriodAttendanceSummaryCard extends StatelessWidget {
                       ),
                       const SizedBox(width: AppSpacing.xs),
                       Text(
-                        '${emp.workedDays} يوم · ${AttendanceReportCalculator.formatDurationCompact(emp.totalDuration)}',
+                        '${emp.workedDays} يوم · ${emp.totalPeriods} فترة · ${AttendanceReportCalculator.formatDurationCompact(emp.totalDuration)}',
                         style: theme.textTheme.labelMedium?.copyWith(
                           color: colors.primary,
                         ),

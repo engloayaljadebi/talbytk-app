@@ -253,19 +253,28 @@ final class AttendanceRepository {
     required AccountSessionLease lease,
     required String businessId,
     required String membershipId,
-    required String workDate,
+    required String attendanceRecordId,
     required String pin,
   }) async {
     lease.ensureCurrent();
 
     final result = await _database.transaction(() async {
       final initialTime = _clock().toUtc();
+      final existing = await _local.findOpenRecordById(
+        lease: lease,
+        membershipId: membershipId,
+        id: attendanceRecordId,
+      );
+
+      if (existing == null) {
+        throw StateError('Matching open attendance period required.');
+      }
 
       await _load(
         lease: lease,
         businessId: businessId,
         membershipId: membershipId,
-        workDate: workDate,
+        workDate: existing.workDate,
         now: initialTime,
       );
 
@@ -286,29 +295,29 @@ final class AttendanceRepository {
         lease: lease,
         businessId: businessId,
         membershipId: membershipId,
-        workDate: workDate,
+        workDate: existing.workDate,
         now: now,
       );
 
-      final existing = await _local.findForWorkDate(
+      final current = await _local.findOpenRecordById(
         lease: lease,
         membershipId: membershipId,
-        workDate: workDate,
+        id: attendanceRecordId,
       );
 
-      if (existing == null ||
-          existing.businessLocationId != context.location.locationId) {
-        throw StateError('Matching owned attendance record required.');
+      if (current == null ||
+          current.businessLocationId != context.location.locationId) {
+        throw StateError('Matching open attendance period required.');
       }
 
       // Validate the original timezone without changing its snapshot.
-      _localTime(now, existing.timezoneAtEvent);
+      _localTime(now, current.timezoneAtEvent);
 
       lease.ensureCurrent();
 
       return _local.persistValidatedCheckOut(
         lease: lease,
-        id: existing.id,
+        id: current.id,
         reportedAt: now,
       );
     });

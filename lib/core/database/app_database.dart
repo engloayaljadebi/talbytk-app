@@ -644,7 +644,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 25;
+  int get schemaVersion => 26;
 
   @override
   MigrationStrategy get migration {
@@ -800,6 +800,12 @@ class AppDatabase extends _$AppDatabase {
 
         if (from < 25 && to >= 25) {
           await m.createTable(attendanceRestoreProgressRecords);
+        }
+
+        if (from < 26 && to >= 26) {
+          await customStatement(
+            'DROP INDEX IF EXISTS attendance_membership_workdate_unique;',
+          );
         }
       },
       beforeOpen: (details) async {
@@ -1092,10 +1098,6 @@ class AppDatabase extends _$AppDatabase {
     await _verifyV18AttendanceTableLayouts();
 
     final statements = <String>[
-      '''
-      CREATE UNIQUE INDEX IF NOT EXISTS attendance_membership_workdate_unique
-      ON attendance_records(business_membership_id, work_date);
-      ''',
       '''
       CREATE UNIQUE INDEX IF NOT EXISTS attendance_owner_server_id_unique
       ON attendance_records(owner_user_id, server_attendance_id)

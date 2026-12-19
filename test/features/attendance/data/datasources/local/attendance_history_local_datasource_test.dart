@@ -29,6 +29,7 @@ void main() {
     String? recordId,
     String? membership,
     String day = to,
+    int checkInHour = 5,
     int version = 1,
     bool approved = false,
     bool legacy = false,
@@ -39,24 +40,32 @@ void main() {
       ..businessLocationId = location
       ..workDate = day
       ..timezoneAtEvent = legacy ? null : 'Asia/Aden'
-      ..checkInReportedAt = '${day}T05:00:00Z'
-      ..checkInReceivedAt = '${day}T05:01:00Z'
+      ..checkInReportedAt =
+          '${day}T${checkInHour.toString().padLeft(2, '0')}:00:00Z'
+      ..checkInReceivedAt =
+          '${day}T${checkInHour.toString().padLeft(2, '0')}:01:00Z'
       ..checkInSource = api.AttendanceHistoryRecordCheckInSourceEnum.kiosk
       ..checkInTimeTrusted = false
       ..checkInApprovalStatus = approved
           ? api.AttendanceHistoryRecordCheckInApprovalStatusEnum.approved
           : api.AttendanceHistoryRecordCheckInApprovalStatusEnum.pending
-      ..checkInAt = approved ? '${day}T05:00:00Z' : null
+      ..checkInAt = approved
+          ? '${day}T${checkInHour.toString().padLeft(2, '0')}:00:00Z'
+          : null
       ..checkInApprovedByUserId = approved ? id(8) : null
-      ..checkInApprovedAt = approved ? '${day}T06:00:00Z' : null
+      ..checkInApprovedAt = approved
+          ? '${day}T${(checkInHour + 1).toString().padLeft(2, '0')}:00:00Z'
+          : null
       ..checkOutTimeTrusted = false
       ..checkOutApprovalStatus =
           api.AttendanceHistoryRecordCheckOutApprovalStatusEnum.pending
       ..recordedByUserId = owner
       ..requiresReview = !approved
       ..version = version
-      ..createdAt = '${day}T05:01:00Z'
-      ..updatedAt = approved ? '${day}T06:00:00Z' : '${day}T05:01:00Z'
+      ..createdAt = '${day}T${checkInHour.toString().padLeft(2, '0')}:01:00Z'
+      ..updatedAt = approved
+          ? '${day}T${(checkInHour + 1).toString().padLeft(2, '0')}:00:00Z'
+          : '${day}T${checkInHour.toString().padLeft(2, '0')}:01:00Z'
       ..receipts.clear(),
   );
   api.AttendanceHistory response(List<api.AttendanceHistoryRecord> rows) =>
@@ -107,59 +116,62 @@ void main() {
       expect(await db.select(db.syncOperations).get(), isEmpty);
     },
   );
-  test('restore persists an unpaired checkout under the active owner', () async {
-    final event = api.AttendanceRestoreEvent(
-      (v) => v
-        ..sequence = 7
-        ..serverEventId = id(20)
-        ..idempotencyKey = 'attendance:check_out:${id(21)}'
-        ..clientAttendanceId = id(21)
-        ..businessMembershipId = member
-        ..businessLocationId = location
-        ..timezoneAtEvent = 'Asia/Aden'
-        ..workDate = to
-        ..operation = api.AttendanceRestoreEventOperationEnum.checkOut
-        ..reportedAt = '2026-12-04T13:00:00Z'
-        ..source_ = api.AttendanceRestoreEventSource_Enum.kiosk
-        ..payloadSha256 =
-            'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
-        ..acceptedVersion = 1
-        ..acceptedAt = '2026-12-04T13:01:00Z'
-        ..serverAttendanceIdAtAccept = null
-        ..attendanceRecordId = null,
-    );
-    final page = api.AttendanceRestorePage(
-      (v) => v
-        ..schemaVersion = api.AttendanceRestorePageSchemaVersionEnum.number1
-        ..complete = true
-        ..businessId = business
-        ..ownerUserId = owner
-        ..generatedAt = '2026-12-04T09:00:00Z'
-        ..fromWorkDate = from
-        ..toWorkDate = to
-        ..pageSize = 100
-        ..hasMore = false
-        ..nextCursor = null
-        ..events.replace([event])
-        ..records.clear(),
-    );
+  test(
+    'restore persists an unpaired checkout under the active owner',
+    () async {
+      final event = api.AttendanceRestoreEvent(
+        (v) => v
+          ..sequence = 7
+          ..serverEventId = id(20)
+          ..idempotencyKey = 'attendance:check_out:${id(21)}'
+          ..clientAttendanceId = id(21)
+          ..businessMembershipId = member
+          ..businessLocationId = location
+          ..timezoneAtEvent = 'Asia/Aden'
+          ..workDate = to
+          ..operation = api.AttendanceRestoreEventOperationEnum.checkOut
+          ..reportedAt = '2026-12-04T13:00:00Z'
+          ..source_ = api.AttendanceRestoreEventSource_Enum.kiosk
+          ..payloadSha256 =
+              'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+          ..acceptedVersion = 1
+          ..acceptedAt = '2026-12-04T13:01:00Z'
+          ..serverAttendanceIdAtAccept = null
+          ..attendanceRecordId = null,
+      );
+      final page = api.AttendanceRestorePage(
+        (v) => v
+          ..schemaVersion = api.AttendanceRestorePageSchemaVersionEnum.number1
+          ..complete = true
+          ..businessId = business
+          ..ownerUserId = owner
+          ..generatedAt = '2026-12-04T09:00:00Z'
+          ..fromWorkDate = from
+          ..toWorkDate = to
+          ..pageSize = 100
+          ..hasMore = false
+          ..nextCursor = null
+          ..events.replace([event])
+          ..records.clear(),
+      );
 
-    final result = await local.importRestorePage(
-      lease: fence.capture(),
-      businessId: business,
-      page: page,
-      requestedFromWorkDate: from,
-      requestedToWorkDate: to,
-    );
-    final saved = await db.select(db.attendanceRestoreEvents).getSingle();
+      final result = await local.importRestorePage(
+        lease: fence.capture(),
+        businessId: business,
+        page: page,
+        requestedFromWorkDate: from,
+        requestedToWorkDate: to,
+      );
+      final saved = await db.select(db.attendanceRestoreEvents).getSingle();
 
-    expect(result.unlinkedEvents, 1);
-    expect(result.hasDeferred, isTrue);
-    expect(saved.ownerUserId, owner);
-    expect(saved.businessId, business);
-    expect(saved.serverEventId, id(20));
-    expect(saved.attendanceRecordId, isNull);
-  });
+      expect(result.unlinkedEvents, 1);
+      expect(result.hasDeferred, isTrue);
+      expect(saved.ownerUserId, owner);
+      expect(saved.businessId, business);
+      expect(saved.serverEventId, id(20));
+      expect(saved.attendanceRecordId, isNull);
+    },
+  );
   test('higher version applies approval to linked server record', () async {
     await apply(response([record()]));
     final result = await apply(response([record(version: 2, approved: true)]));
@@ -192,9 +204,10 @@ void main() {
       final before = await rows();
       final queue = await db.select(db.syncOperations).get();
       final result = await apply(response([record()]));
-      expect(result.pending, 1);
-      expect(result.hasDeferred, true);
-      expect(await rows(), before);
+      expect(result.inserted, 1);
+      expect(result.pending, 0);
+      expect(result.hasDeferred, false);
+      expect(await rows(), hasLength(before.length + 1));
       expect(await db.select(db.syncOperations).get(), queue);
     },
   );
@@ -236,7 +249,7 @@ void main() {
     },
   );
   test(
-    'different account collision is deferred without stealing records',
+    'same-date record from another account is preserved and not matched',
     () async {
       session = makeSession(id(90));
       await AttendanceLocalDataSource(db).persistValidatedCheckIn(
@@ -250,8 +263,12 @@ void main() {
       );
       final before = await rows();
       session = makeSession(owner);
-      expect((await apply(response([record()]))).collisions, 1);
-      expect(await rows(), before);
+      final result = await apply(response([record()]));
+      expect(result.inserted, 1);
+      expect(result.collisions, 0);
+      final after = await rows();
+      expect(after, hasLength(before.length + 1));
+      expect(after.firstWhere((row) => row.id == id(10)), before.single);
     },
   );
   test(
@@ -300,17 +317,24 @@ void main() {
     );
     expect(await rows(), isEmpty);
   });
-  test('duplicate id or membership work date is rejected', () async {
-    await expectLater(
-      apply(response([record(), record(membership: id(20))])),
-      throwsStateError,
-    );
-    await expectLater(
-      apply(response([record(), record(recordId: id(20))])),
-      throwsStateError,
-    );
-    expect(await rows(), isEmpty);
-  });
+  test(
+    'duplicate ids are rejected while distinct periods may share a date',
+    () async {
+      await expectLater(
+        apply(response([record(), record()])),
+        throwsStateError,
+      );
+      expect(await rows(), isEmpty);
+
+      final result = await apply(
+        response([record(), record(recordId: id(20), checkInHour: 12)]),
+      );
+      expect(result.inserted, 2);
+      final saved = await rows();
+      expect(saved, hasLength(2));
+      expect(saved.map((row) => row.workDate).toSet(), {to});
+    },
+  );
   test('stale lease cannot import history', () async {
     final lease = fence.capture();
     session = makeSession(id(90));

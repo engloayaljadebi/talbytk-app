@@ -103,7 +103,7 @@ void main() {
     expect(row.read<String>('check_in_approval_status'), 'pending');
   });
 
-  test('one_attendance_per_membership_work_date_even_across_owners', () async {
+  test('multiple_periods_for_membership_work_date_are_allowed', () async {
     await insertAttendance(
       id: 'attendance-unique-1',
       ownerId: 'manager-1',
@@ -112,16 +112,19 @@ void main() {
       reportedAt: 1000,
     );
 
-    await expectLater(
-      insertAttendance(
-        id: 'attendance-unique-2',
-        ownerId: 'manager-2',
-        membershipId: 'membership-unique',
-        workDate: '2026-12-04',
-        reportedAt: 1200,
-      ),
-      throwsA(anything),
+    await insertAttendance(
+      id: 'attendance-unique-2',
+      ownerId: 'manager-1',
+      membershipId: 'membership-unique',
+      workDate: '2026-12-04',
+      reportedAt: 1200,
     );
+    final count = await db.customSelect('''
+      SELECT COUNT(*) AS total FROM attendance_records
+      WHERE business_membership_id = 'membership-unique'
+        AND work_date = '2026-12-04';
+    ''').getSingle();
+    expect(count.read<int>('total'), 2);
   });
 
   test('check_out_requires_a_check_in_for_the_same_record', () async {
@@ -146,7 +149,8 @@ void main() {
     String end,
     int offset,
   ) async {
-    await db.customStatement('''
+    await db.customStatement(
+      '''
       INSERT INTO employee_work_schedule_records (
         id, owner_user_id, business_membership_id,
         business_location_id, day_of_week, is_rest_day,
@@ -156,26 +160,30 @@ void main() {
         ?, 'manager-1', ?, 'location-1',
         1, 0, ?, ?, ?, '2026-01-01', 1000, 1000
       );
-    ''', [id, id, start, end, offset]);
+    ''',
+      [id, id, start, end, offset],
+    );
   }
 
   test('night_shift_insert_matches_laravel', () async {
     await insertNightShiftTestSchedule(
-      'night-valid', '22:00:00', '06:00:00', 1,
+      'night-valid',
+      '22:00:00',
+      '06:00:00',
+      1,
     );
 
-    await insertNightShiftTestSchedule(
-      'day-valid', '09:00:00', '17:00:00', 0,
-    );
+    await insertNightShiftTestSchedule('day-valid', '09:00:00', '17:00:00', 0);
 
     await insertNightShiftTestSchedule(
-      'full-day-valid', '22:00:00', '22:00:00', 1,
+      'full-day-valid',
+      '22:00:00',
+      '22:00:00',
+      1,
     );
 
     await expectLater(
-      insertNightShiftTestSchedule(
-        'night-invalid', '09:00:00', '17:00:00', 1,
-      ),
+      insertNightShiftTestSchedule('night-invalid', '09:00:00', '17:00:00', 1),
       throwsA(
         isA<sqlite.SqliteException>().having(
           (error) => error.toString(),
@@ -186,9 +194,7 @@ void main() {
     );
 
     await expectLater(
-      insertNightShiftTestSchedule(
-        'day-invalid', '22:00:00', '06:00:00', 0,
-      ),
+      insertNightShiftTestSchedule('day-invalid', '22:00:00', '06:00:00', 0),
       throwsA(
         isA<sqlite.SqliteException>().having(
           (error) => error.toString(),
@@ -201,7 +207,10 @@ void main() {
 
   test('night_shift_update_matches_laravel', () async {
     await insertNightShiftTestSchedule(
-      'night-update', '09:00:00', '17:00:00', 0,
+      'night-update',
+      '09:00:00',
+      '17:00:00',
+      0,
     );
 
     await expectLater(
@@ -238,7 +247,6 @@ void main() {
     expect(row.read<int>('end_day_offset'), 1);
   });
 
-
   Future<void> insertReviewTestRecord(
     String id,
     String event,
@@ -248,7 +256,8 @@ void main() {
     String? reason, {
     bool hasCheckout = true,
   }) async {
-    await db.customStatement('''
+    await db.customStatement(
+      '''
       INSERT INTO attendance_records (
         id, owner_user_id, business_membership_id,
         business_location_id, timezone_at_event,
@@ -265,16 +274,18 @@ void main() {
         1000, 'kiosk', ?, ?,
         ?, ?, ?, ?, 1000, 1000
       );
-    ''', [
-      id,
-      id,
-      hasCheckout ? 2000 : null,
-      hasCheckout ? 'kiosk' : null,
-      status,
-      reviewer,
-      reviewedAt,
-      reason,
-    ]);
+    ''',
+      [
+        id,
+        id,
+        hasCheckout ? 2000 : null,
+        hasCheckout ? 'kiosk' : null,
+        status,
+        reviewer,
+        reviewedAt,
+        reason,
+      ],
+    );
   }
 
   Future<void> updateReviewTestRecord(
@@ -285,18 +296,20 @@ void main() {
     int? reviewedAt,
     String? reason,
   ) async {
-    await db.customStatement('''
+    await db.customStatement(
+      '''
       UPDATE attendance_records
       SET ${event}_approval_status = ?,
           ${event}_approved_by_user_id = ?,
           ${event}_approved_at = ?,
           ${event}_approval_reason = ?
       WHERE id = ?;
-    ''', [status, reviewer, reviewedAt, reason, id]);
+    ''',
+      [status, reviewer, reviewedAt, reason, id],
+    );
   }
 
-  final invalidReviewCases =
-      <(String, String?, int?, String?)>[
+  final invalidReviewCases = <(String, String?, int?, String?)>[
     ('pending', 'manager-1', null, null),
     ('pending', null, 3000, null),
     ('pending', null, null, 'Unexpected reason'),
@@ -321,51 +334,79 @@ void main() {
     test('${event}_approval_insert_validation', () async {
       var index = 0;
 
-      for (final (status, reviewer, reviewedAt, reason)
-          in invalidReviewCases) {
+      for (final (status, reviewer, reviewedAt, reason) in invalidReviewCases) {
         await expectLater(
           insertReviewTestRecord(
             'invalid-review-${index++}',
-            event, status, reviewer, reviewedAt, reason,
+            event,
+            status,
+            reviewer,
+            reviewedAt,
+            reason,
           ),
           approvalConstraintError,
         );
       }
 
       await insertReviewTestRecord(
-        'valid-pending', event, 'pending', null, null, null,
+        'valid-pending',
+        event,
+        'pending',
+        null,
+        null,
+        null,
       );
 
       await insertReviewTestRecord(
-        'valid-approved', event, 'approved',
-        'manager-1', 3000, null,
+        'valid-approved',
+        event,
+        'approved',
+        'manager-1',
+        3000,
+        null,
       );
 
       await insertReviewTestRecord(
-        'valid-rejected', event, 'rejected',
-        'manager-1', 3000, 'Invalid attendance',
+        'valid-rejected',
+        event,
+        'rejected',
+        'manager-1',
+        3000,
+        'Invalid attendance',
       );
     });
 
     test('${event}_approval_update_validation', () async {
       await insertReviewTestRecord(
-        'review-update', event, 'pending', null, null, null,
+        'review-update',
+        event,
+        'pending',
+        null,
+        null,
+        null,
       );
 
-      for (final (status, reviewer, reviewedAt, reason)
-          in invalidReviewCases) {
+      for (final (status, reviewer, reviewedAt, reason) in invalidReviewCases) {
         await expectLater(
           updateReviewTestRecord(
             'review-update',
-            event, status, reviewer, reviewedAt, reason,
+            event,
+            status,
+            reviewer,
+            reviewedAt,
+            reason,
           ),
           approvalConstraintError,
         );
       }
 
       await updateReviewTestRecord(
-        'review-update', event, 'approved',
-        'manager-1', 3000, null,
+        'review-update',
+        event,
+        'approved',
+        'manager-1',
+        3000,
+        null,
       );
 
       final row = await db.customSelect('''
@@ -377,8 +418,12 @@ void main() {
       expect(row.read<String>('status'), 'approved');
 
       await updateReviewTestRecord(
-        'review-update', event, 'rejected',
-        'manager-1', 4000, 'Administrative review',
+        'review-update',
+        event,
+        'rejected',
+        'manager-1',
+        4000,
+        'Administrative review',
       );
 
       final rejected = await db.customSelect('''
@@ -396,29 +441,41 @@ void main() {
       await expectLater(
         insertReviewTestRecord(
           'missing-checkout-$status',
-          'check_out', status, 'manager-1',
-          3000, 'Review reason', hasCheckout: false,
+          'check_out',
+          status,
+          'manager-1',
+          3000,
+          'Review reason',
+          hasCheckout: false,
         ),
         approvalConstraintError,
       );
     }
 
     await insertReviewTestRecord(
-      'pending-checkout', 'check_out', 'pending',
-      null, null, null, hasCheckout: false,
+      'pending-checkout',
+      'check_out',
+      'pending',
+      null,
+      null,
+      null,
+      hasCheckout: false,
     );
 
     for (final status in ['approved', 'rejected']) {
       await expectLater(
         updateReviewTestRecord(
-          'pending-checkout', 'check_out', status,
-          'manager-1', 3000, 'Review reason',
+          'pending-checkout',
+          'check_out',
+          status,
+          'manager-1',
+          3000,
+          'Review reason',
         ),
         approvalConstraintError,
       );
     }
   });
-
 
   final immutableEvidenceError = throwsA(
     isA<sqlite.SqliteException>().having(
@@ -485,43 +542,48 @@ void main() {
     expect(row.read<int>('check_in_reported_at'), 1000);
   });
 
-  test('first_checkout_is_allowed_but_original_checkout_is_immutable', () async {
-    await createEvidenceRecord();
+  test(
+    'first_checkout_is_allowed_but_original_checkout_is_immutable',
+    () async {
+      await createEvidenceRecord();
 
-    await db.customStatement('''
+      await db.customStatement('''
       UPDATE attendance_records
       SET check_out_reported_at = 2000,
           check_out_source = 'kiosk'
       WHERE id = 'evidence-1';
     ''');
 
-    for (final assignment in [
-      'check_out_reported_at = 2500',
-      "check_out_source = 'manager'",
-    ]) {
-      await expectLater(
-        db.customStatement('''
+      for (final assignment in [
+        'check_out_reported_at = 2500',
+        "check_out_source = 'manager'",
+      ]) {
+        await expectLater(
+          db.customStatement('''
           UPDATE attendance_records
           SET $assignment
           WHERE id = 'evidence-1';
         '''),
-        immutableEvidenceError,
-      );
-    }
+          immutableEvidenceError,
+        );
+      }
 
-    final row = await db.customSelect('''
+      final row = await db.customSelect('''
       SELECT check_out_reported_at, check_out_source
       FROM attendance_records WHERE id = 'evidence-1';
     ''').getSingle();
 
-    expect(row.read<int>('check_out_reported_at'), 2000);
-    expect(row.read<String>('check_out_source'), 'kiosk');
-  });
+      expect(row.read<int>('check_out_reported_at'), 2000);
+      expect(row.read<String>('check_out_source'), 'kiosk');
+    },
+  );
 
-  test('server_receipt_can_be_filled_once_without_changing_original_time', () async {
-    await createEvidenceRecord();
+  test(
+    'server_receipt_can_be_filled_once_without_changing_original_time',
+    () async {
+      await createEvidenceRecord();
 
-    await db.customStatement('''
+      await db.customStatement('''
       UPDATE attendance_records
       SET check_in_received_at = 3000,
           check_in_at = 1000,
@@ -532,34 +594,35 @@ void main() {
       WHERE id = 'evidence-1';
     ''');
 
-    for (final assignment in [
-      'check_in_received_at = 3500',
-      'check_out_received_at = 3500',
-      'check_in_received_at = NULL',
-      'check_out_received_at = NULL',
-      'check_in_reported_at = NULL',
-      'check_out_reported_at = NULL',
-    ]) {
-      await expectLater(
-        db.customStatement('''
+      for (final assignment in [
+        'check_in_received_at = 3500',
+        'check_out_received_at = 3500',
+        'check_in_received_at = NULL',
+        'check_out_received_at = NULL',
+        'check_in_reported_at = NULL',
+        'check_out_reported_at = NULL',
+      ]) {
+        await expectLater(
+          db.customStatement('''
           UPDATE attendance_records
           SET $assignment
           WHERE id = 'evidence-1';
         '''),
-        immutableEvidenceError,
-      );
-    }
+          immutableEvidenceError,
+        );
+      }
 
-    final row = await db.customSelect('''
+      final row = await db.customSelect('''
       SELECT check_in_reported_at, check_in_received_at,
              check_in_time_trusted
       FROM attendance_records WHERE id = 'evidence-1';
     ''').getSingle();
 
-    expect(row.read<int>('check_in_reported_at'), 1000);
-    expect(row.read<int>('check_in_received_at'), 3000);
-    expect(row.read<int>('check_in_time_trusted'), 0);
-  });
+      expect(row.read<int>('check_in_reported_at'), 1000);
+      expect(row.read<int>('check_in_received_at'), 3000);
+      expect(row.read<int>('check_in_time_trusted'), 0);
+    },
+  );
 
   test('official_time_correction_requires_fresh_metadata', () async {
     await createEvidenceRecord();
@@ -633,7 +696,6 @@ void main() {
     expect(row.read<int>('check_out_reported_at'), 2000);
   });
 
-
   test('schedule_rejects_overlapping_open_ended_effective_ranges', () async {
     await db.customStatement('''
       INSERT INTO employee_work_schedule_records (
@@ -695,9 +757,11 @@ void main() {
     );
   });
 
-  test('attendance_outbox_operation_requires_owner_but_legacy_rows_can_remain_null', () async {
-    await expectLater(
-      db.customStatement('''
+  test(
+    'attendance_outbox_operation_requires_owner_but_legacy_rows_can_remain_null',
+    () async {
+      await expectLater(
+        db.customStatement('''
         INSERT INTO sync_operations (
           id, owner_user_id, entity_type, entity_id, operation,
           payload_json, status, attempts, created_at
@@ -706,10 +770,10 @@ void main() {
           'check_in', '{}', 'pending', 0, 1000
         );
       '''),
-      throwsA(anything),
-    );
+        throwsA(anything),
+      );
 
-    await db.customStatement('''
+      await db.customStatement('''
       INSERT INTO sync_operations (
         id, owner_user_id, entity_type, entity_id, operation,
         payload_json, status, attempts, created_at
@@ -718,5 +782,6 @@ void main() {
         'update', '{}', 'pending', 0, 1000
       );
     ''');
-  });
+    },
+  );
 }

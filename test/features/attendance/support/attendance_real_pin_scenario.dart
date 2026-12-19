@@ -195,7 +195,7 @@ Future<void> runRealPinAttendanceScenario({
       lease: lease,
       businessId: business,
       membershipId: membership,
-      workDate: first.workDate,
+      attendanceRecordId: first.id,
       pin: '1234',
     );
     expect(last.id, first.id);

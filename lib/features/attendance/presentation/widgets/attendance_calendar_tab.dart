@@ -71,6 +71,8 @@ class AttendanceCalendarTab extends StatelessWidget {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
       builder: (sheetContext) {
         return Directionality(
           textDirection: TextDirection.rtl,
@@ -78,10 +80,10 @@ class AttendanceCalendarTab extends StatelessWidget {
             builder: (context, setSheetState) {
               return Padding(
                 padding: EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  AppSpacing.lg,
-                  AppSpacing.lg,
-                  MediaQuery.of(context).viewInsets.bottom + AppSpacing.lg,
+                  AppSpacing.md,
+                  AppSpacing.sm,
+                  AppSpacing.md,
+                  MediaQuery.of(context).viewInsets.bottom + AppSpacing.md,
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -302,6 +304,8 @@ class AttendanceCalendarTab extends StatelessWidget {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
       builder: (sheetContext) {
         return Directionality(
           textDirection: TextDirection.rtl,
@@ -309,10 +313,10 @@ class AttendanceCalendarTab extends StatelessWidget {
             builder: (context, setSheetState) {
               return Padding(
                 padding: EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  AppSpacing.lg,
-                  AppSpacing.lg,
-                  MediaQuery.of(context).viewInsets.bottom + AppSpacing.lg,
+                  AppSpacing.md,
+                  AppSpacing.sm,
+                  AppSpacing.md,
+                  MediaQuery.of(context).viewInsets.bottom + AppSpacing.md,
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -329,8 +333,11 @@ class AttendanceCalendarTab extends StatelessWidget {
                       initialValue: leaveType,
                       decoration: const InputDecoration(
                         labelText: 'نوع الإجازة',
-                        border: OutlineInputBorder(),
                         isDense: true,
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                          vertical: AppSpacing.sm,
+                        ),
                       ),
                       items: const [
                         DropdownMenuItem(
@@ -392,10 +399,15 @@ class AttendanceCalendarTab extends StatelessWidget {
                     TextField(
                       controller: reasonController,
                       enabled: !busy,
-                      maxLines: 2,
+                      minLines: 1,
+                      maxLines: 3,
                       decoration: const InputDecoration(
                         labelText: 'السبب (اختياري)',
-                        border: OutlineInputBorder(),
+                        isDense: true,
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                          vertical: AppSpacing.sm,
+                        ),
                       ),
                     ),
                     if (localError != null) ...[
@@ -523,31 +535,32 @@ class AttendanceCalendarTab extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
         ],
         if (selectedMember != null && pinStatus != null)
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.vpn_key_outlined),
-              title: const Text('الرقم السري (PIN)'),
-              subtitle: Text(describeAttendancePinStatus(pinStatus)),
-              trailing: TextButton(
-                key: const ValueKey('attendance-calendar-manage-pin'),
-                onPressed: state.isMutating
-                    ? null
-                    : () => unawaited(
-                        showAttendancePinManagementSheet(
-                          context: context,
-                          employeeName: selectedMember.displayName,
-                          pinStatus: pinStatus,
-                          onSet: (pin) => controller.setEmployeePin(
-                            membershipId: selectedMember.membershipId,
-                            pin: pin,
-                          ),
-                          onRevoke: () => controller.revokeEmployeePin(
-                            membershipId: selectedMember.membershipId,
-                          ),
+          ListTile(
+            dense: true,
+            visualDensity: VisualDensity.compact,
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.vpn_key_outlined),
+            title: const Text('الرقم السري (PIN)'),
+            subtitle: Text(describeAttendancePinStatus(pinStatus)),
+            trailing: TextButton(
+              key: const ValueKey('attendance-calendar-manage-pin'),
+              onPressed: state.isMutating
+                  ? null
+                  : () => unawaited(
+                      showAttendancePinManagementSheet(
+                        context: context,
+                        employeeName: selectedMember.displayName,
+                        pinStatus: pinStatus,
+                        onSet: (pin) => controller.setEmployeePin(
+                          membershipId: selectedMember.membershipId,
+                          pin: pin,
+                        ),
+                        onRevoke: () => controller.revokeEmployeePin(
+                          membershipId: selectedMember.membershipId,
                         ),
                       ),
-                child: const Text('إدارة'),
-              ),
+                    ),
+              child: const Text('إدارة'),
             ),
           ),
         const SizedBox(height: AppSpacing.md),
@@ -577,30 +590,30 @@ class AttendanceCalendarTab extends StatelessWidget {
           const Text('لا توجد جداول دوام مسجلة لهذا الموظف.')
         else
           for (final s in state.schedules)
-            Card(
-              margin: const EdgeInsets.only(bottom: AppSpacing.xs),
-              child: ListTile(
-                title: Text(
-                  '${_dayNames[s.dayOfWeek] ?? "يوم ${s.dayOfWeek}"} — '
-                  '${s.isRestDay ? "يوم راحة" : "${s.startsAt?.substring(0, 5)} - ${s.endsAt?.substring(0, 5)}${s.endDayOffset == 1 ? " (+1)" : ""}"}',
-                ),
-                subtitle: Text(
-                  'ساري من ${s.effectiveFrom}${s.effectiveTo != null ? " إلى ${s.effectiveTo}" : ""}',
-                ),
-                trailing: IconButton(
-                  key: ValueKey('attendance-revise-schedule-${s.id}'),
-                  tooltip: 'تعديل الجدول',
-                  onPressed: state.isMutating || selectedMembershipId == null
-                      ? null
-                      : () => unawaited(
-                          _openScheduleSheet(
-                            context,
-                            selectedMembershipId,
-                            existing: s,
-                          ),
+            ListTile(
+              dense: true,
+              visualDensity: VisualDensity.compact,
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                '${_dayNames[s.dayOfWeek] ?? "يوم ${s.dayOfWeek}"} — '
+                '${s.isRestDay ? "يوم راحة" : "${s.startsAt?.substring(0, 5)} - ${s.endsAt?.substring(0, 5)}${s.endDayOffset == 1 ? " (+1)" : ""}"}',
+              ),
+              subtitle: Text(
+                'ساري من ${s.effectiveFrom}${s.effectiveTo != null ? " إلى ${s.effectiveTo}" : ""}',
+              ),
+              trailing: IconButton(
+                key: ValueKey('attendance-revise-schedule-${s.id}'),
+                tooltip: 'تعديل الجدول',
+                onPressed: state.isMutating || selectedMembershipId == null
+                    ? null
+                    : () => unawaited(
+                        _openScheduleSheet(
+                          context,
+                          selectedMembershipId,
+                          existing: s,
                         ),
-                  icon: const Icon(Icons.edit_outlined),
-                ),
+                      ),
+                icon: const Icon(Icons.edit_outlined),
               ),
             ),
         const SizedBox(height: AppSpacing.lg),
@@ -630,29 +643,29 @@ class AttendanceCalendarTab extends StatelessWidget {
           const Text('لا توجد إجازات مسجلة لهذا الموظف.')
         else
           for (final leave in state.leaves)
-            Card(
-              margin: const EdgeInsets.only(bottom: AppSpacing.xs),
-              child: ListTile(
-                title: Text(
-                  '${_leaveTypeNames[leave.type] ?? leave.type}: '
-                  '${leave.startsOn} ← ${leave.endsOn}',
-                ),
-                subtitle: leave.reason == null || leave.reason!.isEmpty
+            ListTile(
+              dense: true,
+              visualDensity: VisualDensity.compact,
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                '${_leaveTypeNames[leave.type] ?? leave.type}: '
+                '${leave.startsOn} ← ${leave.endsOn}',
+              ),
+              subtitle: leave.reason == null || leave.reason!.isEmpty
+                  ? null
+                  : Text(leave.reason!),
+              trailing: TextButton(
+                key: ValueKey('attendance-cancel-leave-${leave.id}'),
+                onPressed: state.isMutating
                     ? null
-                    : Text(leave.reason!),
-                trailing: TextButton(
-                  key: ValueKey('attendance-cancel-leave-${leave.id}'),
-                  onPressed: state.isMutating
-                      ? null
-                      : () => unawaited(
-                          controller.cancelLeave(
-                            membershipId: leave.businessMembershipId,
-                            leaveId: leave.id,
-                            expectedVersion: leave.version,
-                          ),
+                    : () => unawaited(
+                        controller.cancelLeave(
+                          membershipId: leave.businessMembershipId,
+                          leaveId: leave.id,
+                          expectedVersion: leave.version,
                         ),
-                  child: const Text('إلغاء'),
-                ),
+                      ),
+                child: const Text('إلغاء'),
               ),
             ),
       ],

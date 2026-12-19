@@ -305,4 +305,83 @@ void main() {
     await expectLater(due(limit: 101), throwsArgumentError);
     await expectLater(due(scope: 'bad'), throwsArgumentError);
   });
+  test(
+    'delayed checkout blocks next period check-in for same membership until acknowledged',
+    () async {
+      await ack(await prepare(), unlinked: true);
+      await checkout();
+      final outEvent = (await due()).single;
+      expect(outEvent.operationId, outKey);
+
+      // Simulate temporary failure on period 1 checkout.
+      await fail(outEvent, const AttendancePushFailure(503));
+      expect(await due(), isEmpty);
+
+      // Enqueue period 2 check-in for the same membership.
+      final rec2 = id(99);
+      final in2Key = 'attendance:check_in:$rec2';
+      final in2Time = outTime.add(const Duration(minutes: 5));
+      await local.persistValidatedCheckIn(
+        lease: fence.capture(),
+        id: rec2,
+        membershipId: member,
+        locationId: location,
+        timezone: 'Asia/Aden',
+        workDate: '2026-12-04',
+        reportedAt: in2Time,
+      );
+
+      // Period 2 check-in must wait while period 1 checkout is retrying.
+      expect(await due(), isEmpty);
+
+      // Once period 1 checkout is due and acknowledged, period 2 check-in becomes due.
+      final retryAt = outTime.add(const Duration(seconds: 10));
+      final retriedOut = (await due(now: retryAt)).single;
+      expect(retriedOut.operationId, outKey);
+      final preparedOut = await outbox.prepare(
+        lease: fence.capture(),
+        businessId: business,
+        operationId: outKey,
+      );
+      await outbox.acknowledge(
+        lease: fence.capture(),
+        ticket: preparedOut,
+        receipt: api.AttendanceEventReceipt(
+          (b) => b
+            ..idempotencyKey = outKey
+            ..clientAttendanceId = client
+            ..operation = api.AttendanceEventReceiptOperationEnum.checkOut
+            ..serverAttendanceId = server
+            ..serverEventId = id(8)
+            ..sequence = 2
+            ..payloadSha256 =
+                'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
+            ..acceptedVersion = 2
+            ..acceptedAt = '2026-12-04T13:01:00Z'
+            ..replayed = false,
+        ),
+      );
+
+      final nextDue = await due(now: retryAt);
+      expect(nextDue.single.operationId, in2Key);
+    },
+  );
+  test(
+    'attendance_period_open schedules retry instead of permanent failure',
+    () async {
+      final event = (await due()).single;
+      final decision = await fail(
+        event,
+        const AttendancePushFailure(409, code: 'attendance_period_open'),
+      );
+      final saved = (await queue()).single;
+      expect(decision.disposition, AttendanceRetryDisposition.retryLater);
+      expect(saved.status, SyncOperationStatuses.retrying);
+      expect(saved.lastError, 'attendance_period_open');
+      expect(
+        saved.nextAttemptAt?.toUtc(),
+        outTime.add(const Duration(seconds: 10)),
+      );
+    },
+  );
 }

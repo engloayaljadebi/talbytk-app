@@ -39,7 +39,7 @@ final class AttendanceLocalDataSource {
     }
   }
 
-  Future<AttendanceRecord?> findForWorkDate({
+  Future<List<AttendanceRecord>> findForWorkDate({
     required AccountSessionLease lease,
     required String membershipId,
     required String workDate,
@@ -56,11 +56,59 @@ final class AttendanceLocalDataSource {
                   row.businessMembershipId.equals(membershipId) &
                   row.workDate.equals(workDate),
             ))
-            .getSingleOrNull();
+            .get();
 
     lease.ensureCurrent();
 
     return result;
+  }
+
+  Future<List<AttendanceRecord>> findOpenRecords({
+    required AccountSessionLease lease,
+    required String membershipId,
+  }) async {
+    lease.ensureCurrent();
+    _validateId(membershipId);
+
+    final result =
+        await (_database.select(_database.attendanceRecords)
+              ..where(
+                (row) =>
+                    row.ownerUserId.equals(lease.ownerUserId) &
+                    row.businessMembershipId.equals(membershipId) &
+                    row.checkInApprovalStatus.isNotValue('rejected') &
+                    row.checkOutAt.isNull(),
+              )
+              ..orderBy([
+                (row) => OrderingTerm.desc(row.checkInReportedAt),
+                (row) => OrderingTerm.desc(row.checkInAt),
+              ]))
+            .get();
+
+    lease.ensureCurrent();
+
+    return result;
+  }
+
+  Future<AttendanceRecord?> findOpenRecordById({
+    required AccountSessionLease lease,
+    required String membershipId,
+    required String id,
+  }) async {
+    lease.ensureCurrent();
+    _validateId(membershipId);
+    _validateId(id);
+
+    final record = await _findById(lease, id);
+    if (record == null ||
+        record.businessMembershipId != membershipId ||
+        record.checkInApprovalStatus == 'rejected' ||
+        record.checkOutAt != null) {
+      return null;
+    }
+
+    lease.ensureCurrent();
+    return record;
   }
 
   Future<AttendanceRecord?> _findById(
@@ -108,14 +156,13 @@ final class AttendanceLocalDataSource {
     final result = await _database.transaction(() async {
       lease.ensureCurrent();
 
-      final existing = await findForWorkDate(
+      final openRecords = await findOpenRecords(
         lease: lease,
         membershipId: membershipId,
-        workDate: workDate,
       );
 
-      if (existing != null) {
-        throw StateError('Attendance already exists for work date.');
+      if (openRecords.isNotEmpty) {
+        throw StateError('An attendance period is already open.');
       }
 
       lease.ensureCurrent();

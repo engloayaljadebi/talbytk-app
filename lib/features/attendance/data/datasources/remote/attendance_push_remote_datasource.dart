@@ -39,6 +39,7 @@ final class AttendancePushRemoteDataSource {
     'check_in_dependency_required',
     'idempotency_conflict',
     'attendance_already_exists',
+    'attendance_period_open',
     'stale_attendance_version',
     'attendance_conflict',
   };

@@ -48,6 +48,7 @@ void main() {
   Future<AttendanceRecord> saveCheckIn(
     AccountSessionLease lease, {
     String id = 'attendance-1',
+    DateTime? reportedAt,
   }) {
     return local.persistValidatedCheckIn(
       lease: lease,
@@ -56,7 +57,7 @@ void main() {
       locationId: 'location-1',
       timezone: 'Asia/Aden',
       workDate: '2026-12-04',
-      reportedAt: checkIn,
+      reportedAt: reportedAt ?? checkIn,
     );
   }
 
@@ -125,31 +126,67 @@ void main() {
     expect(await countRows('sync_operations'), 2);
   });
 
-  test('duplicate check-in and checkout are rejected', () async {
-    final lease = fence.capture();
+  test(
+    'open periods block check-in but later periods keep separate ids',
+    () async {
+      final lease = fence.capture();
 
-    await saveCheckIn(lease);
+      final first = await saveCheckIn(lease);
 
-    await expectLater(saveCheckIn(lease, id: 'attendance-2'), throwsStateError);
+      await expectLater(
+        saveCheckIn(lease, id: 'attendance-2'),
+        throwsStateError,
+      );
 
-    await local.persistValidatedCheckOut(
-      lease: lease,
-      id: 'attendance-1',
-      reportedAt: checkOut,
-    );
-
-    await expectLater(
-      local.persistValidatedCheckOut(
+      final firstClosed = await local.persistValidatedCheckOut(
         lease: lease,
-        id: 'attendance-1',
-        reportedAt: checkOut.add(const Duration(hours: 1)),
-      ),
-      throwsStateError,
-    );
+        id: first.id,
+        reportedAt: checkOut,
+      );
+      expect(firstClosed.id, first.id);
 
-    expect(await countRows('attendance_records'), 1);
-    expect(await countRows('sync_operations'), 2);
-  });
+      final second = await saveCheckIn(
+        lease,
+        id: 'attendance-2',
+        reportedAt: checkOut.add(const Duration(minutes: 30)),
+      );
+      expect(second.id, isNot(first.id));
+      expect(second.workDate, first.workDate);
+
+      final secondClosed = await local.persistValidatedCheckOut(
+        lease: lease,
+        id: second.id,
+        reportedAt: checkOut.add(const Duration(hours: 1)),
+      );
+      expect(secondClosed.id, second.id);
+      await expectLater(
+        local.persistValidatedCheckOut(
+          lease: lease,
+          id: second.id,
+          reportedAt: checkOut.add(const Duration(hours: 2)),
+        ),
+        throwsStateError,
+      );
+
+      final records = await db.select(db.attendanceRecords).get();
+      expect(records, hasLength(2));
+      expect(
+        records
+            .firstWhere((record) => record.id == first.id)
+            .checkOutAt
+            ?.toUtc(),
+        checkOut,
+      );
+      expect(
+        records
+            .firstWhere((record) => record.id == second.id)
+            .checkOutAt
+            ?.toUtc(),
+        checkOut.add(const Duration(hours: 1)),
+      );
+      expect(await countRows('sync_operations'), 4);
+    },
+  );
 
   test('account switch isolates records and rejects stale leases', () async {
     final oldLease = fence.capture();
@@ -171,7 +208,7 @@ void main() {
       workDate: '2026-12-04',
     );
 
-    expect(foreign, isNull);
+    expect(foreign, isEmpty);
 
     await expectLater(
       local.persistValidatedCheckOut(
@@ -247,9 +284,9 @@ void main() {
       workDate: '2026-12-04',
     );
 
-    expect(saved, isNotNull);
-    expect(saved!.checkOutReportedAt, isNull);
-    expect(saved.checkOutSource, isNull);
+    expect(saved, hasLength(1));
+    expect(saved.single.checkOutReportedAt, isNull);
+    expect(saved.single.checkOutSource, isNull);
 
     expect(await countRows('attendance_records'), 1);
     expect(await countRows('sync_operations'), 1);

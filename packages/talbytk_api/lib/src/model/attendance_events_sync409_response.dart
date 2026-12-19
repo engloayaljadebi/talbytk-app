@@ -18,7 +18,7 @@ part 'attendance_events_sync409_response.g.dart';
 abstract class AttendanceEventsSync409Response implements Built<AttendanceEventsSync409Response, AttendanceEventsSync409ResponseBuilder> {
   @BuiltValueField(wireName: r'code')
   AttendanceEventsSync409ResponseCodeEnum get code;
-  // enum codeEnum {  check_in_dependency_required,  idempotency_conflict,  attendance_already_exists,  stale_attendance_version,  attendance_conflict,  };
+  // enum codeEnum {  check_in_dependency_required,  idempotency_conflict,  attendance_already_exists,  attendance_period_open,  stale_attendance_version,  attendance_conflict,  };
 
   @BuiltValueField(wireName: r'message')
   AttendanceEventsSync409ResponseMessageEnum get message;
@@ -131,6 +131,8 @@ class AttendanceEventsSync409ResponseCodeEnum extends EnumClass {
   static const AttendanceEventsSync409ResponseCodeEnum idempotencyConflict = _$attendanceEventsSync409ResponseCodeEnum_idempotencyConflict;
   @BuiltValueEnumConst(wireName: r'attendance_already_exists')
   static const AttendanceEventsSync409ResponseCodeEnum attendanceAlreadyExists = _$attendanceEventsSync409ResponseCodeEnum_attendanceAlreadyExists;
+  @BuiltValueEnumConst(wireName: r'attendance_period_open')
+  static const AttendanceEventsSync409ResponseCodeEnum attendancePeriodOpen = _$attendanceEventsSync409ResponseCodeEnum_attendancePeriodOpen;
   @BuiltValueEnumConst(wireName: r'stale_attendance_version')
   static const AttendanceEventsSync409ResponseCodeEnum staleAttendanceVersion = _$attendanceEventsSync409ResponseCodeEnum_staleAttendanceVersion;
   @BuiltValueEnumConst(wireName: r'attendance_conflict')

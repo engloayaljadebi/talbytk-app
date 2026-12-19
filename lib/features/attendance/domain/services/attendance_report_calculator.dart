@@ -24,6 +24,9 @@ final class AttendanceEmployeeReportSummary {
     required this.workedDays,
     required this.completedDays,
     required this.openDays,
+    required this.totalPeriods,
+    required this.completedPeriods,
+    required this.openPeriods,
     required this.totalDuration,
     required this.approvedDuration,
   });
@@ -33,6 +36,9 @@ final class AttendanceEmployeeReportSummary {
   final int workedDays;
   final int completedDays;
   final int openDays;
+  final int totalPeriods;
+  final int completedPeriods;
+  final int openPeriods;
   final Duration totalDuration;
   final Duration approvedDuration;
 }
@@ -42,6 +48,7 @@ final class AttendancePeriodReport {
   const AttendancePeriodReport({
     required this.businessOpenDays,
     required this.businessCompletedDays,
+    required this.businessCompletedPeriods,
     required this.openRecordsCount,
     required this.businessOpenDuration,
     required this.approvedBusinessOpenDuration,
@@ -51,6 +58,7 @@ final class AttendancePeriodReport {
 
   final int businessOpenDays;
   final int businessCompletedDays;
+  final int businessCompletedPeriods;
   final int openRecordsCount;
   final Duration businessOpenDuration;
   final Duration approvedBusinessOpenDuration;
@@ -132,6 +140,7 @@ abstract final class AttendanceReportCalculator {
     final businessDatesOpened = <String>{};
     final businessDatesCompleted = <String>{};
     var openRecordsCount = 0;
+    var businessCompletedPeriods = 0;
 
     final dailyIntervals = <String, List<({DateTime start, DateTime end})>>{};
     final approvedDailyIntervals =
@@ -162,20 +171,23 @@ abstract final class AttendanceReportCalculator {
         record.businessMembershipId,
         () => _EmployeeAccumulator(
           membershipId: record.businessMembershipId,
-          displayName: AttendanceManagementLocalDataSource.formatMemberDisplayName(
-            membershipId: record.businessMembershipId,
-            memberUserId: '',
-            roles: const [],
-          ),
+          displayName:
+              AttendanceManagementLocalDataSource.formatMemberDisplayName(
+                membershipId: record.businessMembershipId,
+                memberUserId: '',
+                roles: const [],
+              ),
         ),
       );
 
       bucket.workedDates.add(record.workDate);
+      bucket.totalPeriods++;
 
       final eval = evaluateRecord(record);
       if (eval.isOpen) {
         openRecordsCount++;
-        bucket.openDays++;
+        bucket.openDates.add(record.workDate);
+        bucket.openPeriods++;
         continue;
       }
 
@@ -186,17 +198,21 @@ abstract final class AttendanceReportCalculator {
 
       final effectiveOut = record.checkOutAt ?? record.checkOutReportedAt!;
       businessDatesCompleted.add(record.workDate);
-      dailyIntervals
-          .putIfAbsent(record.workDate, () => [])
-          .add((start: effectiveIn.toUtc(), end: effectiveOut.toUtc()));
+      businessCompletedPeriods++;
+      dailyIntervals.putIfAbsent(record.workDate, () => []).add((
+        start: effectiveIn.toUtc(),
+        end: effectiveOut.toUtc(),
+      ));
 
       if (eval.isApproved) {
-        approvedDailyIntervals
-            .putIfAbsent(record.workDate, () => [])
-            .add((start: effectiveIn.toUtc(), end: effectiveOut.toUtc()));
+        approvedDailyIntervals.putIfAbsent(record.workDate, () => []).add((
+          start: effectiveIn.toUtc(),
+          end: effectiveOut.toUtc(),
+        ));
       }
 
-      bucket.completedDays++;
+      bucket.completedDates.add(record.workDate);
+      bucket.completedPeriods++;
       bucket.totalDuration += duration;
       if (eval.isApproved) {
         bucket.approvedDuration += duration;
@@ -214,8 +230,11 @@ abstract final class AttendanceReportCalculator {
             membershipId: b.membershipId,
             displayName: b.displayName,
             workedDays: b.workedDates.length,
-            completedDays: b.completedDays,
-            openDays: b.openDays,
+            completedDays: b.completedDates.length,
+            openDays: b.openDates.length,
+            totalPeriods: b.totalPeriods,
+            completedPeriods: b.completedPeriods,
+            openPeriods: b.openPeriods,
             totalDuration: b.totalDuration,
             approvedDuration: b.approvedDuration,
           ),
@@ -230,6 +249,7 @@ abstract final class AttendanceReportCalculator {
     return AttendancePeriodReport(
       businessOpenDays: businessDatesOpened.length,
       businessCompletedDays: businessDatesCompleted.length,
+      businessCompletedPeriods: businessCompletedPeriods,
       openRecordsCount: openRecordsCount,
       businessOpenDuration: businessOpenDuration,
       approvedBusinessOpenDuration: approvedBusinessOpenDuration,
@@ -248,8 +268,7 @@ abstract final class AttendanceReportCalculator {
     var total = Duration.zero;
     for (final intervals in byDate.values) {
       if (intervals.isEmpty) continue;
-      final sorted = [...intervals]
-        ..sort((a, b) => a.start.compareTo(b.start));
+      final sorted = [...intervals]..sort((a, b) => a.start.compareTo(b.start));
       var currentStart = sorted.first.start;
       var currentEnd = sorted.first.end;
       for (var i = 1; i < sorted.length; i++) {
@@ -286,16 +305,16 @@ abstract final class AttendanceReportCalculator {
 }
 
 final class _EmployeeAccumulator {
-  _EmployeeAccumulator({
-    required this.membershipId,
-    required this.displayName,
-  });
+  _EmployeeAccumulator({required this.membershipId, required this.displayName});
 
   final String membershipId;
   final String displayName;
   final Set<String> workedDates = <String>{};
-  int completedDays = 0;
-  int openDays = 0;
+  final Set<String> completedDates = <String>{};
+  final Set<String> openDates = <String>{};
+  int totalPeriods = 0;
+  int completedPeriods = 0;
+  int openPeriods = 0;
   Duration totalDuration = Duration.zero;
   Duration approvedDuration = Duration.zero;
 }

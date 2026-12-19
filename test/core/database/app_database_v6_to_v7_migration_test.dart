@@ -69,7 +69,7 @@ void main() {
 
         expect(foreignKeyErrors, isEmpty);
 
-        expect(database.schemaVersion, 25);
+        expect(database.schemaVersion, 26);
 
         // v7 table was created by MigrationStrategy and starts empty.
         expect(notifications, isEmpty);
@@ -132,7 +132,7 @@ void main() {
         await database.close();
       }
 
-      expect(_readUserVersion(databaseFile), 25);
+      expect(_readUserVersion(databaseFile), 26);
     });
   });
 }
@@ -158,9 +158,9 @@ Future<void> _createExactV6Fixture(File file) async {
   try {
     final currentVersion = _userVersion(rawDatabase);
 
-    if (currentVersion != 25) {
+    if (currentVersion != 26) {
       throw StateError(
-        'Fixture precondition failed: expected current schema v25, '
+        'Fixture precondition failed: expected current schema v26, '
         'found v$currentVersion.',
       );
     }

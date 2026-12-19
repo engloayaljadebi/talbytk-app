@@ -17,6 +17,9 @@ const AttendanceEventsSync409ResponseCodeEnum
     _$attendanceEventsSync409ResponseCodeEnum_attendanceAlreadyExists =
     const AttendanceEventsSync409ResponseCodeEnum._('attendanceAlreadyExists');
 const AttendanceEventsSync409ResponseCodeEnum
+    _$attendanceEventsSync409ResponseCodeEnum_attendancePeriodOpen =
+    const AttendanceEventsSync409ResponseCodeEnum._('attendancePeriodOpen');
+const AttendanceEventsSync409ResponseCodeEnum
     _$attendanceEventsSync409ResponseCodeEnum_staleAttendanceVersion =
     const AttendanceEventsSync409ResponseCodeEnum._('staleAttendanceVersion');
 const AttendanceEventsSync409ResponseCodeEnum
@@ -32,6 +35,8 @@ AttendanceEventsSync409ResponseCodeEnum
       return _$attendanceEventsSync409ResponseCodeEnum_idempotencyConflict;
     case 'attendanceAlreadyExists':
       return _$attendanceEventsSync409ResponseCodeEnum_attendanceAlreadyExists;
+    case 'attendancePeriodOpen':
+      return _$attendanceEventsSync409ResponseCodeEnum_attendancePeriodOpen;
     case 'staleAttendanceVersion':
       return _$attendanceEventsSync409ResponseCodeEnum_staleAttendanceVersion;
     case 'attendanceConflict':
@@ -47,6 +52,7 @@ final BuiltSet<AttendanceEventsSync409ResponseCodeEnum>
   _$attendanceEventsSync409ResponseCodeEnum_checkInDependencyRequired,
   _$attendanceEventsSync409ResponseCodeEnum_idempotencyConflict,
   _$attendanceEventsSync409ResponseCodeEnum_attendanceAlreadyExists,
+  _$attendanceEventsSync409ResponseCodeEnum_attendancePeriodOpen,
   _$attendanceEventsSync409ResponseCodeEnum_staleAttendanceVersion,
   _$attendanceEventsSync409ResponseCodeEnum_attendanceConflict,
 ]);
@@ -85,6 +91,7 @@ class _$AttendanceEventsSync409ResponseCodeEnumSerializer
     'checkInDependencyRequired': 'check_in_dependency_required',
     'idempotencyConflict': 'idempotency_conflict',
     'attendanceAlreadyExists': 'attendance_already_exists',
+    'attendancePeriodOpen': 'attendance_period_open',
     'staleAttendanceVersion': 'stale_attendance_version',
     'attendanceConflict': 'attendance_conflict',
   };
@@ -92,6 +99,7 @@ class _$AttendanceEventsSync409ResponseCodeEnumSerializer
     'check_in_dependency_required': 'checkInDependencyRequired',
     'idempotency_conflict': 'idempotencyConflict',
     'attendance_already_exists': 'attendanceAlreadyExists',
+    'attendance_period_open': 'attendancePeriodOpen',
     'stale_attendance_version': 'staleAttendanceVersion',
     'attendance_conflict': 'attendanceConflict',
   };

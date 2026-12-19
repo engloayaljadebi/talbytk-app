@@ -349,6 +349,10 @@ void main() {
         findsOneWidget,
       );
       expect(
+        find.byKey(const ValueKey('attendance-create-employee-role')),
+        findsNothing,
+      );
+      expect(
         find.byKey(const ValueKey('attendance-create-employee-submit')),
         findsOneWidget,
       );

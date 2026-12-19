@@ -7,7 +7,7 @@
 |
 | المسؤوليات:
 | - التأكد من ربط السجل بالعضوية والموقع.
-| - منع تكرار السجل في اليوم نفسه.
+| - السماح بفترات متعددة في التاريخ نفسه.
 | - منع انصراف يسبق الحضور.
 | - منع المصادر غير المعروفة.
 | - منع تصحيح ناقص أو بلا سبب.
@@ -92,9 +92,9 @@ class AttendanceRecordConstraintsTest extends TestCase
     }
 
     /**
-     * لا يسمح بسجلين لنفس الموظف في اليوم نفسه.
+     * يسمح بفترات متعددة للموظف في تاريخ العمل نفسه.
      */
-    public function test_duplicate_membership_work_date_is_rejected(): void
+    public function test_multiple_period_records_for_membership_work_date_are_allowed(): void
     {
         [$membership, $location, $manager] = $this->createContext();
 
@@ -106,11 +106,23 @@ class AttendanceRecordConstraintsTest extends TestCase
             'recorded_by_user_id' => $manager->id,
         ];
 
-        $membership->attendanceRecords()->create($data);
+        $first = $membership->attendanceRecords()->create($data);
+        $second = $membership->attendanceRecords()->create([
+            ...$data,
+            'check_in_at' => '2026-12-02 12:30:00',
+        ]);
 
-        $this->expectException(QueryException::class);
-
-        $membership->attendanceRecords()->create($data);
+        $this->assertNotSame($first->id, $second->id);
+        $this->assertSame(
+            substr((string) $first->work_date, 0, 10),
+            substr((string) $second->work_date, 0, 10),
+        );
+        $this->assertSame(
+            2,
+            $membership->attendanceRecords()
+                ->whereDate('work_date', '2026-12-02')
+                ->count(),
+        );
     }
 
     /**

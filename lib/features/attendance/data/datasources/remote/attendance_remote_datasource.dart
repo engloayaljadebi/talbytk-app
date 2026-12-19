@@ -154,14 +154,12 @@ final class AttendanceRemoteDataSource {
       throw StateError('Invalid attendance history contract.');
     }
     final ids = <String>{};
-    final memberDates = <String>{};
     for (final row in result.records) {
       final day = AttendanceRemoteSupport.parseWorkDate(row.workDate);
       if (day.isBefore(from) ||
           day.isAfter(to) ||
           row.version < 1 ||
-          !ids.add(row.serverAttendanceId) ||
-          !memberDates.add('${row.businessMembershipId}:${row.workDate}')) {
+          !ids.add(row.serverAttendanceId)) {
         throw StateError('Invalid attendance history row.');
       }
     }
@@ -258,7 +256,6 @@ final class AttendanceRemoteDataSource {
       previousSequence = event.sequence;
     }
     final recordIds = <String>{};
-    final memberDates = <String>{};
     for (final record in result.records) {
       if (!AttendanceRemoteSupport.uuidPattern.hasMatch(
             record.serverAttendanceId,
@@ -270,10 +267,7 @@ final class AttendanceRemoteDataSource {
             record.businessLocationId,
           ) ||
           record.version < 1 ||
-          !recordIds.add(record.serverAttendanceId) ||
-          !memberDates.add(
-            '${record.businessMembershipId}:${record.workDate}',
-          )) {
+          !recordIds.add(record.serverAttendanceId)) {
         throw StateError('Invalid attendance restore record.');
       }
       AttendanceRemoteSupport.parseWorkDate(record.workDate);

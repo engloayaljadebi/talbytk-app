@@ -72,17 +72,19 @@ void main() {
           ..acceptedVersion = checkout ? 2 : 1
           ..serverEventId = checkout ? id(8) : id(7)
           ..sequence = checkout ? 2 : 1
-          ..payloadSha256 = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+          ..payloadSha256 =
+              'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
           ..acceptedAt = checkout
               ? '2026-12-04T13:01:00Z'
               : '2026-12-04T05:01:00Z',
       );
   api.AttendanceHistoryRecord record({
+    String? recordId,
     bool checkout = false,
     bool noReceipt = false,
   }) => api.AttendanceHistoryRecord(
     (v) => v
-      ..serverAttendanceId = server
+      ..serverAttendanceId = recordId ?? server
       ..businessMembershipId = member
       ..businessLocationId = location
       ..workDate = '2026-12-04'
@@ -118,19 +120,25 @@ void main() {
             : [proof(), if (checkout) proof(checkout: true)],
       ),
   );
-  api.AttendanceHistory history(api.AttendanceHistoryRecord r) =>
-      api.AttendanceHistory(
-        (v) => v
-          ..schemaVersion = api.AttendanceHistorySchemaVersionEnum.number1
-          ..complete = true
-          ..businessId = business
-          ..ownerUserId = owner
-          ..generatedAt = '2026-12-04T14:00:00Z'
-          ..recordCount = 1
-          ..records.replace([r])
-          ..fromWorkDate = '2026-12-04'
-          ..toWorkDate = '2026-12-04',
-      );
+  api.AttendanceHistory history(
+    api.AttendanceHistoryRecord r, {
+    List<api.AttendanceHistoryRecord> additional = const [],
+  }) {
+    final records = [r, ...additional];
+    return api.AttendanceHistory(
+      (v) => v
+        ..schemaVersion = api.AttendanceHistorySchemaVersionEnum.number1
+        ..complete = true
+        ..businessId = business
+        ..ownerUserId = owner
+        ..generatedAt = '2026-12-04T14:00:00Z'
+        ..recordCount = records.length
+        ..records.replace(records)
+        ..fromWorkDate = '2026-12-04'
+        ..toWorkDate = '2026-12-04',
+    );
+  }
+
   Future<bool> apply(
     api.AttendanceHistory data, {
     String? key,
@@ -281,6 +289,20 @@ void main() {
     );
     expect((await queue()).length, 1);
   });
+  test(
+    'reconciles one period while history includes another on the same day',
+    () async {
+      final settled = await apply(
+        history(
+          record(),
+          additional: [record(recordId: id(90), noReceipt: true)],
+        ),
+      );
+      expect(settled, isTrue);
+      expect(await queue(), isEmpty);
+      expect((await row()).serverAttendanceId, server);
+    },
+  );
   test('stale lease cannot settle', () async {
     final lease = fence.capture();
     session = makeSession(id(90));
