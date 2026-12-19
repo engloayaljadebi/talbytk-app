@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 import 'package:talbytk/core/database/database_provider.dart';
 import 'package:talbytk/core/network/network_providers.dart';
 import '../../../auth/presentation/providers/account_session_fence_provider.dart';

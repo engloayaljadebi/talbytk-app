@@ -114,7 +114,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
     final selectedBusiness = _selectedBusiness(businesses);
     final user = ref.watch(authProvider).state.user;
     final cachedKioskBusinessId = (selectedBusiness == null && user != null)
-        ? ref.watch(cachedKioskBusinessIdProvider(user.id)).valueOrNull
+        ? ref.watch(cachedKioskBusinessIdProvider(user.id)).value
         : null;
     final effectiveKioskBusinessId =
         selectedBusiness?.id ?? cachedKioskBusinessId;
@@ -127,7 +127,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                   businessId: selectedBusiness?.id,
                 )),
               )
-              .valueOrNull;
+              .value;
     final cachedStaffOnly = (user != null && selectedBusiness != null)
         ? (ref
                   .watch(
@@ -136,7 +136,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                       businessId: selectedBusiness.id,
                     )),
                   )
-                  .valueOrNull ??
+                  .value ??
               false)
         : false;
     final effectiveManagerBusinessId = user == null
@@ -155,13 +155,13 @@ class _AccountPageState extends ConsumerState<AccountPage> {
         : ref.watch(accountBusinessApprovalsProvider(user.id));
     final approval = selectedBusiness == null
         ? null
-        : approvalsAsync?.valueOrNull?[selectedBusiness.id];
+        : approvalsAsync?.value?[selectedBusiness.id];
     final canManageSupplier = approval?.mayUseSupplierTools == true;
     // Never invoke protected supplier screens/queries for pending shops/suppliers.
     final productsAsync = !canManageSupplier || selectedBusiness == null
         ? const AsyncValue<List<ProductEntity>>.data([])
         : ref.watch(supplierManagedProductsProvider(selectedBusiness.id));
-    final productList = productsAsync.valueOrNull ?? const <ProductEntity>[];
+    final productList = productsAsync.value ?? const <ProductEntity>[];
     final ordersState = !canManageSupplier || selectedBusiness == null
         ? null
         : ref

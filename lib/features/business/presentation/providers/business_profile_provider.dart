@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 
 import '../../../../core/network/network_providers.dart';
 import '../../data/datasources/remote/business_profile_remote_datasource.dart';

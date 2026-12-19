@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -138,10 +140,22 @@ void main() {
             _product(id: 'private-local', businessId: 'business-1', version: 2),
           );
 
-      await expectLater(
-        container.read(supplierManagedProductsProvider('business-1').future),
-        throwsA(isA<DioException>()),
-      );
+      final provider = supplierManagedProductsProvider('business-1');
+      final error = Completer<Object>();
+      final subscription = container.listen(provider, (_, state) {
+        if (state.hasError && !error.isCompleted) {
+          error.complete(state.error!);
+        }
+      });
+
+      try {
+        final thrown = await error.future.timeout(
+          const Duration(seconds: 5),
+        );
+        expect(thrown, isA<DioException>());
+      } finally {
+        subscription.close();
+      }
     },
   );
 }
