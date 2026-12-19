@@ -78,8 +78,6 @@ jobs:
             build-mode: none
           - language: actions
             build-mode: none
-          - language: c-cpp
-            build-mode: autobuild
 
     steps:
       - name: Checkout
