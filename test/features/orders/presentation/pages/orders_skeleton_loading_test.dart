@@ -60,6 +60,7 @@ void main() {
 
       expect(find.byType(SkeletonShimmer), findsNothing);
       expect(find.text('TK-123456789012'), findsOneWidget);
+      expect(find.text('9/10/2026 - 10:30'), findsOneWidget);
       final loadedHeight = tester
           .getSize(find.byType(OrderCardSurface).first)
           .height;

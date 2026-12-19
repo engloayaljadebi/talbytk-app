@@ -190,6 +190,21 @@ class OrdersLocalDataSource implements OrdersDataSource {
 
     final OrderModel order = OrderModel(
       id: orderId,
+      buyerBusinessId: queuedRequest.buyerBusinessId,
+      recipients: queuedRequest.supplierIds
+          .map(
+            (supplierId) => OrderSupplierModel(
+              id: supplierId,
+              name: queuedRequest.items
+                  .where((item) => item.supplierId == supplierId)
+                  .map((item) => item.supplierName)
+                  .firstWhere(
+                    (name) => name.trim().isNotEmpty,
+                    orElse: () => '',
+                  ),
+            ),
+          )
+          .toList(growable: false),
       status: 'pending',
       aggregateStatus: 'pending_responses',
       items: queuedRequest.items,
@@ -280,8 +295,27 @@ class OrdersLocalDataSource implements OrdersDataSource {
     final now = DateTime.now().toUtc();
 
     late final String? savedOrderNumber;
+    var alreadyReconciled = false;
 
     await _database.transaction(() async {
+      final operation = await (_database.select(
+        _database.syncOperations,
+      )..where((table) => table.id.equals(operationId))).getSingleOrNull();
+      final existingServerOrder =
+          await (_database.select(_database.orderRecords)..where(
+                (table) =>
+                    table.id.equals(remoteOrder.id) &
+                    table.ownerUserId.equals(lease.ownerUserId),
+              ))
+              .getSingleOrNull();
+
+      if (operation == null && existingServerOrder != null) {
+        lease.ensureCurrent();
+        savedOrderNumber = existingServerOrder.orderNumber;
+        alreadyReconciled = true;
+        return;
+      }
+
       await _requireOwnedCreateOutbox(
         lease: lease,
         orderId: localOrderId,
@@ -324,7 +358,25 @@ class OrdersLocalDataSource implements OrdersDataSource {
     });
 
     lease.ensureCurrent();
+    if (alreadyReconciled) {
+      return remoteOrder.copyWith(orderNumber: savedOrderNumber);
+    }
     return remoteOrder.copyWith(orderNumber: savedOrderNumber);
+  }
+
+  Future<String?> getCreateSyncStatus(String orderId) async {
+    final lease = _sessionFence.capture();
+    final operation =
+        await (_database.select(_database.syncOperations)..where(
+              (table) =>
+                  table.entityType.equals('order') &
+                  table.operation.equals('create') &
+                  table.entityId.equals(orderId) &
+                  table.ownerUserId.equals(lease.ownerUserId),
+            ))
+            .getSingleOrNull();
+    lease.ensureCurrent();
+    return operation?.status;
   }
 
   /// Removes a locally queued create after a definitive server rejection.
@@ -460,8 +512,9 @@ class OrdersLocalDataSource implements OrdersDataSource {
   /// as server-owned snapshots and are removed when absent from the current
   /// authenticated user's authoritative response.
   Future<void> replaceServerSnapshotPreservingPendingCreates(
-    List<OrderModel> serverOrders,
-  ) async {
+    List<OrderModel> serverOrders, {
+    DateTime? snapshotStartedAt,
+  }) async {
     final lease = _sessionFence.capture();
 
     final snapshot = List<OrderModel>.unmodifiable(serverOrders);
@@ -492,12 +545,23 @@ class OrdersLocalDataSource implements OrdersDataSource {
 
       lease.ensureCurrent();
 
+      final snapshotStart = snapshotStartedAt?.toUtc();
+      final locallyUpdatedAfterSnapshot = existingOrders
+          .where(
+            (order) =>
+                snapshotStart != null &&
+                !order.updatedAt.toUtc().isBefore(snapshotStart),
+          )
+          .map((order) => order.id)
+          .toSet();
+
       final staleServerOrderIds = existingOrders
           .map((order) => order.id)
           .where(
             (orderId) =>
                 !serverOrderIds.contains(orderId) &&
-                !protectedLocalOrderIds.contains(orderId),
+                !protectedLocalOrderIds.contains(orderId) &&
+                !locallyUpdatedAfterSnapshot.contains(orderId),
           )
           .toList(growable: false);
 
@@ -520,6 +584,10 @@ class OrdersLocalDataSource implements OrdersDataSource {
 
       for (final order in snapshot) {
         lease.ensureCurrent();
+
+        if (locallyUpdatedAfterSnapshot.contains(order.id)) {
+          continue;
+        }
 
         await _saveOrderRows(
           order,
@@ -677,15 +745,14 @@ class OrdersLocalDataSource implements OrdersDataSource {
         storedBuyerId != incomingBuyerId) {
       throw StateError('Conflicting buyer_business_id for order ${order.id}.');
     }
-    final effectiveBuyerId =
-        (storedBuyerId != null && storedBuyerId.isNotEmpty)
-            ? storedBuyerId
-            : incomingBuyerId;
+    final effectiveBuyerId = (storedBuyerId != null && storedBuyerId.isNotEmpty)
+        ? storedBuyerId
+        : incomingBuyerId;
     final effectiveBuyerName =
         (existing?.buyerBusinessName != null &&
-                existing!.buyerBusinessName!.trim().isNotEmpty)
-            ? existing.buyerBusinessName
-            : order.buyerBusinessName;
+            existing!.buyerBusinessName!.trim().isNotEmpty)
+        ? existing.buyerBusinessName
+        : order.buyerBusinessName;
 
     await _database
         .into(_database.orderRecords)
@@ -781,10 +848,12 @@ class OrdersLocalDataSource implements OrdersDataSource {
     );
   }
 
-  Future<List<OrderSupplierModel>> _loadRecipientsForOrder(String orderId) async {
-    final rows = await (_database.select(_database.orderRecipientRecords)
-          ..where((t) => t.orderId.equals(orderId)))
-        .get();
+  Future<List<OrderSupplierModel>> _loadRecipientsForOrder(
+    String orderId,
+  ) async {
+    final rows = await (_database.select(
+      _database.orderRecipientRecords,
+    )..where((t) => t.orderId.equals(orderId))).get();
     return rows
         .map((r) => OrderSupplierModel(id: r.supplierId, name: r.supplierName))
         .toList(growable: false);
@@ -794,12 +863,14 @@ class OrdersLocalDataSource implements OrdersDataSource {
     String orderId,
     List<OrderSupplierModel> recipients,
   ) async {
-    await (_database.delete(_database.orderRecipientRecords)
-          ..where((t) => t.orderId.equals(orderId)))
-        .go();
+    await (_database.delete(
+      _database.orderRecipientRecords,
+    )..where((t) => t.orderId.equals(orderId))).go();
 
     for (final recipient in recipients) {
-      await _database.into(_database.orderRecipientRecords).insertOnConflictUpdate(
+      await _database
+          .into(_database.orderRecipientRecords)
+          .insertOnConflictUpdate(
             OrderRecipientRecordsCompanion.insert(
               orderId: orderId,
               supplierId: recipient.id,

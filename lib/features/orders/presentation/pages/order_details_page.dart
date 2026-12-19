@@ -225,11 +225,13 @@ class _OrderHeaderCard extends StatelessWidget {
                   color: colors.onSurfaceVariant,
                 ),
               ),
-              const Spacer(),
-              Text(
-                _formatDate(order.createdAt),
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  fontWeight: AppFontWeights.bold,
+              Expanded(
+                child: Text(
+                  _formatDate(order.createdAt),
+                  textAlign: TextAlign.end,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: AppFontWeights.bold,
+                  ),
                 ),
               ),
             ],
@@ -1108,8 +1110,10 @@ String _statusDescription(OrderAggregateStatus status) {
 /// تنسيق تاريخ الطلب بصيغة يوم/شهر/سنة.
 String _formatDate(DateTime date) {
   final DateTime localDate = date.toLocal();
+  final String hour = localDate.hour.toString().padLeft(2, '0');
+  final String minute = localDate.minute.toString().padLeft(2, '0');
 
-  return '${localDate.day}/${localDate.month}/${localDate.year}';
+  return '${localDate.day}/${localDate.month}/${localDate.year} - $hour:$minute';
 }
 
 /// تنسيق السعر مع حذف المنازل العشرية غير الضرورية.

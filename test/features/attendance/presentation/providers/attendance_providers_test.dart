@@ -7,6 +7,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:talbytk/core/database/app_database.dart';
 import 'package:talbytk/core/database/database_provider.dart';
 import 'package:talbytk/core/network/generated_api_client.dart';
@@ -215,6 +216,7 @@ void main() {
   }
 
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
     db = AppDatabase.forTesting(NativeDatabase.memory());
     client = GeneratedApiClient.create(
       baseUrl: 'https://attendance.invalid/api/v1',
@@ -263,6 +265,10 @@ void main() {
                   'idempotency_key': body['idempotency_key'],
                   'client_attendance_id': body['client_attendance_id'],
                   'server_attendance_id': serverAttendanceId,
+                  'server_event_id': '99999999-9999-4999-8999-999999999999',
+                  'sequence': 1,
+                  'payload_sha256':
+                      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
                   'operation': body['operation'],
                   'accepted_version': 1,
                   'replayed': false,
@@ -308,7 +314,6 @@ void main() {
       timezone: 'UTC',
       workDate: '2026-12-06',
       reportedAt: DateTime.utc(2026, 12, 6, 8, 0),
-      requiresReview: true,
     );
 
     final driver = container.read(attendanceAutoSyncDriverProvider);
@@ -341,30 +346,31 @@ void main() {
     },
   );
 
-  test(
-    'attendanceRepositoryProvider checkIn automatically triggers sync',
-    () async {
-      await seedActiveContext();
-      fakeAuthRepo.restoredSession = makeSession(ownerId);
-      await authController.restoreSession();
+  test('check-in is saved locally until an explicit sync trigger', () async {
+    await seedActiveContext();
+    fakeAuthRepo.restoredSession = makeSession(ownerId);
+    await authController.restoreSession();
 
-      final repo = container.read(attendanceRepositoryProvider);
-      final driver = container.read(attendanceAutoSyncDriverProvider);
-      final lease = AccountSessionFence(
-        () => authController.state.session,
-      ).capture();
+    final repo = container.read(attendanceRepositoryProvider);
+    final driver = container.read(attendanceAutoSyncDriverProvider);
+    final lease = AccountSessionFence(
+      () => authController.state.session,
+    ).capture();
 
-      await repo.checkIn(
-        lease: lease,
-        businessId: businessId,
-        membershipId: memberId,
-        pin: '1234',
-      );
+    await repo.checkIn(
+      lease: lease,
+      businessId: businessId,
+      membershipId: memberId,
+      pin: '1234',
+    );
 
-      await waitForAttendanceSync(driver);
-      expect(syncCalls, 1);
-      expect(driver.state.status, AttendanceAutoSyncStatus.succeeded);
-      expect(await driver.hasDuePendingOperations(), isFalse);
-    },
-  );
+    expect(syncCalls, 0);
+    expect(await driver.hasDuePendingOperations(), isTrue);
+
+    await driver.triggerNow();
+    await waitForAttendanceSync(driver);
+    expect(syncCalls, 1);
+    expect(driver.state.status, AttendanceAutoSyncStatus.succeeded);
+    expect(await driver.hasDuePendingOperations(), isFalse);
+  });
 }

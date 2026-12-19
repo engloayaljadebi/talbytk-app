@@ -15,6 +15,7 @@ import '../../../cart/presentation/pages/cart_page.dart';
 import '../../../received_orders/presentation/providers/received_orders_provider.dart';
 import '../../../home/presentation/pages/home_page.dart';
 import '../../../orders/presentation/pages/orders_page.dart';
+import '../../../orders/presentation/providers/orders_provider.dart';
 import '../../../browse/presentation/pages/browse_page.dart';
 import '../../../products/presentation/providers/products_provider.dart';
 import '../widgets/home_bottom_navigation.dart';
@@ -36,19 +37,40 @@ class _MainPageState extends ConsumerState<MainPage>
   /// رقم القسم المحدد حاليًا.
   int _currentIndex = 0;
 
-  /// يمنع تشغيل أكثر من مزامنة للطلبات في الوقت نفسه.
-  // Poll only while the authenticated shell is in the foreground.
-  // No connectivity plugin is required: due operations are retried after
-  // nextAttemptAt, including when the network returns without app resume.
+  /// Poll attendance only while the authenticated shell is in the foreground.
   Timer? _attendanceSyncTimer;
+  Timer? _ordersSyncTimer;
+  Duration? _activeAttendanceSyncInterval;
+  bool _isListeningToAttendanceSyncDriver = false;
 
   void _startAttendanceSyncTimer() {
     _attendanceSyncTimer?.cancel();
-    _attendanceSyncTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+    final driver = ref.read(attendanceAutoSyncDriverProvider);
+    if (!_isListeningToAttendanceSyncDriver) {
+      driver.addListener(_handleAttendanceSyncDriverChanged);
+      _isListeningToAttendanceSyncDriver = true;
+    }
+    _activeAttendanceSyncInterval = driver.syncInterval;
+    _attendanceSyncTimer = Timer.periodic(driver.syncInterval, (_) {
       if (mounted) {
-        unawaited(
-          ref.read(attendanceAutoSyncDriverProvider).onPeriodicTick(),
-        );
+        unawaited(driver.onPeriodicTick());
+      }
+    });
+  }
+
+  void _handleAttendanceSyncDriverChanged() {
+    if (!mounted || _attendanceSyncTimer == null) return;
+    final interval = ref.read(attendanceAutoSyncDriverProvider).syncInterval;
+    if (_activeAttendanceSyncInterval != interval) {
+      _startAttendanceSyncTimer();
+    }
+  }
+
+  void _startOrdersSyncTimer() {
+    _ordersSyncTimer?.cancel();
+    _ordersSyncTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted) {
+        unawaited(_syncPendingOrders());
       }
     });
   }
@@ -56,6 +78,7 @@ class _MainPageState extends ConsumerState<MainPage>
   bool _isSyncingProducts = false;
 
   bool _isRefreshingReceivedOrders = false;
+  bool _isSyncingOrders = false;
 
   @override
   void initState() {
@@ -63,11 +86,13 @@ class _MainPageState extends ConsumerState<MainPage>
 
     WidgetsBinding.instance.addObserver(this);
     _startAttendanceSyncTimer();
+    _startOrdersSyncTimer();
 
     // نبدأ المزامنة بعد بناء الـ authenticated shell لأول مرة.
     final attendanceAutoSync = ref.read(attendanceAutoSyncDriverProvider);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(_syncPendingProducts());
+      unawaited(_syncPendingOrders());
       unawaited(_refreshReceivedOrders());
       attendanceAutoSync.onShellOpened();
     });
@@ -77,6 +102,7 @@ class _MainPageState extends ConsumerState<MainPage>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _startAttendanceSyncTimer();
+      _startOrdersSyncTimer();
       final userId = ref.read(authProvider).state.user?.id;
 
       if (userId != null) {
@@ -84,13 +110,19 @@ class _MainPageState extends ConsumerState<MainPage>
       }
 
       unawaited(_syncPendingProducts());
+      unawaited(_syncPendingOrders());
       unawaited(_refreshReceivedOrders());
       ref.read(attendanceAutoSyncDriverProvider).onAppResumed();
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden ||
         state == AppLifecycleState.detached) {
+      if (_attendanceSyncTimer != null) {
+        ref.read(attendanceAutoSyncDriverProvider).onAppBackgrounded();
+      }
       _attendanceSyncTimer?.cancel();
       _attendanceSyncTimer = null;
+      _ordersSyncTimer?.cancel();
+      _ordersSyncTimer = null;
     }
   }
 
@@ -116,6 +148,23 @@ class _MainPageState extends ConsumerState<MainPage>
       debugPrint('Products background sync failed: $error\n$stackTrace');
     } finally {
       _isSyncingProducts = false;
+    }
+  }
+
+  Future<void> _syncPendingOrders() async {
+    if (_isSyncingOrders) return;
+    _isSyncingOrders = true;
+    try {
+      final coordinator = ref.read(ordersSyncCoordinatorProvider);
+      if (!await coordinator.hasDuePendingOrders()) return;
+      final synchronized = await coordinator.syncPendingOrders();
+      if (mounted && synchronized.isNotEmpty) {
+        await ref.read(ordersProvider).loadOrders();
+      }
+    } catch (error, stackTrace) {
+      debugPrint('Orders background sync failed: $error\n$stackTrace');
+    } finally {
+      _isSyncingOrders = false;
     }
   }
 
@@ -160,6 +209,12 @@ class _MainPageState extends ConsumerState<MainPage>
   @override
   void dispose() {
     _attendanceSyncTimer?.cancel();
+    _ordersSyncTimer?.cancel();
+    if (_isListeningToAttendanceSyncDriver) {
+      ref
+          .read(attendanceAutoSyncDriverProvider)
+          .removeListener(_handleAttendanceSyncDriverChanged);
+    }
     WidgetsBinding.instance.removeObserver(this);
 
     super.dispose();

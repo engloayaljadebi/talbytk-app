@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:talbytk/core/database/app_database.dart';
 import 'package:talbytk/core/database/database_provider.dart';
 import 'package:talbytk/core/network/generated_api_client.dart';
@@ -54,6 +55,7 @@ void main() {
       final client = GeneratedApiClient.create(baseUrl: liveBaseUrl!);
 
       late ProviderContainer container;
+      SharedPreferences.setMockInitialValues({});
       addTearDown(() async {
         container.dispose();
         await db.close();
@@ -125,7 +127,7 @@ void main() {
         AttendancePinCredentialState.missing,
       );
 
-      // 3. Real PUT /pin + POST /pin/provision against Laravel.
+      // 3. Assign the local PIN without calling Laravel's legacy PIN API.
       await kiosk.setSelectedEmployeePin('2580');
       expect(
         kiosk.state.selectedEmployee!.pinStatus.state,
@@ -176,7 +178,7 @@ void main() {
       expect(autoSync.state.status, AttendanceAutoSyncStatus.succeeded);
       expect(await autoSync.hasDuePendingOperations(), isFalse);
 
-      // 7. Real GET /history confirms server record + 2 receipts + untrusted pending review.
+      // 7. Real GET /history confirms the approved backup record + its receipts.
       final lease = AccountSessionFence(
         () => authController.state.session,
       ).capture();
@@ -188,14 +190,14 @@ void main() {
       );
       expect(history.recordCount, 1);
       final serverRecord = history.records.single;
-      expect(serverRecord.requiresReview, isTrue);
-      expect(serverRecord.checkInTimeTrusted, isFalse);
-      expect(serverRecord.checkOutTimeTrusted, isFalse);
-      expect(serverRecord.checkInAt, isNull);
-      expect(serverRecord.checkOutAt, isNull);
+      expect(serverRecord.requiresReview, isFalse);
+      expect(serverRecord.checkInTimeTrusted, isTrue);
+      expect(serverRecord.checkOutTimeTrusted, isTrue);
+      expect(serverRecord.checkInAt, isNotNull);
+      expect(serverRecord.checkOutAt, isNotNull);
       expect(serverRecord.receipts, hasLength(2));
 
-      // 8. Real DELETE /pin revokes PIN and deletes local verifier.
+      // 8. Revoke the local verifier without calling Laravel's legacy PIN API.
       await kiosk.revokeSelectedEmployeePin();
       expect(
         kiosk.state.selectedEmployee!.pinStatus.state,

@@ -79,6 +79,12 @@ class _$AttendanceHistoryReceipt extends AttendanceHistoryReceipt {
   final int acceptedVersion;
   @override
   final String acceptedAt;
+  @override
+  final String serverEventId;
+  @override
+  final int sequence;
+  @override
+  final String payloadSha256;
 
   factory _$AttendanceHistoryReceipt(
           [void Function(AttendanceHistoryReceiptBuilder)? updates]) =>
@@ -89,7 +95,10 @@ class _$AttendanceHistoryReceipt extends AttendanceHistoryReceipt {
       required this.clientAttendanceId,
       required this.operation,
       required this.acceptedVersion,
-      required this.acceptedAt})
+      required this.acceptedAt,
+      required this.serverEventId,
+      required this.sequence,
+      required this.payloadSha256})
       : super._();
   @override
   AttendanceHistoryReceipt rebuild(
@@ -108,7 +117,10 @@ class _$AttendanceHistoryReceipt extends AttendanceHistoryReceipt {
         clientAttendanceId == other.clientAttendanceId &&
         operation == other.operation &&
         acceptedVersion == other.acceptedVersion &&
-        acceptedAt == other.acceptedAt;
+        acceptedAt == other.acceptedAt &&
+        serverEventId == other.serverEventId &&
+        sequence == other.sequence &&
+        payloadSha256 == other.payloadSha256;
   }
 
   @override
@@ -119,6 +131,9 @@ class _$AttendanceHistoryReceipt extends AttendanceHistoryReceipt {
     _$hash = $jc(_$hash, operation.hashCode);
     _$hash = $jc(_$hash, acceptedVersion.hashCode);
     _$hash = $jc(_$hash, acceptedAt.hashCode);
+    _$hash = $jc(_$hash, serverEventId.hashCode);
+    _$hash = $jc(_$hash, sequence.hashCode);
+    _$hash = $jc(_$hash, payloadSha256.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -130,7 +145,10 @@ class _$AttendanceHistoryReceipt extends AttendanceHistoryReceipt {
           ..add('clientAttendanceId', clientAttendanceId)
           ..add('operation', operation)
           ..add('acceptedVersion', acceptedVersion)
-          ..add('acceptedAt', acceptedAt))
+          ..add('acceptedAt', acceptedAt)
+          ..add('serverEventId', serverEventId)
+          ..add('sequence', sequence)
+          ..add('payloadSha256', payloadSha256))
         .toString();
   }
 }
@@ -164,6 +182,20 @@ class AttendanceHistoryReceiptBuilder
   String? get acceptedAt => _$this._acceptedAt;
   set acceptedAt(String? acceptedAt) => _$this._acceptedAt = acceptedAt;
 
+  String? _serverEventId;
+  String? get serverEventId => _$this._serverEventId;
+  set serverEventId(String? serverEventId) =>
+      _$this._serverEventId = serverEventId;
+
+  int? _sequence;
+  int? get sequence => _$this._sequence;
+  set sequence(int? sequence) => _$this._sequence = sequence;
+
+  String? _payloadSha256;
+  String? get payloadSha256 => _$this._payloadSha256;
+  set payloadSha256(String? payloadSha256) =>
+      _$this._payloadSha256 = payloadSha256;
+
   AttendanceHistoryReceiptBuilder() {
     AttendanceHistoryReceipt._defaults(this);
   }
@@ -176,6 +208,9 @@ class AttendanceHistoryReceiptBuilder
       _operation = $v.operation;
       _acceptedVersion = $v.acceptedVersion;
       _acceptedAt = $v.acceptedAt;
+      _serverEventId = $v.serverEventId;
+      _sequence = $v.sequence;
+      _payloadSha256 = $v.payloadSha256;
       _$v = null;
     }
     return this;
@@ -209,6 +244,12 @@ class AttendanceHistoryReceiptBuilder
               acceptedVersion, r'AttendanceHistoryReceipt', 'acceptedVersion'),
           acceptedAt: BuiltValueNullFieldError.checkNotNull(
               acceptedAt, r'AttendanceHistoryReceipt', 'acceptedAt'),
+          serverEventId: BuiltValueNullFieldError.checkNotNull(
+              serverEventId, r'AttendanceHistoryReceipt', 'serverEventId'),
+          sequence: BuiltValueNullFieldError.checkNotNull(
+              sequence, r'AttendanceHistoryReceipt', 'sequence'),
+          payloadSha256: BuiltValueNullFieldError.checkNotNull(
+              payloadSha256, r'AttendanceHistoryReceipt', 'payloadSha256'),
         );
     replace(_$result);
     return _$result;

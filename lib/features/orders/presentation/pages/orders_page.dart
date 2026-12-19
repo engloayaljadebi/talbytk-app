@@ -559,8 +559,10 @@ class _OrdersMessage extends StatelessWidget {
 
 String _formatDate(DateTime date) {
   final localDate = date.toLocal();
+  final hour = localDate.hour.toString().padLeft(2, '0');
+  final minute = localDate.minute.toString().padLeft(2, '0');
 
-  return '${localDate.day}/${localDate.month}/${localDate.year}';
+  return '${localDate.day}/${localDate.month}/${localDate.year} - $hour:$minute';
 }
 
 String _formatPrice(double price) {

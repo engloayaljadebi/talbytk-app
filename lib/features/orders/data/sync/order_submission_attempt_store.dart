@@ -9,6 +9,15 @@ abstract interface class OrderAttemptKeyValueStore {
   Future<void> delete(String key);
 }
 
+final class OrderAttemptPersistenceException implements Exception {
+  const OrderAttemptPersistenceException(this.cause);
+
+  final Object cause;
+
+  @override
+  String toString() => 'Could not persist order submission attempt: $cause';
+}
+
 class SecureOrderAttemptKeyValueStore implements OrderAttemptKeyValueStore {
   SecureOrderAttemptKeyValueStore([FlutterSecureStorage? storage])
     : _storage = storage ?? const FlutterSecureStorage();
@@ -67,29 +76,56 @@ class OrderSubmissionAttemptStore {
     required String payloadHash,
   }) async {
     final key = _scopeKey(userId, buyerBusinessId, cartId);
-    final raw = await _store.read(key);
+    late final String? raw;
+    try {
+      raw = await _store.read(key);
+    } catch (error) {
+      throw OrderAttemptPersistenceException(error);
+    }
     if (raw != null && raw.isNotEmpty) {
+      late final Map<String, dynamic> decoded;
       try {
-        final decoded = jsonDecode(raw) as Map<String, dynamic>;
-        if (decoded['payloadHash'] == payloadHash &&
-            decoded['idempotencyKey'] is String &&
-            (decoded['idempotencyKey'] as String).isNotEmpty) {
-          return decoded['idempotencyKey'] as String;
+        final value = jsonDecode(raw);
+        if (value is! Map<String, dynamic>) {
+          throw const FormatException('Invalid stored order attempt.');
         }
+        decoded = value;
       } catch (_) {
-        // Corrupted entry; replace with a fresh key below.
+        throw StateError(
+          'An unresolved order submission key is corrupted; manual '
+          'reconciliation is required before submitting this cart again.',
+        );
       }
+
+      final storedKey = decoded['idempotencyKey'];
+      if (storedKey is! String || storedKey.trim().isEmpty) {
+        throw StateError(
+          'An unresolved order submission has no idempotency key; manual '
+          'reconciliation is required before submitting this cart again.',
+        );
+      }
+      if (decoded['payloadHash'] != payloadHash) {
+        throw StateError(
+          'A previous order submission for this cart is unresolved. '
+          'Reconcile it before submitting a changed cart.',
+        );
+      }
+      return storedKey;
     }
 
     final newKey = const Uuid().v4();
-    await _store.write(
-      key,
-      jsonEncode(<String, dynamic>{
-        'idempotencyKey': newKey,
-        'payloadHash': payloadHash,
-        'createdAt': DateTime.now().toUtc().toIso8601String(),
-      }),
-    );
+    try {
+      await _store.write(
+        key,
+        jsonEncode(<String, dynamic>{
+          'idempotencyKey': newKey,
+          'payloadHash': payloadHash,
+          'createdAt': DateTime.now().toUtc().toIso8601String(),
+        }),
+      );
+    } catch (error) {
+      throw OrderAttemptPersistenceException(error);
+    }
     return newKey;
   }
 

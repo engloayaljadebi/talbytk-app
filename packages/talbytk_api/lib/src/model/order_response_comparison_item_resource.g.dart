@@ -19,6 +19,8 @@ class _$OrderResponseComparisonItemResource
   @override
   final int requestedQuantity;
   @override
+  final int? remainingQuantity;
+  @override
   final String? unit;
   @override
   final String? note;
@@ -42,6 +44,7 @@ class _$OrderResponseComparisonItemResource
       this.productId,
       required this.productName,
       required this.requestedQuantity,
+      this.remainingQuantity,
       this.unit,
       this.note,
       required this.orderUnitPrice,
@@ -67,6 +70,7 @@ class _$OrderResponseComparisonItemResource
         productId == other.productId &&
         productName == other.productName &&
         requestedQuantity == other.requestedQuantity &&
+        remainingQuantity == other.remainingQuantity &&
         unit == other.unit &&
         note == other.note &&
         orderUnitPrice == other.orderUnitPrice &&
@@ -83,6 +87,7 @@ class _$OrderResponseComparisonItemResource
     _$hash = $jc(_$hash, productId.hashCode);
     _$hash = $jc(_$hash, productName.hashCode);
     _$hash = $jc(_$hash, requestedQuantity.hashCode);
+    _$hash = $jc(_$hash, remainingQuantity.hashCode);
     _$hash = $jc(_$hash, unit.hashCode);
     _$hash = $jc(_$hash, note.hashCode);
     _$hash = $jc(_$hash, orderUnitPrice.hashCode);
@@ -101,6 +106,7 @@ class _$OrderResponseComparisonItemResource
           ..add('productId', productId)
           ..add('productName', productName)
           ..add('requestedQuantity', requestedQuantity)
+          ..add('remainingQuantity', remainingQuantity)
           ..add('unit', unit)
           ..add('note', note)
           ..add('orderUnitPrice', orderUnitPrice)
@@ -137,6 +143,11 @@ class OrderResponseComparisonItemResourceBuilder
   int? get requestedQuantity => _$this._requestedQuantity;
   set requestedQuantity(int? requestedQuantity) =>
       _$this._requestedQuantity = requestedQuantity;
+
+  int? _remainingQuantity;
+  int? get remainingQuantity => _$this._remainingQuantity;
+  set remainingQuantity(int? remainingQuantity) =>
+      _$this._remainingQuantity = remainingQuantity;
 
   String? _unit;
   String? get unit => _$this._unit;
@@ -181,6 +192,7 @@ class OrderResponseComparisonItemResourceBuilder
       _productId = $v.productId;
       _productName = $v.productName;
       _requestedQuantity = $v.requestedQuantity;
+      _remainingQuantity = $v.remainingQuantity;
       _unit = $v.unit;
       _note = $v.note;
       _orderUnitPrice = $v.orderUnitPrice;
@@ -222,6 +234,7 @@ class OrderResponseComparisonItemResourceBuilder
                 requestedQuantity,
                 r'OrderResponseComparisonItemResource',
                 'requestedQuantity'),
+            remainingQuantity: remainingQuantity,
             unit: unit,
             note: note,
             orderUnitPrice: BuiltValueNullFieldError.checkNotNull(

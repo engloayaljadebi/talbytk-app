@@ -1,5 +1,6 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
-import 'package:uuid/uuid.dart';
 import 'package:talbytk/core/widgets/order_reference_number.dart';
 import 'package:talbytk/core/theme/app_spacing.dart';
 import 'package:talbytk/core/theme/app_text_styles.dart';
@@ -13,6 +14,7 @@ import 'package:talbytk/features/cart/presentation/providers/cart_provider.dart'
 import 'package:talbytk/features/business/domain/entities/business_entity.dart';
 import 'package:talbytk/features/business/presentation/providers/business_provider.dart';
 import 'package:talbytk/features/orders/domain/entities/orders_entity.dart';
+import 'package:talbytk/features/orders/data/sync/order_submission_attempt_store.dart';
 import 'package:talbytk/features/orders/presentation/providers/orders_provider.dart';
 import 'package:talbytk/features/products/presentation/widgets/product_image.dart';
 import 'package:talbytk/features/supplier_discovery/domain/entities/supplier_candidate_entity.dart';
@@ -474,11 +476,10 @@ class CartPage extends ConsumerWidget {
       }
     }
 
-    final activeBusinesses = businessController
-        .state
-        .businesses
+    final activeBusinesses = businessController.state.businesses
         .where(
-          (b) => b.roleCodes.contains('owner') || b.roleCodes.contains('manager'),
+          (b) =>
+              b.roleCodes.contains('owner') || b.roleCodes.contains('manager'),
         )
         .toList(growable: false);
 
@@ -558,9 +559,79 @@ class CartPage extends ConsumerWidget {
           .toList(growable: false),
     );
 
+    if (submittingCartId == null || submittingCartId.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('تعذر تحديد السلة لحفظ محاولة الطلب بأمان.'),
+          backgroundColor: AppColors.errorStrong,
+        ),
+      );
+      return;
+    }
+
+    final canonicalPayload = jsonEncode(<String, Object?>{
+      'buyerBusinessId': selectedBusiness.id,
+      'supplierIds': selectedSuppliers.toList()..sort(),
+      'notes': reviewResult,
+      'items': request.items
+          .map(
+            (item) => <String, Object?>{
+              'itemType': item.itemType,
+              'productId': item.productId,
+              'productName': item.productName,
+              'unitPrice': item.unitPrice,
+              'quantity': item.quantity,
+              'supplierId': item.supplierId,
+              'supplierName': item.supplierName,
+              'imageUrl': item.imageUrl,
+              'unit': item.unit,
+              'note': item.note,
+            },
+          )
+          .toList(growable: false),
+    });
+    final attemptStore = ref.read(orderSubmissionAttemptStoreProvider);
+    late final String attemptKey;
+    try {
+      attemptKey = await attemptStore.getOrCreateKey(
+        userId: sessionLease.ownerUserId,
+        buyerBusinessId: selectedBusiness.id,
+        cartId: submittingCartId,
+        payloadHash: canonicalPayload,
+      );
+    } on StateError catch (error, stackTrace) {
+      debugPrint('Order attempt requires reconciliation: $error\n$stackTrace');
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text(
+              'تعذر التحقق بأمان من محاولة طلب سابقة. لم يتم إرسال طلب جديد؛ راجع الطلبات أولاً.',
+            ),
+            backgroundColor: AppColors.errorStrong,
+          ),
+        );
+      return;
+    } on OrderAttemptPersistenceException catch (error, stackTrace) {
+      debugPrint('Could not persist order attempt: $error\n$stackTrace');
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text(
+              'تعذر حفظ مفتاح الطلب بأمان. لم يتم إرسال الطلب، وحُفظت محتويات السلة.',
+            ),
+            backgroundColor: AppColors.errorStrong,
+          ),
+        );
+      return;
+    }
+    if (!context.mounted || !sessionLease.isCurrent) return;
+
     final ordersController = ref.read(ordersProvider);
-    final attemptKey = const Uuid().v4();
-    var currentRequest = CreateOrderRequest(
+    final currentRequest = CreateOrderRequest(
       buyerBusinessId: selectedBusiness.id,
       supplierIds: selectedSuppliers.toList()..sort(),
       notes: reviewResult,
@@ -577,8 +648,12 @@ class CartPage extends ConsumerWidget {
         drafts[draftKey] = reviewResult;
       }
 
-      final isAmbiguous = ordersController.state.submissionFailureKind ==
+      final isAmbiguous =
+          ordersController.state.submissionFailureKind ==
           OrderSubmissionFailureKind.ambiguous;
+      final isReconciliationRequired =
+          ordersController.state.submissionFailureKind ==
+          OrderSubmissionFailureKind.conflict;
 
       if (!context.mounted) return;
       ScaffoldMessenger.of(context)
@@ -586,7 +661,9 @@ class CartPage extends ConsumerWidget {
         ..showSnackBar(
           SnackBar(
             content: Text(
-              isAmbiguous
+              isReconciliationRequired
+                  ? 'توقفت إعادة الإرسال لحماية طلب سابق غير محسوم. راجع الطلبات قبل تغيير محتوى السلة أو إعادة الإرسال.'
+                  : isAmbiguous
                   ? 'تعذر تأكيد حالة الطلب: ربما تم استلام طلبك. تحقق من حالة الطلب قبل إعادة الإرسال.'
                   : 'تعذر الاتصال بالإنترنت: لم يتم إرسال طلبك. تم الاحتفاظ بجميع المنتجات في السلة.',
             ),
@@ -599,11 +676,29 @@ class CartPage extends ConsumerWidget {
     }
 
     cart.removeSubmittedItems(submittingCartId, submittedItems);
+    await cart.flushPersistence();
+
+    if (sessionLease.isCurrent) {
+      try {
+        await attemptStore.clearAttempt(
+          userId: sessionLease.ownerUserId,
+          buyerBusinessId: selectedBusiness.id,
+          cartId: submittingCartId,
+        );
+      } catch (error, stackTrace) {
+        debugPrint(
+          'Could not clear the resolved order attempt key: $error\n$stackTrace',
+        );
+      }
+    }
 
     // مسح الملاحظات المعلقة بعد الإرسال الناجح.
     drafts.remove(draftKey);
 
-    final refNumber = OrderReferenceNumber.validNumber(createdOrder.orderNumber);
+    final isLocallyQueued = createdOrder.id.startsWith('local-order-');
+    final refNumber = OrderReferenceNumber.validNumber(
+      createdOrder.orderNumber,
+    );
     final recipientCount = createdOrder.recipients.isNotEmpty
         ? createdOrder.recipients.length
         : selectedSuppliers.length;
@@ -614,11 +709,15 @@ class CartPage extends ConsumerWidget {
       ..showSnackBar(
         SnackBar(
           content: Text(
-            refNumber != null
+            isLocallyQueued
+                ? 'تم حفظ الطلب على هذا الجهاز، وبانتظار المزامنة عند توفر الاتصال.'
+                : refNumber != null
                 ? 'تم إرسال طلبك بنجاح ($refNumber) باسم ${selectedBusiness.name} إلى $recipientCount جهات.'
                 : 'تم إرسال طلبك بنجاح باسم ${selectedBusiness.name} إلى $recipientCount جهات.',
           ),
-          backgroundColor: AppColors.successStrong,
+          backgroundColor: isLocallyQueued
+              ? AppColors.warningStrong
+              : AppColors.successStrong,
         ),
       );
   }

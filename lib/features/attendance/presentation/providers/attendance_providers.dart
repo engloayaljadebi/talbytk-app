@@ -7,12 +7,13 @@ import 'package:talbytk/features/attendance/data/datasources/local/attendance_lo
 import 'package:talbytk/features/attendance/data/datasources/local/attendance_management_local_datasource.dart';
 import 'package:talbytk/features/attendance/data/datasources/local/attendance_outbox_local_datasource.dart';
 import 'package:talbytk/features/attendance/data/datasources/local/attendance_snapshot_local_datasource.dart';
+import 'package:talbytk/features/attendance/data/datasources/local/attendance_sync_preferences.dart';
 import 'package:talbytk/features/attendance/data/datasources/remote/attendance_admin_remote_datasource.dart';
-import 'package:talbytk/features/attendance/data/datasources/remote/attendance_pin_remote_datasource.dart';
 import 'package:talbytk/features/attendance/data/datasources/remote/attendance_push_remote_datasource.dart';
 import 'package:talbytk/features/attendance/data/datasources/remote/attendance_remote_datasource.dart';
 import 'package:talbytk/features/attendance/data/repositories/attendance_repository.dart';
 import 'package:talbytk/features/attendance/data/sync/attendance_auto_sync_driver.dart';
+import 'package:talbytk/features/attendance/data/sync/attendance_full_restore_coordinator.dart';
 import 'package:talbytk/features/attendance/data/sync/attendance_sync_coordinator.dart';
 import 'package:talbytk/features/attendance/domain/services/attendance_pin_credential_manager.dart';
 import 'package:talbytk/features/attendance/domain/services/attendance_pin_management_helper.dart';
@@ -63,6 +64,14 @@ final attendanceRemoteDataSourceProvider = Provider<AttendanceRemoteDataSource>(
   },
 );
 
+final attendanceFullRestoreCoordinatorProvider =
+    Provider<AttendanceFullRestoreCoordinator>((ref) {
+      return AttendanceFullRestoreCoordinator(
+        remoteDataSource: ref.watch(attendanceRemoteDataSourceProvider),
+        localDataSource: ref.watch(attendanceHistoryLocalDataSourceProvider),
+      );
+    });
+
 final attendanceAdminRemoteDataSourceProvider =
     Provider<AttendanceAdminRemoteDataSource>((ref) {
       return AttendanceAdminRemoteDataSource(
@@ -81,13 +90,6 @@ final attendancePinVerifierProvider = Provider<AttendancePinVerifier>((ref) {
   return AttendancePinVerifier(ref.watch(secureKeyValueStoreProvider));
 });
 
-final attendancePinRemoteDataSourceProvider =
-    Provider<AttendancePinRemoteDataSource>((ref) {
-      return AttendancePinRemoteDataSource(
-        ref.watch(generatedApiClientProvider),
-      );
-    });
-
 final attendancePinCredentialManagerProvider =
     Provider<AttendancePinCredentialManager>((ref) {
       return AttendancePinCredentialManager(
@@ -98,7 +100,6 @@ final attendancePinCredentialManagerProvider =
 final attendancePinManagementHelperProvider =
     Provider<AttendancePinManagementHelper>((ref) {
       return AttendancePinManagementHelper(
-        pinRemoteDataSource: ref.watch(attendancePinRemoteDataSourceProvider),
         pinCredentialManager: ref.watch(attendancePinCredentialManagerProvider),
       );
     });
@@ -112,13 +113,19 @@ final attendanceSyncCoordinatorProvider = Provider<AttendanceSyncCoordinator>((
   );
 });
 
+final attendanceSyncPreferencesProvider = Provider<AttendanceSyncPreferences>((
+  ref,
+) {
+  return AttendanceSyncPreferences.platform();
+});
+
 final attendanceAutoSyncDriverProvider =
     ChangeNotifierProvider<AttendanceAutoSyncDriver>((ref) {
-      final apiClient = ref.watch(generatedApiClientProvider);
       final driver = AttendanceAutoSyncDriver(
         database: ref.watch(appDatabaseProvider),
         sessionFence: ref.watch(accountSessionFenceProvider),
         coordinator: ref.watch(attendanceSyncCoordinatorProvider),
+        preferences: ref.watch(attendanceSyncPreferencesProvider),
       );
 
       final initialAuth = ref.read(authProvider).state;
@@ -150,26 +157,14 @@ final attendanceAutoSyncDriverProvider =
         }
       });
 
-      final networkSubscription = apiClient.onNetworkSuccess.listen((_) {
-        driver.onConnectivityRestored();
-      });
-
-      ref.onDispose(() {
-        networkSubscription.cancel();
-      });
-
       return driver;
     });
 
 final attendanceRepositoryProvider = Provider<AttendanceRepository>((ref) {
   final pinVerifier = ref.watch(attendancePinVerifierProvider);
-  final autoSyncDriver = ref.read(attendanceAutoSyncDriverProvider);
   return AttendanceRepository(
     database: ref.watch(appDatabaseProvider),
     verifyPin: pinVerifier.verify,
-    onLocalPunchRecorded: (businessId) {
-      autoSyncDriver.onLocalAttendanceRecorded(businessId: businessId);
-    },
   );
 });
 
@@ -183,7 +178,12 @@ final attendanceKioskControllerProvider =
         snapshotLocalDataSource: ref.watch(
           attendanceSnapshotLocalDataSourceProvider,
         ),
-        pinRemoteDataSource: ref.watch(attendancePinRemoteDataSourceProvider),
+        historyLocalDataSource: ref.watch(
+          attendanceHistoryLocalDataSourceProvider,
+        ),
+        fullRestoreCoordinator: ref.watch(
+          attendanceFullRestoreCoordinatorProvider,
+        ),
         pinCredentialManager: ref.watch(attendancePinCredentialManagerProvider),
         pinManagementHelper: ref.watch(attendancePinManagementHelperProvider),
         autoSyncDriver: ref.read(attendanceAutoSyncDriverProvider),
@@ -224,6 +224,9 @@ final attendanceManagementControllerProvider =
         ),
         historyLocalDataSource: ref.watch(
           attendanceHistoryLocalDataSourceProvider,
+        ),
+        fullRestoreCoordinator: ref.watch(
+          attendanceFullRestoreCoordinatorProvider,
         ),
         pinCredentialManager: ref.watch(attendancePinCredentialManagerProvider),
         pinManagementHelper: ref.watch(attendancePinManagementHelperProvider),

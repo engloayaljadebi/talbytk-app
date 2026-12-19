@@ -19,6 +19,7 @@ part 'order_response_comparison_item_resource.g.dart';
 /// * [productId] 
 /// * [productName] 
 /// * [requestedQuantity] 
+/// * [remainingQuantity] 
 /// * [unit] 
 /// * [note] 
 /// * [orderUnitPrice] 
@@ -41,6 +42,9 @@ abstract class OrderResponseComparisonItemResource implements Built<OrderRespons
 
   @BuiltValueField(wireName: r'requested_quantity')
   int get requestedQuantity;
+
+  @BuiltValueField(wireName: r'remaining_quantity')
+  int? get remainingQuantity;
 
   @BuiltValueField(wireName: r'unit')
   String? get unit;
@@ -107,6 +111,11 @@ class _$OrderResponseComparisonItemResourceSerializer implements PrimitiveSerial
     yield serializers.serialize(
       object.requestedQuantity,
       specifiedType: const FullType(int),
+    );
+    yield r'remaining_quantity';
+    yield object.remainingQuantity == null ? null : serializers.serialize(
+      object.remainingQuantity,
+      specifiedType: const FullType.nullable(int),
     );
     yield r'unit';
     yield object.unit == null ? null : serializers.serialize(
@@ -196,6 +205,14 @@ class _$OrderResponseComparisonItemResourceSerializer implements PrimitiveSerial
             specifiedType: const FullType(int),
           ) as int;
           result.requestedQuantity = valueDes;
+          break;
+        case r'remaining_quantity':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
+          if (valueDes == null) continue;
+          result.remainingQuantity = valueDes;
           break;
         case r'unit':
           final valueDes = serializers.deserialize(

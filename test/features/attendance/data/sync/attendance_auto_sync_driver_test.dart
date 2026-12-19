@@ -5,9 +5,11 @@ import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:talbytk/core/database/app_database.dart';
 import 'package:talbytk/core/network/generated_api_client.dart';
 import 'package:talbytk/features/attendance/data/datasources/local/attendance_local_datasource.dart';
+import 'package:talbytk/features/attendance/data/datasources/local/attendance_sync_preferences.dart';
 import 'package:talbytk/features/attendance/data/sync/attendance_auto_sync_driver.dart';
 import 'package:talbytk/features/attendance/data/sync/attendance_sync_coordinator.dart';
 import 'package:talbytk/features/auth/domain/entities/auth_entity.dart';
@@ -16,8 +18,7 @@ import 'package:talbytk/features/auth/domain/services/account_session_fence.dart
 import '../datasources/local/attendance_local_datasource_test.dart'
     show makeSession;
 
-String _id(int n) =>
-    '00000000-0000-4000-8000-${n.toString().padLeft(12, '0')}';
+String _id(int n) => '00000000-0000-4000-8000-${n.toString().padLeft(12, '0')}';
 
 void main() {
   final ownerA = _id(1);
@@ -36,6 +37,7 @@ void main() {
   late GeneratedApiClient client;
   late AttendanceSyncCoordinator coordinator;
   late AttendanceAutoSyncDriver driver;
+  late AttendanceSyncPreferences syncPreferences;
   late DateTime now;
   late AuthSessionEntity? session;
   late AccountSessionFence fence;
@@ -82,11 +84,11 @@ void main() {
       timezone: 'Asia/Aden',
       workDate: workDate,
       reportedAt: reportedAt,
-      requiresReview: true,
     );
   }
 
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
     db = AppDatabase.forTesting(NativeDatabase.memory());
     local = AttendanceLocalDataSource(db);
     now = DateTime.utc(2026, 12, 6, 10, 0);
@@ -158,6 +160,10 @@ void main() {
                   'idempotency_key': body['idempotency_key'],
                   'client_attendance_id': body['client_attendance_id'],
                   'server_attendance_id': serverId1,
+                  'server_event_id': '99999999-9999-4999-8999-999999999999',
+                  'sequence': 1,
+                  'payload_sha256':
+                      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
                   'operation': body['operation'],
                   'accepted_version': 1,
                   'accepted_at': '2026-12-06T10:00:01Z',
@@ -173,19 +179,55 @@ void main() {
     );
 
     coordinator = AttendanceSyncCoordinator(db, client, clock: () => now);
+    syncPreferences = AttendanceSyncPreferences.platform();
     driver = AttendanceAutoSyncDriver(
       database: db,
       sessionFence: fence,
       coordinator: coordinator,
+      preferences: syncPreferences,
       clock: () => now,
-      debounceDelay: const Duration(milliseconds: 10),
-      connectivityProbeCooldown: Duration.zero,
     );
   });
 
   tearDown(() async {
     driver.dispose();
     await db.close();
+  });
+
+  test('updates and persists the configured sync interval', () async {
+    final observedIntervals = <Duration>[];
+    driver.addListener(() => observedIntervals.add(driver.syncInterval));
+
+    await driver.setSyncInterval(const Duration(minutes: 30));
+
+    expect(driver.syncInterval, const Duration(minutes: 30));
+    expect(
+      await syncPreferences.loadSyncInterval(),
+      const Duration(minutes: 30),
+    );
+    expect(observedIntervals, contains(const Duration(minutes: 30)));
+  });
+
+  test('persists the latest successful sync under its owning user', () async {
+    await seedMembership(
+      ownerId: ownerA,
+      businessId: businessA,
+      membershipId: memberA,
+    );
+    await seedPunch(
+      lease: fence.capture(),
+      id: localId1,
+      membershipId: memberA,
+      workDate: '2026-12-06',
+      reportedAt: DateTime.utc(2026, 12, 6, 8, 0),
+    );
+
+    await driver.triggerNow(onlyIfDue: false, businessId: businessA);
+
+    expect(driver.state.status, AttendanceAutoSyncStatus.succeeded);
+    expect(driver.state.lastSuccessAt, now);
+    expect(await syncPreferences.loadLastSuccessAt(ownerA), now);
+    expect(await syncPreferences.loadLastSuccessAt(ownerB), isNull);
   });
 
   test(
@@ -275,9 +317,10 @@ void main() {
       expect(targets.single.toWorkDate, '2026-12-06');
       expect(targets.single.dueOperationCount, 1);
 
-      final rowBefore = await (db.select(
-        db.syncOperations,
-      )..where((t) => t.id.equals('attendance:check_in:$localId1'))).getSingle();
+      final rowBefore =
+          await (db.select(db.syncOperations)
+                ..where((t) => t.id.equals('attendance:check_in:$localId1')))
+              .getSingle();
       expect(rowBefore.attempts, 1);
       expect(rowBefore.status, SyncOperationStatuses.retrying);
 
@@ -327,38 +370,41 @@ void main() {
     expect(targets[1].toWorkDate, '2026-12-05');
   });
 
-  test('single-flight coalesces concurrent triggers and debounces rapid bursts', () async {
-    await seedMembership(
-      ownerId: ownerA,
-      businessId: businessA,
-      membershipId: memberA,
-    );
-    await seedPunch(
-      lease: fence.capture(),
-      id: localId1,
-      membershipId: memberA,
-      workDate: '2026-12-06',
-      reportedAt: DateTime.utc(2026, 12, 6, 8, 0),
-    );
+  test(
+    'single-flight coalesces overlapping lifecycle and manual triggers',
+    () async {
+      await seedMembership(
+        ownerId: ownerA,
+        businessId: businessA,
+        membershipId: memberA,
+      );
+      await seedPunch(
+        lease: fence.capture(),
+        id: localId1,
+        membershipId: memberA,
+        workDate: '2026-12-06',
+        reportedAt: DateTime.utc(2026, 12, 6, 8, 0),
+      );
 
-    requestStarted = Completer<void>();
-    requestGate = Completer<void>();
+      requestStarted = Completer<void>();
+      requestGate = Completer<void>();
 
-    final first = driver.triggerNow(onlyIfDue: true);
-    await requestStarted!.future;
-    final second = driver.triggerNow(onlyIfDue: true);
-    driver.onAppResumed();
+      final first = driver.triggerNow(onlyIfDue: true);
+      await requestStarted!.future;
+      final second = driver.triggerNow(onlyIfDue: true);
+      driver.onAppResumed();
 
-    requestGate!.complete();
-    await Future.wait([first, second]);
-    await Future<void>.delayed(const Duration(milliseconds: 40));
+      requestGate!.complete();
+      await Future.wait([first, second]);
+      await Future<void>.delayed(const Duration(milliseconds: 40));
 
-    expect(eventSyncCalls, 1);
-    expect(driver.state.status, AttendanceAutoSyncStatus.succeeded);
-    expect(driver.state.lastSentCount, 1);
-  });
+      expect(eventSyncCalls, 1);
+      expect(driver.state.status, AttendanceAutoSyncStatus.succeeded);
+      expect(driver.state.lastSentCount, 1);
+    },
+  );
 
-  test('retries cleanly on connectivity restoration after transient failure', () async {
+  test('retries after the next periodic or explicit sync trigger', () async {
     await seedMembership(
       ownerId: ownerA,
       businessId: businessA,
@@ -380,7 +426,7 @@ void main() {
     // Move past 10s initial backoff and simulate network recovery.
     httpStatus = 200;
     now = now.add(const Duration(seconds: 15));
-    driver.onConnectivityRestored();
+    await driver.onPeriodicTick();
     for (var i = 0; i < 80; i++) {
       if (driver.state.status == AttendanceAutoSyncStatus.succeeded) break;
       await Future<void>.delayed(const Duration(milliseconds: 25));
@@ -391,7 +437,7 @@ void main() {
     expect(await driver.hasDuePendingOperations(), isFalse);
   });
 
-  test('account switch cancels debounced work and isolates old queue', () async {
+  test('account switch cancels queued work and isolates old queue', () async {
     await seedMembership(
       ownerId: ownerA,
       businessId: businessA,
@@ -405,7 +451,6 @@ void main() {
       reportedAt: DateTime.utc(2026, 12, 6, 8, 0),
     );
 
-    driver.onLocalAttendanceRecorded(businessId: businessA);
     session = makeSession(ownerB);
     client.setAccessToken('test-token-b');
     driver.onAccountChangedOrSignedOut();

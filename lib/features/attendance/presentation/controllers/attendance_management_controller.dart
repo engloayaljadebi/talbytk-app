@@ -10,6 +10,7 @@ import 'package:talbytk/features/attendance/data/datasources/remote/attendance_a
 import 'package:talbytk/features/attendance/data/datasources/remote/attendance_remote_datasource.dart';
 import 'package:talbytk/features/attendance/data/datasources/remote/attendance_remote_support.dart';
 import 'package:talbytk/features/attendance/data/sync/attendance_auto_sync_driver.dart';
+import 'package:talbytk/features/attendance/data/sync/attendance_full_restore_coordinator.dart';
 import 'package:talbytk/features/attendance/domain/services/attendance_pin_credential_manager.dart';
 import 'package:talbytk/features/attendance/domain/services/attendance_pin_management_helper.dart';
 import 'package:talbytk/features/attendance/domain/services/attendance_report_calculator.dart';
@@ -57,6 +58,13 @@ final class AttendanceManagementState {
     ),
     this.hasDeferredImport = false,
     this.deferredSummary,
+    this.isRestoring = false,
+    this.restoreCanResume = false,
+    this.restoreDeferredForOutbox = false,
+    this.restorePagesImported = 0,
+    this.restoreEventsImported = 0,
+    this.restoreIssueCount = 0,
+    this.restoreErrorCount = 0,
     this.selectedCalendarMembershipId,
     this.schedules = const [],
     this.leaves = const [],
@@ -85,6 +93,13 @@ final class AttendanceManagementState {
   final AttendancePeriodReport periodReport;
   final bool hasDeferredImport;
   final String? deferredSummary;
+  final bool isRestoring;
+  final bool restoreCanResume;
+  final bool restoreDeferredForOutbox;
+  final int restorePagesImported;
+  final int restoreEventsImported;
+  final int restoreIssueCount;
+  final int restoreErrorCount;
   final String? selectedCalendarMembershipId;
   final List<EmployeeWorkScheduleRecord> schedules;
   final List<EmployeeLeaveRecord> leaves;
@@ -154,6 +169,13 @@ final class AttendanceManagementState {
     AttendancePeriodReport? periodReport,
     bool? hasDeferredImport,
     String? deferredSummary,
+    bool? isRestoring,
+    bool? restoreCanResume,
+    bool? restoreDeferredForOutbox,
+    int? restorePagesImported,
+    int? restoreEventsImported,
+    int? restoreIssueCount,
+    int? restoreErrorCount,
     String? selectedCalendarMembershipId,
     List<EmployeeWorkScheduleRecord>? schedules,
     List<EmployeeLeaveRecord>? leaves,
@@ -174,9 +196,7 @@ final class AttendanceManagementState {
       selectedBusinessId: clearSelectedBusiness
           ? null
           : (selectedBusinessId ?? this.selectedBusinessId),
-      locationName: clearLocation
-          ? null
-          : (locationName ?? this.locationName),
+      locationName: clearLocation ? null : (locationName ?? this.locationName),
       timezone: clearLocation ? null : (timezone ?? this.timezone),
       isCacheExpired: isCacheExpired ?? this.isCacheExpired,
       isManagerAuthorized: isManagerAuthorized ?? this.isManagerAuthorized,
@@ -199,6 +219,15 @@ final class AttendanceManagementState {
       deferredSummary: clearDeferred
           ? null
           : (deferredSummary ?? this.deferredSummary),
+      isRestoring: isRestoring ?? this.isRestoring,
+      restoreCanResume: restoreCanResume ?? this.restoreCanResume,
+      restoreDeferredForOutbox:
+          restoreDeferredForOutbox ?? this.restoreDeferredForOutbox,
+      restorePagesImported: restorePagesImported ?? this.restorePagesImported,
+      restoreEventsImported:
+          restoreEventsImported ?? this.restoreEventsImported,
+      restoreIssueCount: restoreIssueCount ?? this.restoreIssueCount,
+      restoreErrorCount: restoreErrorCount ?? this.restoreErrorCount,
       selectedCalendarMembershipId: clearCalendarMembership
           ? null
           : (selectedCalendarMembershipId ?? this.selectedCalendarMembershipId),
@@ -221,6 +250,7 @@ final class AttendanceManagementController extends ChangeNotifier {
     required AttendanceAdminRemoteDataSource adminRemoteDataSource,
     required AttendanceSnapshotLocalDataSource snapshotLocalDataSource,
     required AttendanceHistoryLocalDataSource historyLocalDataSource,
+    AttendanceFullRestoreCoordinator? fullRestoreCoordinator,
     required AttendancePinCredentialManager pinCredentialManager,
     required AttendancePinManagementHelper pinManagementHelper,
     required AttendanceAutoSyncDriver autoSyncDriver,
@@ -233,6 +263,12 @@ final class AttendanceManagementController extends ChangeNotifier {
        _adminRemote = adminRemoteDataSource,
        _snapshotLocal = snapshotLocalDataSource,
        _historyLocal = historyLocalDataSource,
+       _fullRestore =
+           fullRestoreCoordinator ??
+           AttendanceFullRestoreCoordinator(
+             remoteDataSource: remoteDataSource,
+             localDataSource: historyLocalDataSource,
+           ),
        _pinCredentials = pinCredentialManager,
        _pinHelper = pinManagementHelper,
        _autoSync = autoSyncDriver,
@@ -253,6 +289,7 @@ final class AttendanceManagementController extends ChangeNotifier {
   final AttendanceAdminRemoteDataSource _adminRemote;
   final AttendanceSnapshotLocalDataSource _snapshotLocal;
   final AttendanceHistoryLocalDataSource _historyLocal;
+  final AttendanceFullRestoreCoordinator _fullRestore;
   final AttendancePinCredentialManager _pinCredentials;
   final AttendancePinManagementHelper _pinHelper;
   final AttendanceAutoSyncDriver _autoSync;
@@ -363,10 +400,9 @@ final class AttendanceManagementController extends ChangeNotifier {
       );
     }
 
-    final cachedLocations =
-        await (_db.select(_db.businessLocationCacheRecords)
-              ..where((t) => t.ownerUserId.equals(lease.ownerUserId)))
-            .get();
+    final cachedLocations = await (_db.select(
+      _db.businessLocationCacheRecords,
+    )..where((t) => t.ownerUserId.equals(lease.ownerUserId))).get();
     lease.ensureCurrent();
 
     final cachedMemberships =
@@ -484,16 +520,67 @@ final class AttendanceManagementController extends ChangeNotifier {
             );
           }
         }
+        var skipHistoryImport = false;
+        try {
+          final restoreResult = await _fullRestore.restore(
+            lease: lease,
+            businessId: targetBusinessId,
+            manual: false,
+            onProgress: _applyRestoreProgress,
+          );
+          _applyRestoreProgress(restoreResult.progress);
+          skipHistoryImport =
+              restoreResult.processed || restoreResult.deferredForOutbox;
+          if (restoreResult.deferredForOutbox) {
+            _emit(
+              _state.copyWith(
+                bannerMessage:
+                    'تم تأجيل الاستعادة لوجود عمليات حضور تنتظر المزامنة.',
+                isBannerError: false,
+              ),
+            );
+          } else if (restoreResult.processed &&
+              restoreResult.progress?.status ==
+                  AttendanceRestoreStatuses.completed) {
+            _emit(
+              _state.copyWith(
+                bannerMessage:
+                    'اكتملت استعادة ${restoreResult.progress!.eventsImported} حدث حضور عبر ${restoreResult.progress!.pagesImported} صفحة.',
+                isBannerError: false,
+              ),
+            );
+          }
+        } on Object {
+          skipHistoryImport = true;
+          final progress = await _historyLocal.fullRestoreProgress(
+            lease: lease,
+            businessId: targetBusinessId,
+          );
+          _applyRestoreProgress(progress);
+          _emit(
+            _state.copyWith(
+              isRestoring: false,
+              restoreCanResume: true,
+              restoreErrorCount: _state.restoreErrorCount + 1,
+              bannerMessage:
+                  'تعذرت استعادة السجل الكامل. أعد المحاولة من زر الاستعادة؛ لم تُحذف البيانات المستوردة.',
+              isBannerError: true,
+            ),
+          );
+        }
+        if (_disposed || opGen != _generation || !lease.isCurrent) return;
         await _autoSync.triggerNow(
           onlyIfDue: true,
           businessId: targetBusinessId,
         );
-        await _fetchAndImportHistory(
-          lease: lease,
-          businessId: targetBusinessId,
-          fromWorkDate: _state.fromWorkDate,
-          toWorkDate: _state.toWorkDate,
-        );
+        if (!skipHistoryImport) {
+          await _fetchAndImportHistory(
+            lease: lease,
+            businessId: targetBusinessId,
+            fromWorkDate: _state.fromWorkDate,
+            toWorkDate: _state.toWorkDate,
+          );
+        }
       }
 
       await _loadLocalState(targetBusinessId, opGen);
@@ -529,6 +616,104 @@ final class AttendanceManagementController extends ChangeNotifier {
     }
   }
 
+  void _applyRestoreProgress(AttendanceRestoreProgressRecord? progress) {
+    if (progress == null) return;
+    final canResume =
+        progress.status == AttendanceRestoreStatuses.inProgress ||
+        progress.status == AttendanceRestoreStatuses.pausedOutbox;
+    _emit(
+      _state.copyWith(
+        isRestoring: progress.status == AttendanceRestoreStatuses.inProgress,
+        restoreCanResume: canResume,
+        restoreDeferredForOutbox:
+            progress.status == AttendanceRestoreStatuses.pausedOutbox,
+        restorePagesImported: progress.pagesImported,
+        restoreEventsImported: progress.eventsImported,
+        restoreIssueCount:
+            progress.pendingRecords +
+            progress.collisions +
+            progress.unsupportedLegacy +
+            progress.unlinkedEvents,
+      ),
+    );
+  }
+
+  Future<void> restoreAllHistory() async {
+    final businessId = _state.selectedBusinessId;
+    if (businessId == null ||
+        !_state.isManagerAuthorized ||
+        _state.isRestoring) {
+      return;
+    }
+
+    final AccountSessionLease lease;
+    try {
+      lease = _sessionFence.capture();
+    } on StateError {
+      return;
+    }
+
+    _emit(
+      _state.copyWith(
+        isRestoring: true,
+        restoreDeferredForOutbox: false,
+        restoreErrorCount: 0,
+        clearBanner: true,
+      ),
+    );
+    try {
+      final result = await _fullRestore.restore(
+        lease: lease,
+        businessId: businessId,
+        manual: true,
+        onProgress: _applyRestoreProgress,
+      );
+      if (_disposed || !lease.isCurrent) return;
+      _applyRestoreProgress(result.progress);
+      if (result.deferredForOutbox) {
+        _emit(
+          _state.copyWith(
+            isRestoring: false,
+            restoreDeferredForOutbox: true,
+            restoreCanResume: true,
+            bannerMessage:
+                'لم تبدأ الاستعادة: توجد عمليات حضور غير مرسلة. أعد المحاولة بعد مزامنتها.',
+            isBannerError: true,
+          ),
+        );
+      } else {
+        _emit(
+          _state.copyWith(
+            isRestoring: false,
+            restoreDeferredForOutbox: false,
+            restoreCanResume: false,
+            bannerMessage:
+                'اكتملت الاستعادة: ${result.progress?.eventsImported ?? 0} حدث عبر ${result.progress?.pagesImported ?? 0} صفحة.',
+            isBannerError: false,
+          ),
+        );
+      }
+      await _loadLocalState(businessId, _generation);
+    } on Object {
+      final progress = await _historyLocal.fullRestoreProgress(
+        lease: lease,
+        businessId: businessId,
+      );
+      if (_disposed || !lease.isCurrent) return;
+      _applyRestoreProgress(progress);
+      _emit(
+        _state.copyWith(
+          isRestoring: false,
+          restoreCanResume: true,
+          restoreErrorCount: _state.restoreErrorCount + 1,
+          bannerMessage:
+              'تعذرت الاستعادة (${_state.restoreErrorCount + 1} خطأ). أعد المحاولة؛ سيُستأنف العمل من آخر صفحة محفوظة.',
+          isBannerError: true,
+        ),
+      );
+    }
+  }
+
   Future<void> _syncSnapshotAndPins(
     AccountSessionLease lease,
     String businessId,
@@ -542,18 +727,6 @@ final class AttendanceManagementController extends ChangeNotifier {
       businessId: businessId,
       snapshot: snapshot,
     );
-    await _pinCredentials.reconcileWithSnapshot(
-      lease: lease,
-      businessId: businessId,
-      memberships: [
-        for (final m in snapshot.memberships)
-          (
-            membershipId: m.businessMembershipId,
-            pinEnrolled: m.pinEnrolled,
-            pinVersion: m.attendancePinVersion,
-          ),
-      ],
-    );
   }
 
   Future<void> _fetchAndImportHistory({
@@ -562,18 +735,52 @@ final class AttendanceManagementController extends ChangeNotifier {
     required String fromWorkDate,
     required String toWorkDate,
   }) async {
-    final history = await _remote.fetchHistory(
-      lease: lease,
-      businessId: businessId,
-      fromWorkDate: fromWorkDate,
-      toWorkDate: toWorkDate,
-    );
-    final importResult = await _historyLocal.importHistory(
-      lease: lease,
-      businessId: businessId,
-      fromWorkDate: fromWorkDate,
-      toWorkDate: toWorkDate,
-      history: history,
+    String? cursor;
+    final seenCursors = <String>{};
+    var inserted = 0;
+    var updated = 0;
+    var unchanged = 0;
+    var pending = 0;
+    var collisions = 0;
+    var unsupportedLegacy = 0;
+    var unlinkedEvents = 0;
+    while (true) {
+      lease.ensureCurrent();
+      final page = await _remote.fetchRestorePage(
+        lease: lease,
+        businessId: businessId,
+        fromWorkDate: fromWorkDate,
+        toWorkDate: toWorkDate,
+        cursor: cursor,
+      );
+      final imported = await _historyLocal.importRestorePage(
+        lease: lease,
+        businessId: businessId,
+        page: page,
+        requestedFromWorkDate: fromWorkDate,
+        requestedToWorkDate: toWorkDate,
+      );
+      inserted += imported.inserted;
+      updated += imported.updated;
+      unchanged += imported.unchanged;
+      pending += imported.pending;
+      collisions += imported.collisions;
+      unsupportedLegacy += imported.unsupportedLegacy;
+      unlinkedEvents += imported.unlinkedEvents;
+      cursor = page.nextCursor;
+      if (!page.hasMore) break;
+      if (cursor == null || !seenCursors.add(cursor)) {
+        throw StateError('Attendance restore cursor did not advance.');
+      }
+    }
+    final importResult = AttendanceHistoryImportResult(
+      inserted: inserted,
+      updated: updated,
+      unchanged: unchanged,
+      pending: pending,
+      collisions: collisions,
+      unsupportedLegacy: unsupportedLegacy,
+      unlinkedEvents: unlinkedEvents,
     );
 
     if (importResult.hasDeferred) {
@@ -581,7 +788,7 @@ final class AttendanceManagementController extends ChangeNotifier {
         _state.copyWith(
           hasDeferredImport: true,
           deferredSummary:
-              'سجلات معلقة محلياً (${importResult.pending}) أو متعارضة (${importResult.collisions}) بانتظار المزامنة.',
+              'سجلات معلقة محلياً (${importResult.pending}) أو متعارضة (${importResult.collisions})، وأحداث انصراف غير مرتبطة (${importResult.unlinkedEvents}) بانتظار المزامنة أو التصحيح.',
         ),
       );
     } else {
@@ -616,17 +823,11 @@ final class AttendanceManagementController extends ChangeNotifier {
         lease: lease,
         businessId: businessId,
         membershipId: member.membershipId,
-        expectedPinVersion:
-            member.pinEnrolled && member.attendancePinVersion > 0
-            ? member.attendancePinVersion
-            : null,
       );
       if (_disposed || opGen != _generation || !lease.isCurrent) return;
     }
 
-    final validMemberIds = overview.members
-        .map((m) => m.membershipId)
-        .toSet();
+    final validMemberIds = overview.members.map((m) => m.membershipId).toSet();
 
     final memberFilter =
         _state.selectedMembershipFilterId != null &&
@@ -675,6 +876,11 @@ final class AttendanceManagementController extends ChangeNotifier {
       membershipIdFilter: calendarMembership,
     );
     if (_disposed || opGen != _generation || !lease.isCurrent) return;
+    final restoreProgress = await _historyLocal.fullRestoreProgress(
+      lease: lease,
+      businessId: businessId,
+    );
+    if (_disposed || opGen != _generation || !lease.isCurrent) return;
 
     _emit(
       _state.copyWith(
@@ -685,9 +891,8 @@ final class AttendanceManagementController extends ChangeNotifier {
         isManagerAuthorized: overview.actorIsManagerOrOwner,
         actorIsOwner: actorIsOwner,
         members: overview.members,
-        pinStatusByMembershipId: Map<String, AttendancePinLocalStatus>.unmodifiable(
-          pinMap,
-        ),
+        pinStatusByMembershipId:
+            Map<String, AttendancePinLocalStatus>.unmodifiable(pinMap),
         selectedMembershipFilterId: memberFilter,
         clearMembershipFilter: memberFilter == null,
         selectedCalendarMembershipId: calendarMembership,
@@ -696,6 +901,21 @@ final class AttendanceManagementController extends ChangeNotifier {
         periodReport: periodReport,
         schedules: schedules,
         leaves: leaves,
+        isRestoring:
+            restoreProgress?.status == AttendanceRestoreStatuses.inProgress,
+        restoreCanResume:
+            restoreProgress?.status == AttendanceRestoreStatuses.inProgress ||
+            restoreProgress?.status == AttendanceRestoreStatuses.pausedOutbox,
+        restoreDeferredForOutbox:
+            restoreProgress?.status == AttendanceRestoreStatuses.pausedOutbox,
+        restorePagesImported: restoreProgress?.pagesImported ?? 0,
+        restoreEventsImported: restoreProgress?.eventsImported ?? 0,
+        restoreIssueCount: restoreProgress == null
+            ? 0
+            : restoreProgress.pendingRecords +
+                  restoreProgress.collisions +
+                  restoreProgress.unsupportedLegacy +
+                  restoreProgress.unlinkedEvents,
       ),
     );
   }
@@ -763,8 +983,7 @@ final class AttendanceManagementController extends ChangeNotifier {
     } on ArgumentError {
       _emit(
         _state.copyWith(
-          bannerMessage:
-              'يجب أن يكون نطاق التاريخ صحيحاً ولا يتجاوز 31 يوماً.',
+          bannerMessage: 'يجب أن يكون نطاق التاريخ صحيحاً ولا يتجاوز 31 يوماً.',
           isBannerError: true,
         ),
       );
@@ -1069,10 +1288,7 @@ final class AttendanceManagementController extends ChangeNotifier {
 
       if (_disposed || opGen != _generation) return;
       _emit(
-        _state.copyWith(
-          bannerMessage: successMessage,
-          isBannerError: false,
-        ),
+        _state.copyWith(bannerMessage: successMessage, isBannerError: false),
       );
     } on AttendanceAdminFailure catch (error) {
       if (error.isConflict) {
@@ -1095,35 +1311,6 @@ final class AttendanceManagementController extends ChangeNotifier {
     }
   }
 
-  Future<void> provisionEmployeePin({
-    required String membershipId,
-    required String pin,
-  }) async {
-    final businessId = _state.selectedBusinessId;
-    if (businessId == null) throw StateError('اختر النشاط أولاً.');
-    final lease = _sessionFence.capture();
-    final pinVersion = await _pinHelper.provisionPin(
-      lease: lease,
-      businessId: businessId,
-      membershipId: membershipId,
-      pin: pin,
-    );
-    await _local.updateCachedMemberPinState(
-      lease: lease,
-      businessId: businessId,
-      membershipId: membershipId,
-      pinEnrolled: true,
-      pinVersion: pinVersion,
-    );
-    await _loadLocalState(businessId, _generation);
-    _emit(
-      _state.copyWith(
-        bannerMessage: 'تم تفعيل الرقم السري على هذا الجهاز بنجاح.',
-        isBannerError: false,
-      ),
-    );
-  }
-
   Future<void> setEmployeePin({
     required String membershipId,
     required String pin,
@@ -1131,43 +1318,55 @@ final class AttendanceManagementController extends ChangeNotifier {
     final businessId = _state.selectedBusinessId;
     if (businessId == null) throw StateError('اختر النشاط أولاً.');
     final lease = _sessionFence.capture();
-    final pinVersion = await _pinHelper.setAndProvisionPin(
+    _ensureCanManagePin(lease, membershipId);
+    await _pinHelper.setPin(
       lease: lease,
       businessId: businessId,
       membershipId: membershipId,
       pin: pin,
     );
-    await _local.updateCachedMemberPinState(
-      lease: lease,
-      businessId: businessId,
-      membershipId: membershipId,
-      pinEnrolled: true,
-      pinVersion: pinVersion,
-    );
     await _loadLocalState(businessId, _generation);
     _emit(
       _state.copyWith(
-        bannerMessage: 'تم تحديث الرقم السري وتفعيله محلياً.',
+        bannerMessage: 'تم تعيين PIN محلياً. سيعمل الكشك دون إنترنت.',
         isBannerError: false,
       ),
     );
+  }
+
+  void _ensureCanManagePin(AccountSessionLease lease, String membershipId) {
+    lease.ensureCurrent();
+    AttendanceMemberSummary? target;
+    AttendanceMemberSummary? actor;
+    for (final member in _state.members) {
+      if (member.membershipId == membershipId) target = member;
+      if (member.userId == lease.ownerUserId) actor = member;
+    }
+    if (target == null || actor == null) {
+      throw StateError('تعذر التحقق من صلاحية إدارة PIN.');
+    }
+    final actorIsOwner = actor.roleCodes.contains('owner');
+    final actorIsManager = actor.roleCodes.contains('manager');
+    if (!actorIsOwner && !actorIsManager) {
+      throw StateError('يلزم أن يكون المستخدم مديراً لإدارة PIN.');
+    }
+    final targetIsElevated =
+        target.roleCodes.contains('owner') ||
+        target.roleCodes.contains('manager');
+    if (!actorIsOwner && targetIsElevated) {
+      throw StateError('المدير لا يستطيع تغيير PIN لمالك أو مدير آخر.');
+    }
   }
 
   Future<void> revokeEmployeePin({required String membershipId}) async {
     final businessId = _state.selectedBusinessId;
     if (businessId == null) throw StateError('اختر النشاط أولاً.');
     final lease = _sessionFence.capture();
-    final pinVersion = await _pinHelper.revokePin(
+    _ensureCanManagePin(lease, membershipId);
+    await _pinHelper.revokePin(
       lease: lease,
       businessId: businessId,
       membershipId: membershipId,
-    );
-    await _local.updateCachedMemberPinState(
-      lease: lease,
-      businessId: businessId,
-      membershipId: membershipId,
-      pinEnrolled: false,
-      pinVersion: pinVersion,
     );
     await _loadLocalState(businessId, _generation);
     _emit(
@@ -1206,7 +1405,8 @@ final class AttendanceManagementController extends ChangeNotifier {
     }
     return switch (error.statusCode) {
       403 => 'ليست لديك صلاحية تنفيذ هذا الإجراء.',
-      409 => 'حدث تعارض في البيانات أو تم تعديل السجل مسبقاً. حدّث وحاول مجدداً.',
+      409 =>
+        'حدث تعارض في البيانات أو تم تعديل السجل مسبقاً. حدّث وحاول مجدداً.',
       422 => 'البيانات المدخلة غير صالحة. تحقق من الحقول المطلوبة.',
       503 => 'خدمة الحضور غير مفعلة حالياً على الخادم.',
       _ => 'تعذر إتمام العملية. تأكد من الاتصال بالإنترنت.',

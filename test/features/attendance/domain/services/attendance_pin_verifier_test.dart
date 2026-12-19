@@ -126,20 +126,19 @@ void main() {
     expect(await verify('1234'), isFalse);
     expect(state()['failed_attempts'], 0);
   });
-  test(
-    'missing expired malformed or mismatched credential is denied',
-    () async {
-      expect(await verify('1234'), isFalse);
-      store.values[key] = '{';
-      expect(await verify('1234'), isFalse);
-      seed({'expires_at_ms': base.millisecondsSinceEpoch});
-      expect(await verify('1234'), isFalse);
-      seed({'membership_id': 'employee-2'});
-      expect(await verify('1234'), isFalse);
-      seed({'iterations': 1});
-      expect(await verify('1234'), isFalse);
-    },
-  );
+  test('missing malformed or mismatched credential is denied', () async {
+    expect(await verify('1234'), isFalse);
+    store.values[key] = '{';
+    expect(await verify('1234'), isFalse);
+    seed({'expires_at_ms': base.millisecondsSinceEpoch});
+    expect(await verify('1234'), isTrue);
+    expect(state()['schema'], 2);
+    expect(state().containsKey('expires_at_ms'), isFalse);
+    seed({'membership_id': 'employee-2'});
+    expect(await verify('1234'), isFalse);
+    seed({'iterations': 1});
+    expect(await verify('1234'), isFalse);
+  });
   test('backward clock and invalid PIN format are denied', () async {
     seed();
     expect(await verify('abcd'), isFalse);

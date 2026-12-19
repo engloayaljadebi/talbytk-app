@@ -8,10 +8,10 @@ import 'package:talbytk/features/attendance/domain/services/attendance_pin_crede
 import 'package:talbytk/features/attendance/presentation/controllers/attendance_kiosk_controller.dart';
 import 'package:talbytk/features/attendance/presentation/pages/attendance_kiosk_page.dart';
 import 'package:talbytk/features/attendance/presentation/providers/attendance_providers.dart';
+import 'package:talbytk/features/attendance/presentation/widgets/attendance_sync_status.dart';
 import 'package:talbytk/features/attendance/presentation/widgets/attendance_pin_management_sheet.dart';
 
-/// Production Kiosk screen backed by Riverpod, Drift v18 cache,
-/// secure PIN provisioning, and automatic background synchronization.
+/// Production Kiosk screen with local secure PIN verification and sync.
 class AttendanceKioskScreen extends ConsumerStatefulWidget {
   const AttendanceKioskScreen({super.key, this.initialBusinessId});
 
@@ -40,9 +40,12 @@ class _AttendanceKioskScreenState extends ConsumerState<AttendanceKioskScreen> {
     return switch (syncState.status) {
       AttendanceAutoSyncStatus.syncing => 'جاري المزامنة...',
       AttendanceAutoSyncStatus.succeeded => 'المزامنة محدّثة',
-      AttendanceAutoSyncStatus.retryScheduled => 'بانتظار عودة الاتصال لإعادة المزامنة',
-      AttendanceAutoSyncStatus.authenticationRequired => 'يلزم إعادة تسجيل الدخول للمزامنة',
-      AttendanceAutoSyncStatus.conflictNeedsReview => 'يوجد تعارض أو سجل يحتاج مراجعة',
+      AttendanceAutoSyncStatus.retryScheduled =>
+        'بانتظار عودة الاتصال لإعادة المزامنة',
+      AttendanceAutoSyncStatus.authenticationRequired =>
+        'يلزم إعادة تسجيل الدخول للمزامنة',
+      AttendanceAutoSyncStatus.conflictNeedsReview =>
+        'يوجد تعارض أو سجل يحتاج مراجعة',
       AttendanceAutoSyncStatus.failed => 'تعذر إكمال المزامنة',
       AttendanceAutoSyncStatus.idle => 'جاهز للعمل محلياً',
     };
@@ -59,7 +62,6 @@ class _AttendanceKioskScreenState extends ConsumerState<AttendanceKioskScreen> {
       context: context,
       employeeName: employee.displayName,
       pinStatus: employee.pinStatus,
-      onProvision: controller.provisionSelectedEmployeePin,
       onSet: controller.setSelectedEmployeePin,
       onRevoke: controller.revokeSelectedEmployeePin,
     );
@@ -96,7 +98,7 @@ class _AttendanceKioskScreenState extends ConsumerState<AttendanceKioskScreen> {
               ),
             IconButton(
               key: const ValueKey('kiosk-refresh'),
-              tooltip: 'تحديث ومزامنة',
+              tooltip: 'تحديث بيانات النشاط',
               onPressed: state.isRefreshing || selectedBusiness == null
                   ? null
                   : () => unawaited(controller.refreshBusinessFromServer()),
@@ -107,6 +109,25 @@ class _AttendanceKioskScreenState extends ConsumerState<AttendanceKioskScreen> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.sync_rounded),
+            ),
+            IconButton(
+              key: const ValueKey('kiosk-sync-now'),
+              tooltip: 'مزامنة الآن',
+              onPressed: syncState.isSyncing || selectedBusiness == null
+                  ? null
+                  : () => unawaited(
+                      syncDriver.triggerNow(
+                        onlyIfDue: false,
+                        businessId: selectedBusiness.id,
+                      ),
+                    ),
+              icon: syncState.isSyncing
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.cloud_upload_outlined),
             ),
           ],
         ),
@@ -215,9 +236,32 @@ class _AttendanceKioskScreenState extends ConsumerState<AttendanceKioskScreen> {
                                 ),
                             ],
                           ),
+                          Padding(
+                            padding: const EdgeInsets.only(top: AppSpacing.xs),
+                            child: Text(
+                              attendanceLastSyncText(syncState.lastSuccessAt),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                          if (syncState.settingsError != null)
+                            Padding(
+                              padding: const EdgeInsets.only(
+                                top: AppSpacing.xs,
+                              ),
+                              child: Text(
+                                syncState.settingsError!,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: colors.error,
+                                ),
+                              ),
+                            ),
                           if (state.isCacheExpired)
                             Padding(
-                              padding: const EdgeInsets.only(top: AppSpacing.xs),
+                              padding: const EdgeInsets.only(
+                                top: AppSpacing.xs,
+                              ),
                               child: Text(
                                 'تحذير: انتهت صلاحية بيانات الكشك المحلية. حدّث عند توفر الإنترنت.',
                                 style: theme.textTheme.bodySmall?.copyWith(
@@ -227,11 +271,16 @@ class _AttendanceKioskScreenState extends ConsumerState<AttendanceKioskScreen> {
                             ),
                           if (selectedEmployee != null)
                             Padding(
-                              padding: const EdgeInsets.only(top: AppSpacing.xs),
+                              padding: const EdgeInsets.only(
+                                top: AppSpacing.xs,
+                              ),
                               child: Text(
                                 _pinBadgeText(selectedEmployee.pinStatus),
                                 style: theme.textTheme.bodySmall?.copyWith(
-                                  color: selectedEmployee.pinStatus.canVerifyOffline
+                                  color:
+                                      selectedEmployee
+                                          .pinStatus
+                                          .canVerifyOffline
                                       ? colors.primary
                                       : colors.onSurfaceVariant,
                                 ),
@@ -239,7 +288,9 @@ class _AttendanceKioskScreenState extends ConsumerState<AttendanceKioskScreen> {
                             ),
                           if (state.bannerMessage != null)
                             Padding(
-                              padding: const EdgeInsets.only(top: AppSpacing.xs),
+                              padding: const EdgeInsets.only(
+                                top: AppSpacing.xs,
+                              ),
                               child: Text(
                                 state.bannerMessage!,
                                 style: theme.textTheme.bodySmall?.copyWith(
@@ -249,12 +300,36 @@ class _AttendanceKioskScreenState extends ConsumerState<AttendanceKioskScreen> {
                                 ),
                               ),
                             ),
+                          if (state.isRestoring ||
+                              state.restoreCanResume ||
+                              state.restorePagesImported > 0)
+                            Padding(
+                              padding: const EdgeInsets.only(
+                                top: AppSpacing.xs,
+                              ),
+                              child: Text(
+                                'استعادة السجل: ${state.restorePagesImported} صفحة، '
+                                '${state.restoreEventsImported} حدث.'
+                                '${state.restoreDeferredForOutbox ? ' مؤجلة حتى مزامنة العمليات المعلقة.' : ''}'
+                                '${state.restoreIssueCount > 0 ? ' سجلات/أحداث تحتاج مراجعة: ${state.restoreIssueCount}.' : ''}'
+                                '${state.restoreErrorCount > 0 ? ' الأخطاء: ${state.restoreErrorCount}.' : ''}',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color:
+                                      state.restoreErrorCount > 0 ||
+                                          state.restoreIssueCount > 0 ||
+                                          state.restoreDeferredForOutbox
+                                      ? colors.error
+                                      : colors.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
                         ],
                       ),
                     ),
                     const Divider(height: 1),
                     Expanded(
-                      child: !state.isManagerAuthorized ||
+                      child:
+                          !state.isManagerAuthorized ||
                               selectedBusiness == null ||
                               selectedEmployee == null
                           ? Center(

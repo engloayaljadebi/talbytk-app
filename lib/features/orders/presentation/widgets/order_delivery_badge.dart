@@ -14,6 +14,7 @@ class OrderDeliveryBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final label = status.label;
     final (icon, color) = switch (status) {
       OrderDeliveryStatus.savedLocally => (
         Icons.save_outlined,
@@ -44,17 +45,24 @@ class OrderDeliveryBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 16, color: color),
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(
-              status.label,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: color,
-                fontWeight: AppFontWeights.bold,
+          if (status == OrderDeliveryStatus.sent)
+            Tooltip(
+              message: label,
+              child: Icon(icon, size: 16, color: color, semanticLabel: label),
+            )
+          else ...[
+            Icon(icon, size: 16, color: color),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                label,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: color,
+                  fontWeight: AppFontWeights.bold,
+                ),
               ),
             ),
-          ),
+          ],
         ],
       ),
     );

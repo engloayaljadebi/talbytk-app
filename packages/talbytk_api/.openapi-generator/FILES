@@ -32,6 +32,12 @@ doc/AttendancePinSet422ResponseAnyOf2.md
 doc/AttendancePinSet503Response.md
 doc/AttendancePinVersion.md
 doc/AttendanceReadApi.md
+doc/AttendanceRestore422Response.md
+doc/AttendanceRestore503Response.md
+doc/AttendanceRestore503ResponseAnyOf.md
+doc/AttendanceRestore503ResponseAnyOf1.md
+doc/AttendanceRestoreEvent.md
+doc/AttendanceRestorePage.md
 doc/AttendanceReviewRequest.md
 doc/AttendanceReviewResult.md
 doc/AttendanceScheduleCreateRequest.md
@@ -218,6 +224,12 @@ lib/src/model/attendance_pin_set422_response_any_of1.dart
 lib/src/model/attendance_pin_set422_response_any_of2.dart
 lib/src/model/attendance_pin_set503_response.dart
 lib/src/model/attendance_pin_version.dart
+lib/src/model/attendance_restore422_response.dart
+lib/src/model/attendance_restore503_response.dart
+lib/src/model/attendance_restore503_response_any_of.dart
+lib/src/model/attendance_restore503_response_any_of1.dart
+lib/src/model/attendance_restore_event.dart
+lib/src/model/attendance_restore_page.dart
 lib/src/model/attendance_review_request.dart
 lib/src/model/attendance_review_result.dart
 lib/src/model/attendance_schedule_create_request.dart

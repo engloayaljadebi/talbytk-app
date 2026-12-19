@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../../../core/database/database_provider.dart';
 import '../../../../core/network/network_providers.dart';
@@ -13,6 +14,7 @@ import '../../domain/repositories/orders_repository.dart';
 import '../../domain/services/order_id_transition_registry.dart';
 import '../../domain/usecases/orders_usecase.dart';
 import '../../data/sync/orders_sync_coordinator.dart';
+import '../../data/sync/order_submission_attempt_store.dart';
 import '../controllers/orders_controller.dart';
 
 final orderIdTransitionRegistryProvider = Provider<OrderIdTransitionRegistry>((
@@ -59,6 +61,13 @@ final ordersSyncCoordinatorProvider = Provider<OrdersSyncCoordinator>((ref) {
   );
 });
 
+final orderSubmissionAttemptStoreProvider =
+    Provider<OrderSubmissionAttemptStore>((ref) {
+      return OrderSubmissionAttemptStore(
+        SecureOrderAttemptKeyValueStore(const FlutterSecureStorage()),
+      );
+    });
+
 /// The generated remote API is currently used for creating orders.
 ///
 /// GET /orders and remote status updates are not present in the
@@ -85,5 +94,6 @@ final ordersProvider = ChangeNotifierProvider<OrdersController>((ref) {
   return OrdersController(
     ref.watch(ordersUseCaseProvider),
     transitionRegistry: ref.watch(orderIdTransitionRegistryProvider),
+    syncCoordinator: ref.watch(ordersSyncCoordinatorProvider),
   );
 });

@@ -6,6 +6,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:talbytk/core/database/app_database.dart';
 import 'package:talbytk/core/database/database_provider.dart';
 import 'package:talbytk/core/network/generated_api_client.dart';
@@ -29,16 +30,15 @@ import '../../../../widget_test.dart' show FakeSecureKeyValueStore;
 import '../../data/datasources/local/attendance_local_datasource_test.dart'
     show makeSession;
 
-String _id(int n) =>
-    '00000000-0000-4000-8000-${n.toString().padLeft(12, '0')}';
+String _id(int n) => '00000000-0000-4000-8000-${n.toString().padLeft(12, '0')}';
 
 final class _FakeAuthRepo implements AuthRepository {
   _FakeAuthRepo(this.session);
   final AuthSessionEntity session;
 
   @override
-  Future<List<({String id, String name})>> fetchRegistrationCategories() async =>
-      const [];
+  Future<List<({String id, String name})>>
+  fetchRegistrationCategories() async => const [];
 
   @override
   Future<AuthUserEntity> getCurrentUser() async => session.user;
@@ -87,33 +87,40 @@ void main() {
   late GeneratedApiClient client;
   late FakeSecureKeyValueStore store;
 
-  Future<void> seedCache({required String userId, required List<String> roles}) async {
+  Future<void> seedCache({
+    required String userId,
+    required List<String> roles,
+  }) async {
     final now = DateTime.now().toUtc();
     final expires = now.add(const Duration(hours: 24));
-    await db.into(db.businessLocationCacheRecords).insert(
-      BusinessLocationCacheRecordsCompanion.insert(
-        ownerUserId: userId,
-        businessId: businessId,
-        locationId: locationId,
-        timezone: 'Asia/Aden',
-        name: 'مركز الاختبار',
-        cacheExpiresAt: expires,
-        lastSyncedAt: now,
-      ),
-    );
-    await db.into(db.businessMembershipCacheRecords).insert(
-      BusinessMembershipCacheRecordsCompanion.insert(
-        ownerUserId: userId,
-        businessMembershipId: mgrMemberId,
-        userId: userId,
-        businessId: businessId,
-        status: 'active',
-        roleCodesJson: jsonEncode(roles),
-        joinedAt: now,
-        cacheExpiresAt: expires,
-        lastSyncedAt: now,
-      ),
-    );
+    await db
+        .into(db.businessLocationCacheRecords)
+        .insert(
+          BusinessLocationCacheRecordsCompanion.insert(
+            ownerUserId: userId,
+            businessId: businessId,
+            locationId: locationId,
+            timezone: 'Asia/Aden',
+            name: 'مركز الاختبار',
+            cacheExpiresAt: expires,
+            lastSyncedAt: now,
+          ),
+        );
+    await db
+        .into(db.businessMembershipCacheRecords)
+        .insert(
+          BusinessMembershipCacheRecordsCompanion.insert(
+            ownerUserId: userId,
+            businessMembershipId: mgrMemberId,
+            userId: userId,
+            businessId: businessId,
+            status: 'active',
+            roleCodesJson: jsonEncode(roles),
+            joinedAt: now,
+            cacheExpiresAt: expires,
+            lastSyncedAt: now,
+          ),
+        );
   }
 
   Future<void> seedPendingRecord({required String userId}) async {
@@ -123,33 +130,37 @@ void main() {
         '${now.month.toString().padLeft(2, '0')}-'
         '${now.day.toString().padLeft(2, '0')}';
     final pendingId = _id(99);
-    await db.into(db.attendanceRecords).insert(
-      AttendanceRecordsCompanion.insert(
-        id: pendingId,
-        ownerUserId: userId,
-        serverAttendanceId: const Value(null),
-        businessMembershipId: mgrMemberId,
-        businessLocationId: locationId,
-        timezoneAtEvent: 'Asia/Aden',
-        workDate: today,
-        checkInReportedAt: Value(now),
-        checkInSource: 'kiosk',
-        requiresReview: const Value(true),
-        createdAt: now,
-        updatedAt: now,
-      ),
-    );
-    await db.into(db.syncOperations).insert(
-      SyncOperationsCompanion.insert(
-        id: 'attendance:check_in:$pendingId',
-        ownerUserId: Value(userId),
-        entityType: 'attendance',
-        entityId: pendingId,
-        operation: 'check_in',
-        payloadJson: '{}',
-        createdAt: now,
-      ),
-    );
+    await db
+        .into(db.attendanceRecords)
+        .insert(
+          AttendanceRecordsCompanion.insert(
+            id: pendingId,
+            ownerUserId: userId,
+            serverAttendanceId: const Value(null),
+            businessMembershipId: mgrMemberId,
+            businessLocationId: locationId,
+            timezoneAtEvent: 'Asia/Aden',
+            workDate: today,
+            checkInReportedAt: Value(now),
+            checkInSource: 'kiosk',
+            requiresReview: const Value(true),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    await db
+        .into(db.syncOperations)
+        .insert(
+          SyncOperationsCompanion.insert(
+            id: 'attendance:check_in:$pendingId',
+            ownerUserId: Value(userId),
+            entityType: 'attendance',
+            entityId: pendingId,
+            operation: 'check_in',
+            payloadJson: '{}',
+            createdAt: now,
+          ),
+        );
   }
 
   ProviderContainer buildContainer({
@@ -176,6 +187,7 @@ void main() {
   }
 
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
     db = AppDatabase.forTesting(NativeDatabase.memory());
     store = FakeSecureKeyValueStore();
     client = GeneratedApiClient.create(
@@ -201,157 +213,225 @@ void main() {
     await db.close();
   });
 
-  testWidgets('AttendanceManagementScreen renders 3 tabs in 360px RTL Dark Mode and disables review on pending local records', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(360, 800));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+  testWidgets(
+    'AttendanceManagementScreen renders 3 tabs in 360px RTL Dark Mode and disables review on pending local records',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(360, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    await tester.runAsync(() async {
-      await seedCache(userId: ownerId, roles: ['manager']);
-      await seedPendingRecord(userId: ownerId);
-    });
+      await tester.runAsync(() async {
+        await seedCache(userId: ownerId, roles: ['manager']);
+        await seedPendingRecord(userId: ownerId);
+      });
 
-    final container = buildContainer(
-      session: makeSession(ownerId),
-      businesses: [
-        BusinessEntity(id: businessId, name: 'شركة الاختبار', roleCodes: ['manager']),
-      ],
-    );
-    addTearDown(container.dispose);
+      final container = buildContainer(
+        session: makeSession(ownerId),
+        businesses: [
+          BusinessEntity(
+            id: businessId,
+            name: 'شركة الاختبار',
+            roleCodes: ['manager'],
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
 
-    await container.read(authProvider).restoreSession();
-    await container.read(businessControllerProvider).loadBusinesses();
+      await container.read(authProvider).restoreSession();
+      await container.read(businessControllerProvider).loadBusinesses();
 
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: MaterialApp(
-          theme: AppTheme.light,
-          darkTheme: ThemeData.dark(useMaterial3: true),
-          themeMode: ThemeMode.dark,
-          home: AttendanceManagementScreen(
-            initialBusinessId: businessId,
-            initialTab: 'review',
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            theme: AppTheme.light,
+            darkTheme: ThemeData.dark(useMaterial3: true),
+            themeMode: ThemeMode.dark,
+            home: AttendanceManagementScreen(
+              initialBusinessId: businessId,
+              initialTab: 'review',
+            ),
           ),
         ),
-      ),
-    );
-    for (var i = 0; i < 6; i++) {
-      await tester.pump(const Duration(milliseconds: 50));
-    }
+      );
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
 
-    expect(tester.takeException(), isNull);
-    expect(find.text('إدارة الحضور والسجلات'), findsOneWidget);
-    expect(find.text('السجل'), findsOneWidget);
-    expect(find.text('المراجعة'), findsOneWidget);
-    expect(find.text('الجداول والإجازات'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      expect(find.text('إدارة الحضور والسجلات'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('attendance-management-sync-now')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('attendance-sync-interval')),
+        findsOneWidget,
+      );
+      expect(find.text('آخر مزامنة ناجحة: لم تتم بعد'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('attendance-full-restore')),
+        findsOneWidget,
+      );
+      expect(find.text('السجل'), findsOneWidget);
+      expect(find.text('المراجعة'), findsOneWidget);
+      expect(find.text('الجداول والإجازات'), findsOneWidget);
 
-    // On Review tab: pending record disables action buttons.
-    final approveFinder = find.byKey(ValueKey('review-approve-${_id(99)}'));
-    expect(approveFinder, findsOneWidget);
-    final approveBtn = tester.widget<ButtonStyleButton>(approveFinder);
-    expect(approveBtn.onPressed, isNull);
-    expect(find.textContaining('بانتظار المزامنة'), findsWidgets);
+      // On Review tab: pending record disables action buttons.
+      final approveFinder = find.byKey(ValueKey('review-approve-${_id(99)}'));
+      expect(approveFinder, findsOneWidget);
+      final approveBtn = tester.widget<ButtonStyleButton>(approveFinder);
+      expect(approveBtn.onPressed, isNull);
+      expect(find.textContaining('بانتظار المزامنة'), findsWidgets);
 
-    // Switch to History tab and verify monthly report & preset chips render cleanly.
-    await tester.tap(find.text('السجل'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.byKey(const ValueKey('attendance-preset-current-month')), findsOneWidget);
-    expect(find.byKey(const ValueKey('attendance-preset-previous-month')), findsOneWidget);
-    expect(find.byKey(const ValueKey('attendance-preset-last-14')), findsOneWidget);
-    expect(find.byKey(const ValueKey('attendance-period-report-card')), findsOneWidget);
-    expect(find.byKey(const ValueKey('report-business-open-days')), findsOneWidget);
-    expect(find.byKey(const ValueKey('report-business-open-hours')), findsOneWidget);
-    expect(tester.takeException(), isNull);
+      // Switch to History tab and verify monthly report & preset chips render cleanly.
+      await tester.tap(find.text('السجل'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(
+        find.byKey(const ValueKey('attendance-preset-current-month')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('attendance-preset-previous-month')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('attendance-preset-last-14')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('attendance-period-report-card')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('report-business-open-days')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('report-business-open-hours')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
 
-    // Switch to Calendar tab and verify no overflow.
-    await tester.tap(find.text('الجداول والإجازات'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.byKey(const ValueKey('attendance-add-employee')), findsOneWidget);
-    expect(find.byKey(const ValueKey('attendance-add-schedule')), findsOneWidget);
-    expect(find.byKey(const ValueKey('attendance-add-leave')), findsOneWidget);
+      // Switch to Calendar tab and verify no overflow.
+      await tester.tap(find.text('الجداول والإجازات'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(
+        find.byKey(const ValueKey('attendance-add-employee')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('attendance-add-schedule')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('attendance-add-leave')),
+        findsOneWidget,
+      );
 
-    await tester.ensureVisible(find.byKey(const ValueKey('attendance-add-employee')));
-    await tester.tap(find.byKey(const ValueKey('attendance-add-employee')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.byKey(const ValueKey('attendance-create-employee-name')), findsOneWidget);
-    expect(find.byKey(const ValueKey('attendance-create-employee-username')), findsOneWidget);
-    expect(find.byKey(const ValueKey('attendance-create-employee-password')), findsOneWidget);
-    expect(find.byKey(const ValueKey('attendance-create-employee-submit')), findsOneWidget);
-    expect(tester.takeException(), isNull);
-    await tester.pump(const Duration(milliseconds: 350));
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump();
-  });
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('attendance-add-employee')),
+      );
+      await tester.tap(find.byKey(const ValueKey('attendance-add-employee')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(
+        find.byKey(const ValueKey('attendance-create-employee-name')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('attendance-create-employee-username')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('attendance-create-employee-password')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('attendance-create-employee-submit')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+    },
+  );
 
-  testWidgets('AccountPage shows management entry offline for manager and hides it for staff', (tester) async {
-    await tester.runAsync(() async {
-      await seedCache(userId: ownerId, roles: ['manager']);
-      await seedCache(userId: staffUserId, roles: ['staff']);
-    });
+  testWidgets(
+    'AccountPage shows management entry offline for manager and hides it for staff',
+    (tester) async {
+      await tester.runAsync(() async {
+        await seedCache(userId: ownerId, roles: ['manager']);
+        await seedCache(userId: staffUserId, roles: ['staff']);
+      });
 
-    // 1) Manager offline (businesses list empty -> relies on BusinessMembershipCacheRecords)
-    final mgrContainer = buildContainer(
-      session: makeSession(ownerId),
-      businesses: const [],
-    );
-    await mgrContainer.read(authProvider).restoreSession();
+      // 1) Manager offline (businesses list empty -> relies on BusinessMembershipCacheRecords)
+      final mgrContainer = buildContainer(
+        session: makeSession(ownerId),
+        businesses: const [],
+      );
+      await mgrContainer.read(authProvider).restoreSession();
 
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: mgrContainer,
-        child: MaterialApp(
-          theme: AppTheme.light,
-          home: const Directionality(
-            textDirection: TextDirection.rtl,
-            child: AccountPage(),
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: mgrContainer,
+          child: MaterialApp(
+            theme: AppTheme.light,
+            home: const Directionality(
+              textDirection: TextDirection.rtl,
+              child: AccountPage(),
+            ),
           ),
         ),
-      ),
-    );
-    for (var i = 0; i < 6; i++) {
-      await tester.pump(const Duration(milliseconds: 50));
-    }
+      );
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
 
-    expect(find.text('جهاز الحضور (Kiosk)'), findsOneWidget);
-    expect(find.text('إدارة الحضور والسجلات'), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 350));
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump();
-    mgrContainer.dispose();
+      expect(find.text('جهاز الحضور (Kiosk)'), findsOneWidget);
+      expect(find.text('إدارة الحضور والسجلات'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+      mgrContainer.dispose();
 
-    // 2) Staff online & offline: management entry must be completely hidden.
-    final staffContainer = buildContainer(
-      session: makeSession(staffUserId),
-      businesses: [
-        BusinessEntity(id: businessId, name: 'شركة الاختبار', roleCodes: ['staff']),
-      ],
-    );
-    await staffContainer.read(authProvider).restoreSession();
-    await staffContainer.read(businessControllerProvider).loadBusinesses();
+      // 2) Staff online & offline: management entry must be completely hidden.
+      final staffContainer = buildContainer(
+        session: makeSession(staffUserId),
+        businesses: [
+          BusinessEntity(
+            id: businessId,
+            name: 'شركة الاختبار',
+            roleCodes: ['staff'],
+          ),
+        ],
+      );
+      await staffContainer.read(authProvider).restoreSession();
+      await staffContainer.read(businessControllerProvider).loadBusinesses();
 
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: staffContainer,
-        child: MaterialApp(
-          theme: AppTheme.light,
-          home: const Directionality(
-            textDirection: TextDirection.rtl,
-            child: AccountPage(),
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: staffContainer,
+          child: MaterialApp(
+            theme: AppTheme.light,
+            home: const Directionality(
+              textDirection: TextDirection.rtl,
+              child: AccountPage(),
+            ),
           ),
         ),
-      ),
-    );
-    for (var i = 0; i < 6; i++) {
-      await tester.pump(const Duration(milliseconds: 50));
-    }
+      );
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
 
-    expect(find.text('إدارة الحضور والسجلات'), findsNothing);
-    await tester.pump(const Duration(milliseconds: 350));
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump();
-    staffContainer.dispose();
-  });
+      expect(find.text('إدارة الحضور والسجلات'), findsNothing);
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+      staffContainer.dispose();
+    },
+  );
 }

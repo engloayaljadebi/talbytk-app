@@ -86,6 +86,8 @@ final class AttendanceHistoryService
                     'created_at', to_char(a.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"'),
                     'updated_at', to_char(a.updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"'),
                     'receipts', COALESCE((SELECT jsonb_agg(jsonb_build_object(
+                        'sequence', r.sequence, 'server_event_id', r.server_event_id,
+                        'payload_sha256', r.payload_sha256,
                         'idempotency_key', r.idempotency_key, 'client_attendance_id', r.client_attendance_id,
                         'operation', r.operation, 'accepted_version', r.accepted_version,
                         'accepted_at', to_char(r.accepted_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"')

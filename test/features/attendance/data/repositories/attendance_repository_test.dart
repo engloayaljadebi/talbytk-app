@@ -177,8 +177,10 @@ void main() {
     expect(saved.workDate, '2026-12-04');
     expect(saved.timezoneAtEvent, 'Asia/Aden');
     expect(saved.checkInReportedAt?.toUtc(), base);
-    expect(saved.requiresReview, isTrue);
-    expect(saved.checkInTimeTrusted, isFalse);
+    expect(saved.requiresReview, isFalse);
+    expect(saved.checkInAt?.toUtc(), base);
+    expect(saved.checkInApprovalStatus, 'approved');
+    expect(saved.checkInTimeTrusted, isTrue);
     expect(pinCalls, 1);
 
     expect(await db.select(db.syncOperations).get(), hasLength(1));
@@ -217,7 +219,9 @@ void main() {
     expect(saved.id, first.id);
     expect(saved.workDate, '2026-12-04');
     expect(saved.checkOutReportedAt?.toUtc(), now);
-    expect(saved.checkOutTimeTrusted, isFalse);
+    expect(saved.checkOutAt?.toUtc(), now);
+    expect(saved.checkOutApprovalStatus, 'approved');
+    expect(saved.checkOutTimeTrusted, isTrue);
 
     expect(await db.select(db.attendanceRecords).get(), hasLength(1));
     expect(await db.select(db.syncOperations).get(), hasLength(2));

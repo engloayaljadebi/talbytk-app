@@ -17,6 +17,9 @@ part 'attendance_history_receipt.g.dart';
 /// * [operation] 
 /// * [acceptedVersion] 
 /// * [acceptedAt] 
+/// * [serverEventId] 
+/// * [sequence] 
+/// * [payloadSha256] 
 @BuiltValue()
 abstract class AttendanceHistoryReceipt implements Built<AttendanceHistoryReceipt, AttendanceHistoryReceiptBuilder> {
   @BuiltValueField(wireName: r'idempotency_key')
@@ -34,6 +37,15 @@ abstract class AttendanceHistoryReceipt implements Built<AttendanceHistoryReceip
 
   @BuiltValueField(wireName: r'accepted_at')
   String get acceptedAt;
+
+  @BuiltValueField(wireName: r'server_event_id')
+  String get serverEventId;
+
+  @BuiltValueField(wireName: r'sequence')
+  int get sequence;
+
+  @BuiltValueField(wireName: r'payload_sha256')
+  String get payloadSha256;
 
   AttendanceHistoryReceipt._();
 
@@ -81,6 +93,21 @@ class _$AttendanceHistoryReceiptSerializer implements PrimitiveSerializer<Attend
     yield r'accepted_at';
     yield serializers.serialize(
       object.acceptedAt,
+      specifiedType: const FullType(String),
+    );
+    yield r'server_event_id';
+    yield serializers.serialize(
+      object.serverEventId,
+      specifiedType: const FullType(String),
+    );
+    yield r'sequence';
+    yield serializers.serialize(
+      object.sequence,
+      specifiedType: const FullType(int),
+    );
+    yield r'payload_sha256';
+    yield serializers.serialize(
+      object.payloadSha256,
       specifiedType: const FullType(String),
     );
   }
@@ -140,6 +167,27 @@ class _$AttendanceHistoryReceiptSerializer implements PrimitiveSerializer<Attend
             specifiedType: const FullType(String),
           ) as String;
           result.acceptedAt = valueDes;
+          break;
+        case r'server_event_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.serverEventId = valueDes;
+          break;
+        case r'sequence':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
+          result.sequence = valueDes;
+          break;
+        case r'payload_sha256':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.payloadSha256 = valueDes;
           break;
         default:
           unhandled.add(key);

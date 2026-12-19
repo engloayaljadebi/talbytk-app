@@ -171,6 +171,10 @@ final class OrderResponseComparisonController extends ChangeNotifier {
 
       final response = item.response!;
 
+      if ((totalsByItem[item.id] ?? 0) > 0) {
+        return 'يمكن اختيار مورد واحد فقط لكل صنف.';
+      }
+
       if (response.availability == OrderResponseAvailability.unavailable) {
         return 'لا يمكن اختيار رد غير متوفر.';
       }

@@ -13,6 +13,7 @@ Name | Type | Description | Notes
 **productId** | **String** |  | 
 **productName** | **String** |  | 
 **requestedQuantity** | **int** |  | 
+**remainingQuantity** | **int** |  | 
 **unit** | **String** |  | 
 **note** | **String** |  | 
 **orderUnitPrice** | **String** |  | 

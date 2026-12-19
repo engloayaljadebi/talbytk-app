@@ -31,9 +31,11 @@ void main() {
 
     expect(find.text('Product One'), findsOneWidget);
     expect(find.text('Supplier One'), findsOneWidget);
-    expect(find.text('12.50 ر.س'), findsOneWidget);
-    expect(find.text('11.25 ر.س'), findsOneWidget);
-    expect(find.byType(AppCard), findsNWidgets(2));
+    expect(find.text('12.50 ر.ي'), findsOneWidget);
+    expect(find.text('11.25 ر.ي'), findsOneWidget);
+    expect(find.text('المتبقي غير المخصص'), findsOneWidget);
+    expect(find.text('ملخص الاختيار'), findsOneWidget);
+    expect(find.byType(AppCard), findsNWidgets(3));
     expect(find.byType(AppButton), findsOneWidget);
     expect(find.byType(AppStatusBadge), findsOneWidget);
 
@@ -43,12 +45,10 @@ void main() {
 
     await tester.pump();
 
-    await tester.tap(
-      find.descendant(
-        of: find.byKey(const Key('save-supplier-selections')),
-        matching: find.byType(FilledButton),
-      ),
-    );
+    final save = find.byKey(const Key('save-supplier-selections'));
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
+    await tester.tap(save);
 
     await tester.pumpAndSettle();
 

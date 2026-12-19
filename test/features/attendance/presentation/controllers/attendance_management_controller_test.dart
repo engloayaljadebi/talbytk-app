@@ -8,7 +8,6 @@ import 'package:talbytk/features/attendance/data/datasources/local/attendance_hi
 import 'package:talbytk/features/attendance/data/datasources/local/attendance_management_local_datasource.dart';
 import 'package:talbytk/features/attendance/data/datasources/local/attendance_snapshot_local_datasource.dart';
 import 'package:talbytk/features/attendance/data/datasources/remote/attendance_admin_remote_datasource.dart';
-import 'package:talbytk/features/attendance/data/datasources/remote/attendance_pin_remote_datasource.dart';
 import 'package:talbytk/features/attendance/data/datasources/remote/attendance_remote_datasource.dart';
 import 'package:talbytk/features/attendance/data/sync/attendance_auto_sync_driver.dart';
 import 'package:talbytk/features/attendance/data/sync/attendance_sync_coordinator.dart';
@@ -24,8 +23,7 @@ import '../../../../widget_test.dart' show FakeSecureKeyValueStore;
 import '../../data/datasources/local/attendance_local_datasource_test.dart'
     show makeSession;
 
-String _id(int n) =>
-    '00000000-0000-4000-8000-${n.toString().padLeft(12, '0')}';
+String _id(int n) => '00000000-0000-4000-8000-${n.toString().padLeft(12, '0')}';
 
 void main() {
   final ownerId = _id(1);
@@ -46,6 +44,7 @@ void main() {
   late AttendanceManagementController controller;
   late int snapshotHits;
   late List<String> paths;
+  late List<Map<String, Object?>> restoreQueries;
   late bool rejectSnapshot403;
   late bool updatedSnapshotAfterCalendar;
   late String currentApprovalStatus;
@@ -64,77 +63,77 @@ void main() {
         '${dt.second.toString().padLeft(2, '0')}Z';
 
     return {
-    'schema_version': 1,
-    'complete': true,
-    'business_id': businessId,
-    'owner_user_id': ownerId,
-    'actor_membership_id': mgrMemberId,
-    'generated_at': iso(gen),
-    'expires_at': iso(exp),
-    'location': {
-      'id': locationId,
+      'schema_version': 1,
+      'complete': true,
       'business_id': businessId,
-      'name': 'المركز',
-      'timezone': 'Asia/Aden',
-    },
-    'memberships': [
-      {
-        'business_membership_id': mgrMemberId,
-        'user_id': ownerId,
+      'owner_user_id': ownerId,
+      'actor_membership_id': mgrMemberId,
+      'generated_at': iso(gen),
+      'expires_at': iso(exp),
+      'location': {
+        'id': locationId,
         'business_id': businessId,
-        'status': 'active',
-        'joined_at': '2026-12-01T00:00:00Z',
-        'attendance_pin_version': 1,
-        'pin_enrolled': true,
-        'role_codes': ['manager'],
+        'name': 'المركز',
+        'timezone': 'Asia/Aden',
       },
-      {
-        'business_membership_id': staffMemberId,
-        'user_id': staffUserId,
-        'business_id': businessId,
-        'status': 'active',
-        'joined_at': '2026-12-02T00:00:00Z',
-        'attendance_pin_version': 1,
-        'pin_enrolled': true,
-        'role_codes': ['staff'],
-      },
-    ],
-    'schedules': updatedSnapshotAfterCalendar
-        ? [
-            {
-              'id': scheduleId,
-              'business_membership_id': staffMemberId,
-              'business_location_id': locationId,
-              'day_of_week': 6,
-              'is_rest_day': false,
-              'starts_at': '09:00:00',
-              'ends_at': '17:00:00',
-              'end_day_offset': 0,
-              'effective_from': '2026-12-08',
-              'effective_to': null,
-              'version': 1,
-              'created_at': '2026-12-08T05:00:00Z',
-              'updated_at': '2026-12-08T05:00:00Z',
-            },
-          ]
-        : [],
-    'leaves': updatedSnapshotAfterCalendar
-        ? [
-            {
-              'id': leaveId,
-              'business_membership_id': staffMemberId,
-              'type': 'annual',
-              'starts_on': '2026-12-10',
-              'ends_on': '2026-12-11',
-              'reason': 'إجازة',
-              'recorded_by_user_id': ownerId,
-              'version': 1,
-              'created_at': '2026-12-08T05:00:00Z',
-              'updated_at': '2026-12-08T05:00:00Z',
-              'deleted_at': null,
-            },
-          ]
-        : [],
+      'memberships': [
+        {
+          'business_membership_id': mgrMemberId,
+          'user_id': ownerId,
+          'business_id': businessId,
+          'status': 'active',
+          'joined_at': '2026-12-01T00:00:00Z',
+          'attendance_pin_version': 1,
+          'pin_enrolled': true,
+          'role_codes': ['manager'],
+        },
+        {
+          'business_membership_id': staffMemberId,
+          'user_id': staffUserId,
+          'business_id': businessId,
+          'status': 'active',
+          'joined_at': '2026-12-02T00:00:00Z',
+          'attendance_pin_version': 1,
+          'pin_enrolled': true,
+          'role_codes': ['staff'],
+        },
+      ],
+      'schedules': updatedSnapshotAfterCalendar
+          ? [
+              {
+                'id': scheduleId,
+                'business_membership_id': staffMemberId,
+                'business_location_id': locationId,
+                'day_of_week': 6,
+                'is_rest_day': false,
+                'starts_at': '09:00:00',
+                'ends_at': '17:00:00',
+                'end_day_offset': 0,
+                'effective_from': '2026-12-08',
+                'effective_to': null,
+                'version': 1,
+                'created_at': '2026-12-08T05:00:00Z',
+                'updated_at': '2026-12-08T05:00:00Z',
+              },
+            ]
+          : [],
+      'leaves': updatedSnapshotAfterCalendar
+          ? [
+              {
+                'id': leaveId,
+                'business_membership_id': staffMemberId,
+                'type': 'annual',
+                'starts_on': '2026-12-10',
+                'ends_on': '2026-12-11',
+                'reason': 'إجازة',
+                'recorded_by_user_id': ownerId,
+                'version': 1,
+                'created_at': '2026-12-08T05:00:00Z',
+                'updated_at': '2026-12-08T05:00:00Z',
+                'deleted_at': null,
+              },
+            ]
+          : [],
     };
   }
 
@@ -157,13 +156,15 @@ void main() {
         'check_in_at': '2026-12-08T05:00:00Z',
         'check_in_reported_at': '2026-12-08T05:00:00Z',
         'check_in_received_at': '2026-12-08T05:00:00Z',
-        'check_in_approved_at':
-            currentApprovalStatus == 'approved' ? '2026-12-08T05:10:00Z' : null,
+        'check_in_approved_at': currentApprovalStatus == 'approved'
+            ? '2026-12-08T05:10:00Z'
+            : null,
         'check_in_source': 'kiosk',
         'check_in_time_trusted': true,
         'check_in_approval_status': currentApprovalStatus,
-        'check_in_approved_by_user_id':
-            currentApprovalStatus == 'approved' ? ownerId : null,
+        'check_in_approved_by_user_id': currentApprovalStatus == 'approved'
+            ? ownerId
+            : null,
         'check_in_approval_reason': null,
         'check_out_at': null,
         'check_out_reported_at': null,
@@ -199,6 +200,7 @@ void main() {
     client.setAccessToken('fictional-test-token');
     snapshotHits = 0;
     paths = [];
+    restoreQueries = [];
     rejectSnapshot403 = false;
     updatedSnapshotAfterCalendar = false;
     currentApprovalStatus = 'pending';
@@ -255,15 +257,27 @@ void main() {
             );
             return;
           }
-          if (options.path.endsWith('/history')) {
+          if (options.path.endsWith('/restore')) {
+            restoreQueries.add(
+              Map<String, Object?>.from(options.queryParameters),
+            );
             handler.resolve(
               Response<Object>(
                 requestOptions: options,
                 statusCode: 200,
                 data: {
-                  ...historyPayload(),
+                  'schema_version': 1,
+                  'complete': true,
+                  'business_id': businessId,
+                  'owner_user_id': ownerId,
+                  'generated_at': '2026-12-08T05:00:00Z',
                   'from_work_date': options.queryParameters['from_work_date'],
                   'to_work_date': options.queryParameters['to_work_date'],
+                  'page_size': 100,
+                  'has_more': false,
+                  'next_cursor': null,
+                  'events': [],
+                  'records': historyPayload()['records'],
                 },
               ),
             );
@@ -322,7 +336,6 @@ void main() {
       store,
       clock: () => testClock,
     );
-    final pinRemote = AttendancePinRemoteDataSource(client);
     controller = AttendanceManagementController(
       database: db,
       sessionFence: fence,
@@ -342,7 +355,6 @@ void main() {
       ),
       pinCredentialManager: pinCreds,
       pinManagementHelper: AttendancePinManagementHelper(
-        pinRemoteDataSource: pinRemote,
         pinCredentialManager: pinCreds,
       ),
       autoSyncDriver: AttendanceAutoSyncDriver(
@@ -369,103 +381,127 @@ void main() {
     await db.close();
   });
 
-  test('reviewRecord blocks locally pending records and refreshes history on confirmed records', () async {
-    await controller.initialize(initialBusinessId: businessId);
-    expect(controller.state.isManagerAuthorized, isTrue);
-    expect(controller.state.records, hasLength(1));
-    expect(controller.state.records.single.canReview, isTrue);
+  test(
+    'reviewRecord blocks locally pending records and refreshes history on confirmed records',
+    () async {
+      await controller.initialize(initialBusinessId: businessId);
+      expect(controller.state.isManagerAuthorized, isTrue);
+      expect(paths, contains('/businesses/$businessId/attendance/restore'));
+      expect(restoreQueries, hasLength(1));
+      expect(restoreQueries.single['from_work_date'], isNull);
+      expect(restoreQueries.single['to_work_date'], isNull);
+      expect(restoreQueries.single['cursor'], isNull);
+      expect(controller.state.restorePagesImported, 1);
+      expect(controller.state.records, hasLength(1));
+      expect(controller.state.records.single.canReview, isTrue);
 
-    await controller.reviewRecord(
-      item: controller.state.records.single,
-      event: AttendanceReviewRequestEventEnum.checkIn,
-      decision: AttendanceReviewRequestDecisionEnum.approve,
-    );
-
-    expect(paths, contains('/businesses/$businessId/attendance/records/$serverRecordId/review'));
-    expect(controller.state.records.single.record.checkInApprovalStatus, 'approved');
-    expect(controller.state.records.single.record.version, 2);
-
-    // Insert a pending local record and verify reviewRecord throws StateError.
-    final pendingId = _id(90);
-    final ts = DateTime.utc(2026, 12, 8, 6, 0);
-    await db.into(db.attendanceRecords).insert(
-      AttendanceRecordsCompanion.insert(
-        id: pendingId,
-        ownerUserId: ownerId,
-        serverAttendanceId: const Value(null),
-        businessMembershipId: mgrMemberId,
-        businessLocationId: locationId,
-        timezoneAtEvent: 'Asia/Aden',
-        workDate: '2026-12-08',
-        checkInReportedAt: Value(ts),
-        checkInSource: 'kiosk',
-        requiresReview: const Value(true),
-        createdAt: ts,
-        updatedAt: ts,
-      ),
-    );
-    await db.into(db.syncOperations).insert(
-      SyncOperationsCompanion.insert(
-        id: 'attendance:check_in:$pendingId',
-        ownerUserId: Value(ownerId),
-        entityType: 'attendance',
-        entityId: pendingId,
-        operation: 'check_in',
-        payloadJson: '{}',
-        createdAt: ts,
-      ),
-    );
-    await controller.setDateRange(
-      fromWorkDate: '2026-12-08',
-      toWorkDate: '2026-12-08',
-      fetchRemote: false,
-    );
-    final pendingItem = controller.state.records.firstWhere(
-      (r) => r.record.id == pendingId,
-    );
-    expect(pendingItem.canReview, isFalse);
-    await expectLater(
-      controller.reviewRecord(
-        item: pendingItem,
+      await controller.reviewRecord(
+        item: controller.state.records.single,
         event: AttendanceReviewRequestEventEnum.checkIn,
         decision: AttendanceReviewRequestDecisionEnum.approve,
-      ),
-      throwsStateError,
-    );
-  });
+      );
 
-  test('calendar schedule and leave mutations immediately replace local snapshot', () async {
-    await controller.initialize(initialBusinessId: businessId);
-    final initialHits = snapshotHits;
-    expect(controller.state.schedules, isEmpty);
-    expect(controller.state.leaves, isEmpty);
+      expect(
+        paths,
+        contains(
+          '/businesses/$businessId/attendance/records/$serverRecordId/review',
+        ),
+      );
+      expect(
+        controller.state.records.single.record.checkInApprovalStatus,
+        'approved',
+      );
+      expect(controller.state.records.single.record.version, 2);
 
-    await controller.selectCalendarEmployee(staffMemberId);
-    await controller.createSchedule(
-      membershipId: staffMemberId,
-      dayOfWeek: 6,
-      isRestDay: false,
-      startsAt: '09:00:00',
-      endsAt: '17:00:00',
-      endDayOffset: 0,
-      effectiveFrom: '2026-12-08',
-    );
+      // Insert a pending local record and verify reviewRecord throws StateError.
+      final pendingId = _id(90);
+      final ts = DateTime.utc(2026, 12, 8, 6, 0);
+      await db
+          .into(db.attendanceRecords)
+          .insert(
+            AttendanceRecordsCompanion.insert(
+              id: pendingId,
+              ownerUserId: ownerId,
+              serverAttendanceId: const Value(null),
+              businessMembershipId: mgrMemberId,
+              businessLocationId: locationId,
+              timezoneAtEvent: 'Asia/Aden',
+              workDate: '2026-12-08',
+              checkInReportedAt: Value(ts),
+              checkInSource: 'kiosk',
+              requiresReview: const Value(true),
+              createdAt: ts,
+              updatedAt: ts,
+            ),
+          );
+      await db
+          .into(db.syncOperations)
+          .insert(
+            SyncOperationsCompanion.insert(
+              id: 'attendance:check_in:$pendingId',
+              ownerUserId: Value(ownerId),
+              entityType: 'attendance',
+              entityId: pendingId,
+              operation: 'check_in',
+              payloadJson: '{}',
+              createdAt: ts,
+            ),
+          );
+      await controller.setDateRange(
+        fromWorkDate: '2026-12-08',
+        toWorkDate: '2026-12-08',
+        fetchRemote: false,
+      );
+      final pendingItem = controller.state.records.firstWhere(
+        (r) => r.record.id == pendingId,
+      );
+      expect(pendingItem.canReview, isFalse);
+      await expectLater(
+        controller.reviewRecord(
+          item: pendingItem,
+          event: AttendanceReviewRequestEventEnum.checkIn,
+          decision: AttendanceReviewRequestDecisionEnum.approve,
+        ),
+        throwsStateError,
+      );
+    },
+  );
 
-    expect(snapshotHits, greaterThan(initialHits));
-    expect(controller.state.schedules, hasLength(1));
-    expect(controller.state.schedules.single.id, scheduleId);
+  test(
+    'calendar schedule and leave mutations immediately replace local snapshot',
+    () async {
+      await controller.initialize(initialBusinessId: businessId);
+      final initialHits = snapshotHits;
+      expect(controller.state.schedules, isEmpty);
+      expect(controller.state.leaves, isEmpty);
 
-    await controller.createLeave(
-      membershipId: staffMemberId,
-      type: AttendanceLeaveCreateRequestTypeEnum.annual,
-      startsOn: '2026-12-10',
-      endsOn: '2026-12-11',
-      reason: 'إجازة',
-    );
+      await controller.selectCalendarEmployee(staffMemberId);
+      await controller.createSchedule(
+        membershipId: staffMemberId,
+        dayOfWeek: 6,
+        isRestDay: false,
+        startsAt: '09:00:00',
+        endsAt: '17:00:00',
+        endDayOffset: 0,
+        effectiveFrom: '2026-12-08',
+      );
 
-    expect(controller.state.leaves, hasLength(1));
-    expect(controller.state.leaves.single.id, leaveId);
-  });
+      expect(snapshotHits, greaterThan(initialHits));
+      expect(controller.state.schedules, hasLength(1));
+      expect(controller.state.schedules.single.id, scheduleId);
+
+      await controller.createLeave(
+        membershipId: staffMemberId,
+        type: AttendanceLeaveCreateRequestTypeEnum.annual,
+        startsOn: '2026-12-10',
+        endsOn: '2026-12-11',
+        reason: 'إجازة',
+      );
+
+      expect(controller.state.leaves, hasLength(1));
+      expect(controller.state.leaves.single.id, leaveId);
+    },
+  );
 
   test('403 on snapshot revokes manager authorization in state', () async {
     rejectSnapshot403 = true;
@@ -474,19 +510,22 @@ void main() {
     expect(controller.state.isBannerError, isTrue);
   });
 
-  test('createEmployee creates membership, refreshes snapshot, and selects new employee', () async {
-    await controller.initialize(initialBusinessId: businessId);
-    final beforeHits = snapshotHits;
+  test(
+    'createEmployee creates membership, refreshes snapshot, and selects new employee',
+    () async {
+      await controller.initialize(initialBusinessId: businessId);
+      final beforeHits = snapshotHits;
 
-    await controller.createEmployee(
-      displayName: 'موظف جديد',
-      username: 'newstaff1',
-      password: 'StrongPassword1',
-      roleCode: StoreBusinessEmployeeRequestRoleCodeEnum.staff,
-    );
+      await controller.createEmployee(
+        displayName: 'موظف جديد',
+        username: 'newstaff1',
+        password: 'StrongPassword1',
+        roleCode: StoreBusinessEmployeeRequestRoleCodeEnum.staff,
+      );
 
-    expect(paths, contains('/businesses/$businessId/employees'));
-    expect(snapshotHits, greaterThan(beforeHits));
-    expect(controller.state.selectedCalendarMembershipId, staffMemberId);
-  });
+      expect(paths, contains('/businesses/$businessId/employees'));
+      expect(snapshotHits, greaterThan(beforeHits));
+      expect(controller.state.selectedCalendarMembershipId, staffMemberId);
+    },
+  );
 }

@@ -22,6 +22,20 @@ class OrderResponseComparisonItemResource extends JsonResource
                 ? $selection
                 : null;
 
+        $allocatedQuantity = 0;
+
+        foreach ($orderItem->recipientItems as $recipientItem) {
+            $allocatedQuantity += (int) (
+                $recipientItem->response?->selection?->selected_quantity
+                ?? 0
+            );
+        }
+
+        $remainingQuantity = max(
+            (int) $orderItem->quantity - $allocatedQuantity,
+            0,
+        );
+
         return [
             /** @format uuid */
             'id' => $orderItem->id,
@@ -34,6 +48,7 @@ class OrderResponseComparisonItemResource extends JsonResource
             'product_name' => $orderItem->product_name,
 
             'requested_quantity' => (int) $orderItem->quantity,
+            'remaining_quantity' => $remainingQuantity,
 
             /** @var string|null */
             'unit' => $orderItem->unit,

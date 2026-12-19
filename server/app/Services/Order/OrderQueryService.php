@@ -26,6 +26,7 @@ final class OrderQueryService
             ->with([
                 'items',
                 'recipients.response',
+                'recipients.items.orderItem',
                 'recipients.items.response.selection',
             ])
             ->orderByDesc('created_at')
@@ -55,6 +56,7 @@ final class OrderQueryService
             ->with([
                 'items',
                 'recipients.response',
+                'recipients.items.orderItem',
                 'recipients.items.response.selection',
             ])
             ->orderByDesc('created_at')

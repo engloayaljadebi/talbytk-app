@@ -22,6 +22,116 @@ JSON;
     public function __invoke(OpenApi $document): void
     {
         $manifest = json_decode(self::CONTRACT, true, 64, JSON_THROW_ON_ERROR);
+        unset($manifest['schemas']['AttendanceEventRequest']['properties']['requires_review']);
+        $manifest['schemas']['AttendanceEventRequest']['required'] = array_values(array_diff(
+            $manifest['schemas']['AttendanceEventRequest']['required'],
+            ['requires_review'],
+        ));
+        $manifest['schemas']['AttendanceHistoryReceipt']['properties']['server_event_id'] = [
+            'type' => 'string',
+            'format' => 'uuid',
+        ];
+        $manifest['schemas']['AttendanceHistoryReceipt']['properties']['sequence'] = [
+            'type' => 'integer',
+            'format' => 'int64',
+            'minimum' => 1,
+        ];
+        $manifest['schemas']['AttendanceHistoryReceipt']['properties']['payload_sha256'] = [
+            'type' => 'string',
+            'pattern' => '^[0-9a-f]{64}$',
+        ];
+        $manifest['schemas']['AttendanceHistoryReceipt']['required'] = [
+            ...$manifest['schemas']['AttendanceHistoryReceipt']['required'],
+            'server_event_id',
+            'sequence',
+            'payload_sha256',
+        ];
+        $manifest['schemas']['AttendanceEventReceipt']['properties']['sequence'] = [
+            'type' => 'integer',
+            'format' => 'int64',
+            'minimum' => 1,
+        ];
+        $manifest['schemas']['AttendanceEventReceipt']['properties']['payload_sha256'] = [
+            'type' => 'string',
+            'pattern' => '^[0-9a-f]{64}$',
+        ];
+        $manifest['schemas']['AttendanceEventReceipt']['properties']['server_event_id'] = [
+            'type' => 'string',
+            'format' => 'uuid',
+        ];
+        $manifest['schemas']['AttendanceEventReceipt']['properties']['server_attendance_id'] = [
+            'type' => ['string', 'null'],
+            'format' => 'uuid',
+        ];
+        $manifest['schemas']['AttendanceEventReceipt']['required'] = [
+            ...$manifest['schemas']['AttendanceEventReceipt']['required'],
+            'server_event_id',
+            'sequence',
+            'payload_sha256',
+        ];
+        $manifest['schemas']['AttendanceRestoreEvent'] = [
+            'type' => 'object',
+            'properties' => [
+                'sequence' => ['type' => 'integer', 'format' => 'int64', 'minimum' => 1],
+                'server_event_id' => ['type' => 'string', 'format' => 'uuid'],
+                'idempotency_key' => ['type' => 'string'],
+                'client_attendance_id' => ['type' => 'string', 'format' => 'uuid'],
+                'business_membership_id' => ['type' => 'string', 'format' => 'uuid'],
+                'business_location_id' => ['type' => 'string', 'format' => 'uuid'],
+                'timezone_at_event' => ['type' => 'string'],
+                'work_date' => ['type' => 'string', 'pattern' => '^\\d{4}-\\d{2}-\\d{2}$'],
+                'operation' => ['type' => 'string', 'enum' => ['check_in', 'check_out']],
+                'reported_at' => ['type' => 'string', 'pattern' => '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$'],
+                'source' => ['type' => 'string', 'enum' => ['kiosk']],
+                'payload_sha256' => ['type' => 'string', 'pattern' => '^[0-9a-f]{64}$'],
+                'accepted_version' => ['type' => 'integer', 'minimum' => 1],
+                'accepted_at' => ['type' => 'string', 'pattern' => '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$'],
+                'server_attendance_id_at_accept' => ['type' => ['string', 'null'], 'format' => 'uuid'],
+                'attendance_record_id' => ['type' => ['string', 'null'], 'format' => 'uuid'],
+            ],
+            'required' => [
+                'sequence', 'server_event_id', 'idempotency_key', 'client_attendance_id',
+                'business_membership_id', 'business_location_id', 'timezone_at_event',
+                'work_date', 'operation', 'reported_at', 'source', 'payload_sha256',
+                'accepted_version', 'accepted_at', 'server_attendance_id_at_accept',
+                'attendance_record_id',
+            ],
+        ];
+        $manifest['schemas']['AttendanceRestorePage'] = [
+            'type' => 'object',
+            'properties' => [
+                'schema_version' => ['type' => 'integer', 'enum' => [1]],
+                'complete' => ['type' => 'boolean'],
+                'business_id' => ['type' => 'string', 'format' => 'uuid'],
+                'owner_user_id' => ['type' => 'string', 'format' => 'uuid'],
+                'generated_at' => ['type' => 'string', 'pattern' => '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$'],
+                'from_work_date' => ['type' => ['string', 'null'], 'pattern' => '^\\d{4}-\\d{2}-\\d{2}$'],
+                'to_work_date' => ['type' => ['string', 'null'], 'pattern' => '^\\d{4}-\\d{2}-\\d{2}$'],
+                'page_size' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 100],
+                'has_more' => ['type' => 'boolean'],
+                'next_cursor' => ['type' => ['string', 'null']],
+                'events' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/AttendanceRestoreEvent']],
+                'records' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/AttendanceHistoryRecord']],
+            ],
+            'required' => [
+                'schema_version', 'complete', 'business_id', 'owner_user_id',
+                'generated_at', 'from_work_date', 'to_work_date', 'page_size',
+                'has_more', 'next_cursor', 'events', 'records',
+            ],
+        ];
+        $manifest['operations']['attendance.restore'] = [
+            'path' => '/businesses/{business}/attendance/restore',
+            'method' => 'get',
+            'body' => null,
+            'description' => 'Restore ordered attendance backup events and their current records. Cursor is signed, business-scoped, and bound to the optional inclusive date range.',
+            'status' => '200',
+            'response' => ['$ref' => '#/components/schemas/AttendanceRestorePage'],
+            'query' => [
+                ['name' => 'from_work_date', 'in' => 'query', 'required' => false, 'schema' => ['type' => 'string', 'pattern' => '^\\d{4}-\\d{2}-\\d{2}$']],
+                ['name' => 'to_work_date', 'in' => 'query', 'required' => false, 'schema' => ['type' => 'string', 'pattern' => '^\\d{4}-\\d{2}-\\d{2}$']],
+                ['name' => 'cursor', 'in' => 'query', 'required' => false, 'schema' => ['type' => 'string', 'maxLength' => 2048]],
+            ],
+        ];
         $seen = [];
         foreach ($document->paths as $path) {
             foreach ($path->operations as $method => $operation) {
@@ -40,7 +150,7 @@ JSON;
                     }
                 }
                 foreach ($definition['query'] as $query) {
-                    $operation->addParameters([Parameter::make($query['name'], 'query')->required(true)->setSchema(new AttendanceContractSchema($query['schema']))]);
+                    $operation->addParameters([Parameter::make($query['name'], 'query')->required($query['required'])->setSchema(new AttendanceContractSchema($query['schema']))]);
                 }
                 if ($definition['body'] !== null) {
                     $operation->addRequestBodyObject(RequestBodyObject::make()->required()->setContent('application/json', new AttendanceContractSchema($definition['body']['content']['application/json']['schema'])));
@@ -83,6 +193,12 @@ JSON;
         }
         if (count($seen) !== count($manifest['operations'])) {
             throw new LogicException('Attendance operation coverage changed.');
+        }
+        if (isset($document->components->schemas['OrderResponseComparisonItemResource'])) {
+            // Scramble infers JsonObject for this nullable integer accessor.
+            $schema = $document->components->schemas['OrderResponseComparisonItemResource']->toArray();
+            $schema['properties']['remaining_quantity'] = ['type' => ['integer', 'null']];
+            $document->components->schemas['OrderResponseComparisonItemResource'] = new AttendanceContractSchema($schema);
         }
         foreach ($manifest['schemas'] as $name => $schema) {
             if (array_key_exists($name, $document->components->schemas)) {

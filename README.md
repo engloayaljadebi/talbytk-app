@@ -1,17 +1,27 @@
 # طلبيتك | Talbytk
 
-A new Flutter project.
+تطبيق Flutter لإدارة الأعمال والطلبات، مع خادم Laravel في مجلد `server/`.
 
-## Getting Started
+## الحضور والانصراف
 
-This project is a starting point for a Flutter application.
+يعتمد الحضور نموذج **Local-first**: جهاز الكشك يحفظ البصمات في قاعدة SQLite المحلية ويعتمدها فورًا، ولا يحتاج إلى اتصال بالسيرفر للتحقق أو تسجيل الحضور. تبقى عمليات الحضور غير المرسلة في Outbox محلي، وتُرسل لاحقًا مع مفاتيح idempotency وإيصالات لتفادي التكرار.
 
-A few resources to get you started if this is your first Flutter project:
+السيرفر نسخة احتياطية للأحداث التي يستقبلها، وليس مصدر اعتماد البصمة. تعمل المزامنة في الخلفية، ويمكن للمدير اختيار فاصل 15 أو 30 أو 60 دقيقة (الافتراضي ساعة)، أو بدء المزامنة يدويًا. يُحفظ الفاصل ووقت آخر مزامنة ناجحة محليًا في `SharedPreferences`، ويُعزل وقت النجاح حسب `ownerUserId`؛ تعرض الواجهة وقت آخر مزامنة ناجحة.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+يُنشأ PIN الموظف ويُتحقق منه محليًا؛ يُحفظ verifier مشتق بـ PBKDF2-SHA256 مع salt عشوائي في التخزين الآمن، ولا يُحفظ PIN نفسه. بعد تعيينه، يعمل الكشك دون إنترنت.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+تتيح استعادة الحضور تنزيل سجل النشاط كاملًا من السيرفر على صفحات قابلة للاستئناف. تُضاف الأحداث المفقودة فقط ولا تُستبدل سجلات الجهاز، وتُؤجل الاستعادة عند وجود بصمات معلقة في Outbox. استعادة الحضور لا تستعيد PIN المحلي.
+
+يحتفظ سجل الحضور ببيانات آخر تصحيح مدير (من، متى، ولماذا) في الحقول الموجودة. لا يمثل ذلك سجلًا append-only لكل التصحيحات السابقة.
+
+مزامنة الطلبات مستقلة عن مزامنة الحضور.
+
+## التطوير والاختبار
+
+```shell
+flutter pub get
+flutter analyze
+flutter test
+```
+
+يشغّل `server/deploy/start-render.sh` ترحيلات Laravel وبيانات `DatabaseSeeder` عند بدء الخدمة. خذ نسخة احتياطية من PostgreSQL قبل نشر ترحيل حضور يتطلب قفلًا حصريًا للجدول.

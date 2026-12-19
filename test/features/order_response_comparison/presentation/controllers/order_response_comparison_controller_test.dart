@@ -93,6 +93,64 @@ void main() {
     );
 
     test(
+      'rejects zero and negative selected quantities before repository call',
+      () async {
+        repository.comparison = _comparison(version: 1, availableQuantity: 2);
+        await controller.loadComparison();
+
+        for (final quantity in [0, -1]) {
+          final succeeded = await controller.submitSelections([
+            OrderResponseSelectionInput(
+              orderRecipientItemResponseId: 'response-item-1',
+              selectedQuantity: quantity,
+            ),
+          ]);
+
+          expect(succeeded, isFalse);
+        }
+
+        expect(repository.replaceCalls, 0);
+      },
+    );
+
+    test(
+      'rejects quantity above requested quantity before repository call',
+      () async {
+        repository.comparison = _comparison(version: 1, availableQuantity: 5);
+        await controller.loadComparison();
+
+        final succeeded = await controller.submitSelections(const [
+          OrderResponseSelectionInput(
+            orderRecipientItemResponseId: 'response-item-1',
+            selectedQuantity: 4,
+          ),
+        ]);
+
+        expect(succeeded, isFalse);
+        expect(repository.replaceCalls, 0);
+      },
+    );
+
+    test('rejects two suppliers selected for the same order item', () async {
+      repository.comparison = _comparisonWithTwoSuppliers(version: 1);
+      await controller.loadComparison();
+
+      final succeeded = await controller.submitSelections(const [
+        OrderResponseSelectionInput(
+          orderRecipientItemResponseId: 'response-item-1',
+          selectedQuantity: 1,
+        ),
+        OrderResponseSelectionInput(
+          orderRecipientItemResponseId: 'response-item-2',
+          selectedQuantity: 1,
+        ),
+      ]);
+
+      expect(succeeded, isFalse);
+      expect(repository.replaceCalls, 0);
+    });
+
+    test(
       'stale version refreshes comparison without blindly retrying update',
       () async {
         repository.comparison = _comparison(version: 1);
@@ -128,6 +186,54 @@ void main() {
       },
     );
   });
+}
+
+OrderResponseComparisonEntity _comparisonWithTwoSuppliers({
+  required int version,
+}) {
+  final first = _comparison(version: version);
+  final item = first.items.single;
+
+  return OrderResponseComparisonEntity(
+    id: 'order-1',
+    version: version,
+    status: 'pending',
+    aggregateStatus: OrderAggregateStatus.responsesReceived,
+    notes: null,
+    createdAt: null,
+    updatedAt: null,
+    items: [
+      item,
+      OrderResponseComparisonItemEntity(
+        id: item.id,
+        productId: item.productId,
+        productName: item.productName,
+        itemType: item.itemType,
+        unit: item.unit,
+        note: item.note,
+        requestedQuantity: item.requestedQuantity,
+        remainingQuantity: item.requestedQuantity,
+        orderUnitPrice: item.orderUnitPrice,
+        supplier: const OrderResponseSupplierEntity(
+          recipientId: 'recipient-2',
+          supplierId: 'supplier-2',
+          supplierName: 'Supplier Two',
+        ),
+        response: const OrderResponseItemResponseEntity(
+          id: 'response-item-2',
+          orderRecipientItemId: 'recipient-item-2',
+          requestedQuantity: 3,
+          availableQuantity: 2,
+          availability: OrderResponseAvailability.partial,
+          offeredUnitPrice: '10.50',
+          responseNotes: null,
+          createdAt: null,
+          updatedAt: null,
+        ),
+        selection: null,
+      ),
+    ],
+  );
 }
 
 OrderResponseComparisonEntity _comparison({

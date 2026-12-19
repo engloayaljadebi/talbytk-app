@@ -80,9 +80,15 @@ class _$AttendanceEventReceipt extends AttendanceEventReceipt {
   @override
   final String acceptedAt;
   @override
-  final String serverAttendanceId;
+  final String? serverAttendanceId;
   @override
   final bool replayed;
+  @override
+  final int sequence;
+  @override
+  final String payloadSha256;
+  @override
+  final String serverEventId;
 
   factory _$AttendanceEventReceipt(
           [void Function(AttendanceEventReceiptBuilder)? updates]) =>
@@ -94,8 +100,11 @@ class _$AttendanceEventReceipt extends AttendanceEventReceipt {
       required this.operation,
       required this.acceptedVersion,
       required this.acceptedAt,
-      required this.serverAttendanceId,
-      required this.replayed})
+      this.serverAttendanceId,
+      required this.replayed,
+      required this.sequence,
+      required this.payloadSha256,
+      required this.serverEventId})
       : super._();
   @override
   AttendanceEventReceipt rebuild(
@@ -116,7 +125,10 @@ class _$AttendanceEventReceipt extends AttendanceEventReceipt {
         acceptedVersion == other.acceptedVersion &&
         acceptedAt == other.acceptedAt &&
         serverAttendanceId == other.serverAttendanceId &&
-        replayed == other.replayed;
+        replayed == other.replayed &&
+        sequence == other.sequence &&
+        payloadSha256 == other.payloadSha256 &&
+        serverEventId == other.serverEventId;
   }
 
   @override
@@ -129,6 +141,9 @@ class _$AttendanceEventReceipt extends AttendanceEventReceipt {
     _$hash = $jc(_$hash, acceptedAt.hashCode);
     _$hash = $jc(_$hash, serverAttendanceId.hashCode);
     _$hash = $jc(_$hash, replayed.hashCode);
+    _$hash = $jc(_$hash, sequence.hashCode);
+    _$hash = $jc(_$hash, payloadSha256.hashCode);
+    _$hash = $jc(_$hash, serverEventId.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -142,7 +157,10 @@ class _$AttendanceEventReceipt extends AttendanceEventReceipt {
           ..add('acceptedVersion', acceptedVersion)
           ..add('acceptedAt', acceptedAt)
           ..add('serverAttendanceId', serverAttendanceId)
-          ..add('replayed', replayed))
+          ..add('replayed', replayed)
+          ..add('sequence', sequence)
+          ..add('payloadSha256', payloadSha256)
+          ..add('serverEventId', serverEventId))
         .toString();
   }
 }
@@ -184,6 +202,20 @@ class AttendanceEventReceiptBuilder
   bool? get replayed => _$this._replayed;
   set replayed(bool? replayed) => _$this._replayed = replayed;
 
+  int? _sequence;
+  int? get sequence => _$this._sequence;
+  set sequence(int? sequence) => _$this._sequence = sequence;
+
+  String? _payloadSha256;
+  String? get payloadSha256 => _$this._payloadSha256;
+  set payloadSha256(String? payloadSha256) =>
+      _$this._payloadSha256 = payloadSha256;
+
+  String? _serverEventId;
+  String? get serverEventId => _$this._serverEventId;
+  set serverEventId(String? serverEventId) =>
+      _$this._serverEventId = serverEventId;
+
   AttendanceEventReceiptBuilder() {
     AttendanceEventReceipt._defaults(this);
   }
@@ -198,6 +230,9 @@ class AttendanceEventReceiptBuilder
       _acceptedAt = $v.acceptedAt;
       _serverAttendanceId = $v.serverAttendanceId;
       _replayed = $v.replayed;
+      _sequence = $v.sequence;
+      _payloadSha256 = $v.payloadSha256;
+      _serverEventId = $v.serverEventId;
       _$v = null;
     }
     return this;
@@ -231,12 +266,15 @@ class AttendanceEventReceiptBuilder
               acceptedVersion, r'AttendanceEventReceipt', 'acceptedVersion'),
           acceptedAt: BuiltValueNullFieldError.checkNotNull(
               acceptedAt, r'AttendanceEventReceipt', 'acceptedAt'),
-          serverAttendanceId: BuiltValueNullFieldError.checkNotNull(
-              serverAttendanceId,
-              r'AttendanceEventReceipt',
-              'serverAttendanceId'),
+          serverAttendanceId: serverAttendanceId,
           replayed: BuiltValueNullFieldError.checkNotNull(
               replayed, r'AttendanceEventReceipt', 'replayed'),
+          sequence: BuiltValueNullFieldError.checkNotNull(
+              sequence, r'AttendanceEventReceipt', 'sequence'),
+          payloadSha256: BuiltValueNullFieldError.checkNotNull(
+              payloadSha256, r'AttendanceEventReceipt', 'payloadSha256'),
+          serverEventId: BuiltValueNullFieldError.checkNotNull(
+              serverEventId, r'AttendanceEventReceipt', 'serverEventId'),
         );
     replace(_$result);
     return _$result;

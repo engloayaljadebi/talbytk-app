@@ -12,43 +12,8 @@ import 'package:talbytk/features/orders/domain/entities/orders_entity.dart';
 
 void main() {
   group('Immediate order account-switch protection', () {
-    test('switch after local persistence prevents remote submission', () async {
-      final database = AppDatabase.forTesting(NativeDatabase.memory());
-      addTearDown(database.close);
-
-      AuthSessionEntity? active = _session('account-A');
-      final fence = AccountSessionFence(() => active);
-
-      final local = _SwitchAfterLocalCreate(
-        database,
-        sessionFence: fence,
-        onCreated: () {
-          active = _session('account-B');
-        },
-      );
-
-      final remote = _RecordingRemote(
-        onCreate: () {
-          active = _session('account-B');
-        },
-      );
-
-      final repository = OrdersRepositoryImpl(
-        local,
-        sessionFence: fence,
-        remoteDataSource: remote,
-      );
-
-      active = _session('account-B');
-      await expectLater(repository.createOrder(_request()), throwsStateError);
-
-      expect(remote.createCalls, 1);
-
-      await _expectPreservedPendingA(database);
-    });
-
     test(
-      'switch during remote completion preserves A order and Outbox',
+      'switch after local persistence prevents cross-account continuation',
       () async {
         final database = AppDatabase.forTesting(NativeDatabase.memory());
         addTearDown(database.close);
@@ -56,11 +21,16 @@ void main() {
         AuthSessionEntity? active = _session('account-A');
         final fence = AccountSessionFence(() => active);
 
-        final local = OrdersLocalDataSource(database, sessionFence: fence);
+        final local = _SwitchAfterLocalCreate(
+          database,
+          sessionFence: fence,
+          onCreated: () {
+            active = _session('account-B');
+          },
+        );
 
         final remote = _RecordingRemote(
           onCreate: () {
-            // Simulate account change while awaiting the network response.
             active = _session('account-B');
           },
         );
@@ -71,11 +41,38 @@ void main() {
           remoteDataSource: remote,
         );
 
-        active = _session('account-B');
-      await expectLater(repository.createOrder(_request()), throwsStateError);
+        await expectLater(repository.createOrder(_request()), throwsStateError);
 
-        expect(remote.createCalls, 1);
+        expect(remote.createCalls, 0);
 
+        await _expectPreservedPendingA(database);
+      },
+    );
+
+    test(
+      'repository queues the order and leaves network work to the coordinator',
+      () async {
+        final database = AppDatabase.forTesting(NativeDatabase.memory());
+        addTearDown(database.close);
+
+        AuthSessionEntity? active = _session('account-A');
+        final fence = AccountSessionFence(() => active);
+
+        final local = OrdersLocalDataSource(database, sessionFence: fence);
+
+        final remote = _RecordingRemote();
+
+        final repository = OrdersRepositoryImpl(
+          local,
+          sessionFence: fence,
+          remoteDataSource: remote,
+        );
+
+        active = _session('account-A');
+        final order = await repository.createOrder(_request());
+
+        expect(order.id, startsWith('local-order-'));
+        expect(remote.createCalls, 0);
         await _expectPreservedPendingA(database);
       },
     );
@@ -160,6 +157,9 @@ CreateOrderRequest _request() {
 }
 
 Future<void> _expectPreservedPendingA(AppDatabase database) async {
-  expect(await database.select(database.orderRecords).get(), isEmpty);
-  expect(await database.select(database.syncOperations).get(), isEmpty);
+  final order = await database.select(database.orderRecords).getSingle();
+  final operation = await database.select(database.syncOperations).getSingle();
+  expect(order.ownerUserId, 'account-A');
+  expect(operation.ownerUserId, 'account-A');
+  expect(operation.entityId, order.id);
 }

@@ -15,6 +15,9 @@ Name | Type | Description | Notes
 **acceptedAt** | **String** |  | 
 **serverAttendanceId** | **String** |  | 
 **replayed** | **bool** |  | 
+**sequence** | **int** |  | 
+**payloadSha256** | **String** |  | 
+**serverEventId** | **String** |  | 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

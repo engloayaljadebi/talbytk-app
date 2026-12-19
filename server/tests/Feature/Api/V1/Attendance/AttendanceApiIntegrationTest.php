@@ -143,6 +143,66 @@ final class AttendanceApiIntegrationTest extends TestCase
         )->assertForbidden();
     }
 
+    public function test_restore_is_business_scoped_and_keyset_paginated(): void
+    {
+        $this->enableAttendanceApis();
+        $ctx = $this->seedContext();
+        $businessId = $ctx['business']->id;
+        $workDate = '2026-12-06';
+
+        $events = [];
+        for ($i = 0; $i < 101; $i++) {
+            $clientId = (string) Str::uuid();
+            $events[] = [
+                'business_id' => $businessId,
+                'actor_user_id' => $ctx['owner']->id,
+                'idempotency_key' => "attendance:check_out:{$clientId}",
+                'client_attendance_id' => $clientId,
+                'operation' => 'check_out',
+                'payload_sha256' => hash('sha256', "restore-event-{$i}"),
+                'attendance_record_id' => null,
+                'accepted_version' => 1,
+                'accepted_at' => CarbonImmutable::parse('2026-12-06 12:00:00', 'UTC'),
+                'business_membership_id' => $ctx['staffMembership']->id,
+                'business_location_id' => $ctx['location']->id,
+                'timezone_at_event' => 'UTC',
+                'work_date' => $workDate,
+                'reported_at' => CarbonImmutable::parse('2026-12-06 11:00:00', 'UTC'),
+                'source' => 'kiosk',
+                'server_attendance_id_at_accept' => null,
+            ];
+        }
+        DB::table('attendance_sync_receipts')->insert($events);
+
+        Sanctum::actingAs($ctx['outsider']);
+        $this->get("/api/v1/businesses/{$businessId}/attendance/restore", ['Accept' => 'application/json'])
+            ->assertForbidden();
+
+        Sanctum::actingAs($ctx['owner']);
+        $first = $this->get(
+            "/api/v1/businesses/{$businessId}/attendance/restore?from_work_date={$workDate}&to_work_date={$workDate}",
+            ['Accept' => 'application/json'],
+        )->assertOk()->json();
+        $this->assertTrue($first['complete']);
+        $this->assertSame(100, count($first['events']));
+        $this->assertTrue($first['has_more']);
+        $this->assertNotEmpty($first['next_cursor']);
+        $this->assertSame([], $first['records']);
+
+        $second = $this->get(
+            "/api/v1/businesses/{$businessId}/attendance/restore?from_work_date={$workDate}&to_work_date={$workDate}&cursor=".urlencode($first['next_cursor']),
+            ['Accept' => 'application/json'],
+        )->assertOk()->json();
+        $this->assertCount(1, $second['events']);
+        $this->assertFalse($second['has_more']);
+        $this->assertNull($second['next_cursor']);
+
+        $this->get(
+            "/api/v1/businesses/{$businessId}/attendance/restore?cursor=".urlencode($first['next_cursor']),
+            ['Accept' => 'application/json'],
+        )->assertStatus(422);
+    }
+
     public function test_pin_set_provision_lockout_and_revoke_lifecycle(): void
     {
         $this->enableAttendanceApis();
@@ -209,7 +269,7 @@ final class AttendanceApiIntegrationTest extends TestCase
         $this->assertSame($ctx['staff']->username, $staffSnap['username']);
     }
 
-    public function test_calendar_snapshot_offline_sync_idempotency_history_and_review(): void
+    public function test_backup_sync_accepts_out_of_order_future_events_and_preserves_audited_corrections(): void
     {
         $this->enableAttendanceApis();
         $ctx = $this->seedContext();
@@ -221,25 +281,10 @@ final class AttendanceApiIntegrationTest extends TestCase
         // check-out, and correction timestamps all fall on the same work date.
         $this->travelTo(CarbonImmutable::parse('2026-12-06 12:00:00', 'UTC'));
         $workDate = '2026-12-06';
-        $dayOfWeek = (int) (new \DateTimeImmutable($workDate, new \DateTimeZone('UTC')))->format('N');
 
         Sanctum::actingAs($ctx['owner']);
 
-        // 1. Create schedule covering 00:00:00..23:59:59 UTC on that day.
-        $scheduleResp = $this->postJson(
-            "/api/v1/businesses/{$businessId}/attendance/memberships/{$staffMembershipId}/schedules",
-            [
-                'day_of_week' => $dayOfWeek,
-                'is_rest_day' => false,
-                'starts_at' => '00:00:00',
-                'ends_at' => '23:59:59',
-                'end_day_offset' => 0,
-                'effective_from' => $workDate,
-            ],
-        )->assertCreated();
-        $this->assertSame(1, $scheduleResp->json('version'));
-
-        // 2. Snapshot reflects location, memberships, and schedule.
+        // A missing schedule does not prevent backup ingestion.
         $snapshot = $this->get(
             "/api/v1/businesses/{$businessId}/attendance/snapshot",
             ['Accept' => 'application/json'],
@@ -248,7 +293,10 @@ final class AttendanceApiIntegrationTest extends TestCase
             ->json();
         $this->assertTrue($snapshot['complete']);
         $this->assertSame($locationId, $snapshot['location']['id']);
-        $this->assertCount(1, $snapshot['schedules']);
+        $this->assertCount(0, $snapshot['schedules']);
+
+        DB::table('business_locations')->where('id', $locationId)->update(['status' => 'temporarily_closed']);
+        DB::table('business_memberships')->where('id', $staffMembershipId)->update(['status' => 'suspended']);
 
         $clientAttendanceId = (string) Str::uuid();
         $checkInKey = "attendance:check_in:{$clientAttendanceId}";
@@ -260,18 +308,26 @@ final class AttendanceApiIntegrationTest extends TestCase
             'client_attendance_id' => $clientAttendanceId,
             'business_membership_id' => $staffMembershipId,
             'business_location_id' => $locationId,
-            'timezone_at_event' => 'UTC',
+            'timezone_at_event' => 'America/New_York',
             'work_date' => $workDate,
             'operation' => 'check_out',
-            'reported_at' => '2026-12-06T11:00:00Z',
+            'reported_at' => '2026-12-06T17:00:00Z',
             'source' => 'kiosk',
-            'requires_review' => true,
         ];
 
-        // 3. Checkout before check-in is rejected with 409 check_in_dependency_required.
-        $this->postJson("/api/v1/businesses/{$businessId}/attendance/events", $checkOutPayload)
-            ->assertStatus(409)
-            ->assertJson(['code' => 'check_in_dependency_required']);
+        // Checkout received first is persisted as an unpaired backup event.
+        $earlyOutReceipt = $this->postJson(
+            "/api/v1/businesses/{$businessId}/attendance/events",
+            $checkOutPayload,
+        )->assertOk()->json();
+        $this->assertNull($earlyOutReceipt['server_attendance_id']);
+        $this->assertSame(1, $earlyOutReceipt['accepted_version']);
+        $earlyOutReplay = $this->postJson(
+            "/api/v1/businesses/{$businessId}/attendance/events",
+            $checkOutPayload,
+        )->assertOk()->assertJson(['replayed' => true])->json();
+        $this->assertSame($earlyOutReceipt['server_event_id'], $earlyOutReplay['server_event_id']);
+        $this->assertSame($earlyOutReceipt['accepted_at'], $earlyOutReplay['accepted_at']);
 
         $checkInPayload = [
             'schema_version' => 1,
@@ -279,19 +335,18 @@ final class AttendanceApiIntegrationTest extends TestCase
             'client_attendance_id' => $clientAttendanceId,
             'business_membership_id' => $staffMembershipId,
             'business_location_id' => $locationId,
-            'timezone_at_event' => 'UTC',
+            'timezone_at_event' => 'America/New_York',
             'work_date' => $workDate,
             'operation' => 'check_in',
-            'reported_at' => '2026-12-06T08:00:00Z',
+            'reported_at' => '2026-12-06T13:00:00Z',
             'source' => 'kiosk',
-            'requires_review' => true,
         ];
 
-        // 4. Sync check-in -> accepted_version 1, replayed false.
+        // Later check-in links the orphan checkout and materializes an approved row.
         $inReceipt = $this->postJson("/api/v1/businesses/{$businessId}/attendance/events", $checkInPayload)
             ->assertOk()
             ->json();
-        $this->assertSame(1, $inReceipt['accepted_version']);
+        $this->assertSame(2, $inReceipt['accepted_version']);
         $this->assertFalse($inReceipt['replayed']);
         $serverRecordId = $inReceipt['server_attendance_id'];
 
@@ -309,14 +364,15 @@ final class AttendanceApiIntegrationTest extends TestCase
             ->assertStatus(409)
             ->assertJson(['code' => 'idempotency_conflict']);
 
-        // 7. Sync checkout -> accepted_version 2.
+        // The original checkout receipt remains stable after it is linked.
         $outReceipt = $this->postJson("/api/v1/businesses/{$businessId}/attendance/events", $checkOutPayload)
             ->assertOk()
             ->json();
-        $this->assertSame(2, $outReceipt['accepted_version']);
-        $this->assertSame($serverRecordId, $outReceipt['server_attendance_id']);
+        $this->assertTrue($outReceipt['replayed']);
+        $this->assertSame(1, $outReceipt['accepted_version']);
+        $this->assertNull($outReceipt['server_attendance_id']);
 
-        // 8. History returns the record with both receipts and untrusted pending review status.
+        // History returns the approved, trusted projection with both receipts.
         $history = $this->get(
             "/api/v1/businesses/{$businessId}/attendance/history?from_work_date={$workDate}&to_work_date={$workDate}",
             ['Accept' => 'application/json'],
@@ -325,12 +381,27 @@ final class AttendanceApiIntegrationTest extends TestCase
             ->json();
         $this->assertSame(1, $history['record_count']);
         $record = $history['records'][0];
-        $this->assertNull($record['check_in_at']);
-        $this->assertFalse($record['check_in_time_trusted']);
-        $this->assertSame('pending', $record['check_in_approval_status']);
+        $this->assertSame('2026-12-06T13:00:00Z', $record['check_in_at']);
+        $this->assertSame('2026-12-06T17:00:00Z', $record['check_out_at']);
+        $this->assertTrue($record['check_in_time_trusted']);
+        $this->assertTrue($record['check_out_time_trusted']);
+        $this->assertSame('approved', $record['check_in_approval_status']);
+        $this->assertSame('approved', $record['check_out_approval_status']);
+        $this->assertFalse($record['requires_review']);
         $this->assertCount(2, $record['receipts']);
 
-        // 9. Manager review: stale version rejected with 409; valid approval & correction succeed.
+        $restore = $this->get(
+            "/api/v1/businesses/{$businessId}/attendance/restore?from_work_date={$workDate}&to_work_date={$workDate}",
+            ['Accept' => 'application/json'],
+        )->assertOk()->json();
+        $this->assertCount(2, $restore['events']);
+        $this->assertCount(1, $restore['records']);
+        $restoredCheckout = collect($restore['events'])->firstWhere('operation', 'check_out');
+        $this->assertSame($serverRecordId, $restoredCheckout['attendance_record_id']);
+        $this->assertNull($restoredCheckout['server_attendance_id_at_accept']);
+        $this->assertTrue($restore['records'][0]['check_in_time_trusted']);
+
+        // Manual correction remains versioned and auditable, but is no longer an approval gate.
         $this->postJson(
             "/api/v1/businesses/{$businessId}/attendance/records/{$serverRecordId}/review",
             [
@@ -342,29 +413,19 @@ final class AttendanceApiIntegrationTest extends TestCase
             ->assertStatus(409)
             ->assertJson(['code' => 'stale_attendance_version']);
 
-        $this->postJson(
-            "/api/v1/businesses/{$businessId}/attendance/records/{$serverRecordId}/review",
-            [
-                'event' => 'check_in',
-                'decision' => 'approve',
-                'expected_version' => 2,
-            ],
-        )
-            ->assertOk()
-            ->assertJson(['version' => 3]);
-
+        $this->travelTo(CarbonImmutable::parse('2026-12-06 18:00:00', 'UTC'));
         $this->postJson(
             "/api/v1/businesses/{$businessId}/attendance/records/{$serverRecordId}/review",
             [
                 'event' => 'check_in',
                 'decision' => 'correct',
-                'expected_version' => 3,
+                'expected_version' => 2,
                 'reason' => 'تصحيح وقت البصمة الرسمي',
-                'official_at' => '2026-12-06T08:15:00Z',
+                'official_at' => '2026-12-06T13:15:00Z',
             ],
         )
             ->assertOk()
-            ->assertJson(['version' => 4]);
+            ->assertJson(['version' => 3]);
 
         $updatedHistory = $this->get(
             "/api/v1/businesses/{$businessId}/attendance/history?from_work_date={$workDate}&to_work_date={$workDate}",
@@ -373,8 +434,8 @@ final class AttendanceApiIntegrationTest extends TestCase
             ->assertOk()
             ->json();
         $updated = $updatedHistory['records'][0];
-        $this->assertSame('2026-12-06T08:00:00Z', $updated['check_in_reported_at']);
-        $this->assertSame('2026-12-06T08:15:00Z', $updated['check_in_at']);
+        $this->assertSame('2026-12-06T13:00:00Z', $updated['check_in_reported_at']);
+        $this->assertSame('2026-12-06T13:15:00Z', $updated['check_in_at']);
         $this->assertSame('approved', $updated['check_in_approval_status']);
         $this->assertSame('تصحيح وقت البصمة الرسمي', $updated['correction_reason']);
     }

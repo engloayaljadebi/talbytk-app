@@ -1,37 +1,29 @@
 import 'dart:convert';
+import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:talbytk/features/attendance/domain/services/attendance_pin_verifier.dart';
 import 'package:talbytk/features/auth/data/datasources/local/auth_token_storage.dart';
 import 'package:talbytk/features/auth/domain/services/account_session_fence.dart';
-import 'package:talbytk_api/talbytk_api.dart';
 
-enum AttendancePinCredentialState {
-  active,
-  missing,
-  expired,
-  locked,
-  versionMismatch,
-}
+enum AttendancePinCredentialState { active, missing, locked, clockRollback }
 
 final class AttendancePinLocalStatus {
   const AttendancePinLocalStatus({
     required this.state,
     this.pinVersion,
-    this.expiresAt,
     this.lockedUntil,
   });
 
   final AttendancePinCredentialState state;
   final int? pinVersion;
-  final DateTime? expiresAt;
   final DateTime? lockedUntil;
 
   bool get canVerifyOffline => state == AttendancePinCredentialState.active;
 }
 
-/// Manages secure-storage persistence, snapshot version reconciliation,
-/// and status inspection of provisioned offline PIN verifiers.
-/// Never stores plaintext PINs or server Argon2id hashes.
+/// Stores a local PIN verifier and its lockout metadata in secure storage.
+/// Plaintext PINs and server credentials are never persisted.
 final class AttendancePinCredentialManager {
   AttendancePinCredentialManager(this._store, {DateTime Function()? clock})
     : _clock = clock ?? DateTime.now;
@@ -39,32 +31,23 @@ final class AttendancePinCredentialManager {
   final SecureKeyValueStore _store;
   final DateTime Function() _clock;
 
-  Future<void> saveProvisionedMaterial({
+  static final _pinPattern = RegExp(r'^[0-9]{4,8}$');
+  static final _uuid = RegExp(
+    r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+  );
+
+  Future<int> setPin({
     required AccountSessionLease lease,
     required String businessId,
     required String membershipId,
-    required AttendancePinMaterial material,
+    required String pin,
   }) async {
     lease.ensureCurrent();
-    if (material.schema != AttendancePinMaterialSchemaEnum.number1 ||
-        material.iterations != AttendancePinMaterialIterationsEnum.number600000 ||
-        material.ownerUserId != lease.ownerUserId ||
-        material.businessId != businessId ||
-        material.membershipId != membershipId ||
-        material.pinVersion < 1) {
-      throw StateError('Invalid provisioned PIN credential scope.');
+    if (!_pinPattern.hasMatch(pin)) {
+      throw ArgumentError('PIN must contain 4 to 8 ASCII digits.');
     }
-
-    final salt = base64Decode(material.salt);
-    final verifier = base64Decode(material.verifier);
-    if (salt.length < 16 || salt.length > 32 || verifier.length != 32) {
-      throw StateError('Invalid provisioned PIN cryptographic material.');
-    }
-
-    final nowMs = _clock().toUtc().millisecondsSinceEpoch;
-    if (nowMs >= material.expiresAtMs ||
-        material.expiresAtMs <= material.issuedAtMs) {
-      throw StateError('Provisioned PIN credential is already expired.');
+    if (!_uuid.hasMatch(businessId) || !_uuid.hasMatch(membershipId)) {
+      throw ArgumentError('Invalid attendance PIN scope.');
     }
 
     final key = AttendancePinVerifier.storageKey(
@@ -72,32 +55,58 @@ final class AttendancePinCredentialManager {
       businessId: businessId,
       membershipId: membershipId,
     );
+    final previous = await _store.read(key: key);
+    lease.ensureCurrent();
+    final previousVersion = _storedVersion(previous);
+    final version = previousVersion == null ? 1 : previousVersion + 1;
+    final salt = List<int>.generate(32, (_) => Random.secure().nextInt(256));
+    final verifier = await compute(deriveAttendancePinVerifier, (
+      pin: pin,
+      salt: salt,
+    ));
+    lease.ensureCurrent();
 
+    final nowMs = _clock().toUtc().millisecondsSinceEpoch;
     final payload = <String, Object?>{
-      'schema': 1,
+      'schema': 2,
       'owner_user_id': lease.ownerUserId,
       'business_id': businessId,
       'membership_id': membershipId,
       'iterations': attendancePinIterations,
-      'pin_version': material.pinVersion,
-      'expires_at_ms': material.expiresAtMs,
+      'pin_version': version,
+      'last_set_ms': nowMs,
       'last_seen_ms': nowMs,
       'failed_attempts': 0,
       'locked_until_ms': 0,
-      'salt': material.salt,
-      'verifier': material.verifier,
+      'salt': base64Encode(salt),
+      'verifier': base64Encode(verifier),
     };
 
     lease.ensureCurrent();
     await _store.write(key: key, value: jsonEncode(payload));
     lease.ensureCurrent();
+    return version;
+  }
+
+  int? _storedVersion(String? raw) {
+    if (raw == null) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map<String, dynamic> &&
+          decoded['pin_version'] is int &&
+          decoded['pin_version'] > 0) {
+        return decoded['pin_version'] as int;
+      }
+    } on FormatException {
+      return null;
+    }
+    return null;
   }
 
   Future<AttendancePinLocalStatus> inspectStatus({
     required AccountSessionLease lease,
     required String businessId,
     required String membershipId,
-    int? expectedPinVersion,
   }) async {
     lease.ensureCurrent();
     final key = AttendancePinVerifier.storageKey(
@@ -120,7 +129,8 @@ final class AttendancePinCredentialManager {
           state: AttendancePinCredentialState.missing,
         );
       }
-      if (decoded['schema'] != 1 ||
+      final schema = decoded['schema'];
+      if ((schema != 1 && schema != 2) ||
           decoded['owner_user_id'] != lease.ownerUserId ||
           decoded['business_id'] != businessId ||
           decoded['membership_id'] != membershipId ||
@@ -131,90 +141,72 @@ final class AttendancePinCredentialManager {
       }
 
       final version = decoded['pin_version'];
-      final expiresMs = decoded['expires_at_ms'];
       final lastSeenMs = decoded['last_seen_ms'];
+      final attempts = decoded['failed_attempts'];
       final lockedMs = decoded['locked_until_ms'];
+      final saltText = decoded['salt'];
+      final verifierText = decoded['verifier'];
       if (version is! int ||
           version < 1 ||
-          expiresMs is! int ||
           lastSeenMs is! int ||
-          lockedMs is! int) {
+          lastSeenMs < 0 ||
+          attempts is! int ||
+          attempts < 0 ||
+          attempts > AttendancePinVerifier.maxAttempts ||
+          lockedMs is! int ||
+          lockedMs < 0 ||
+          (attempts == AttendancePinVerifier.maxAttempts) != (lockedMs > 0) ||
+          saltText is! String ||
+          verifierText is! String) {
         return const AttendancePinLocalStatus(
           state: AttendancePinCredentialState.missing,
         );
       }
 
-      if (expectedPinVersion != null && version != expectedPinVersion) {
-        return AttendancePinLocalStatus(
-          state: AttendancePinCredentialState.versionMismatch,
-          pinVersion: version,
+      final salt = base64Decode(saltText);
+      final verifier = base64Decode(verifierText);
+      if (salt.length < 16 || salt.length > 32 || verifier.length != 32) {
+        return const AttendancePinLocalStatus(
+          state: AttendancePinCredentialState.missing,
         );
+      }
+
+      if (schema == 1) {
+        final upgraded = Map<String, Object?>.from(decoded)
+          ..['schema'] = 2
+          ..putIfAbsent('last_set_ms', () => lastSeenMs)
+          ..remove('expires_at_ms');
+        lease.ensureCurrent();
+        await _store.write(key: key, value: jsonEncode(upgraded));
+        lease.ensureCurrent();
       }
 
       final nowMs = _clock().toUtc().millisecondsSinceEpoch;
-      if (nowMs < lastSeenMs || nowMs >= expiresMs) {
+      if (nowMs < lastSeenMs) {
         return AttendancePinLocalStatus(
-          state: AttendancePinCredentialState.expired,
+          state: AttendancePinCredentialState.clockRollback,
           pinVersion: version,
-          expiresAt: DateTime.fromMillisecondsSinceEpoch(expiresMs, isUtc: true),
         );
       }
-
       if (lockedMs > 0 && nowMs < lockedMs) {
         return AttendancePinLocalStatus(
           state: AttendancePinCredentialState.locked,
           pinVersion: version,
-          expiresAt: DateTime.fromMillisecondsSinceEpoch(expiresMs, isUtc: true),
           lockedUntil: DateTime.fromMillisecondsSinceEpoch(
             lockedMs,
             isUtc: true,
           ),
         );
       }
-
       return AttendancePinLocalStatus(
         state: AttendancePinCredentialState.active,
         pinVersion: version,
-        expiresAt: DateTime.fromMillisecondsSinceEpoch(expiresMs, isUtc: true),
       );
     } on FormatException {
       return const AttendancePinLocalStatus(
         state: AttendancePinCredentialState.missing,
       );
     }
-  }
-
-  /// Removes any locally cached PIN credential whose server PIN was revoked
-  /// or rotated to a newer pin_version.
-  Future<void> reconcileWithSnapshot({
-    required AccountSessionLease lease,
-    required String businessId,
-    required Iterable<({String membershipId, bool pinEnrolled, int pinVersion})>
-    memberships,
-  }) async {
-    lease.ensureCurrent();
-    for (final member in memberships) {
-      lease.ensureCurrent();
-      final key = AttendancePinVerifier.storageKey(
-        ownerUserId: lease.ownerUserId,
-        businessId: businessId,
-        membershipId: member.membershipId,
-      );
-      if (!member.pinEnrolled || member.pinVersion < 1) {
-        await _store.delete(key: key);
-        continue;
-      }
-      final status = await inspectStatus(
-        lease: lease,
-        businessId: businessId,
-        membershipId: member.membershipId,
-        expectedPinVersion: member.pinVersion,
-      );
-      if (status.state == AttendancePinCredentialState.versionMismatch) {
-        await _store.delete(key: key);
-      }
-    }
-    lease.ensureCurrent();
   }
 
   Future<void> invalidate({

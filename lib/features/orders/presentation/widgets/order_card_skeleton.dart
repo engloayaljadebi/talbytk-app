@@ -130,30 +130,39 @@ final class _SentOrderCardSkeleton extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  LayoutBuilder(
-                    builder: (context, constraints) => Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: AppSpacing.md,
-                      runSpacing: AppSpacing.sm,
-                      children: [
-                        SkeletonBlock(
-                          width: constraints.maxWidth,
-                          height: 40,
-                          borderRadius: BorderRadius.circular(AppRadius.tab),
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: AppSpacing.md,
+                    runSpacing: AppSpacing.sm,
+                    children: [
+                      SkeletonBlock(
+                        width: 120,
+                        height: 30,
+                        borderRadius: BorderRadius.circular(AppRadius.tab),
+                      ),
+                      SkeletonBlock(
+                        width: 32,
+                        height: 30,
+                        borderRadius: BorderRadius.circular(AppRadius.tab),
+                      ),
+                      SkeletonBlock(
+                        width: 112,
+                        height: _lineHeight(
+                          context,
+                          Theme.of(context).textTheme.bodySmall,
                         ),
-                        SkeletonBlock(
-                          width: 212,
-                          height: 30,
-                          borderRadius: BorderRadius.circular(AppRadius.tab),
-                        ),
-                        SkeletonBlock(
-                          width: 112,
-                          height: _lineHeight(
-                            context,
-                            Theme.of(context).textTheme.bodySmall,
-                          ),
-                        ),
-                      ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: SkeletonBlock(
+                      width: 64,
+                      height: _lineHeight(
+                        context,
+                        Theme.of(context).textTheme.bodySmall,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 8),

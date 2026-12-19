@@ -89,7 +89,6 @@ final class AttendanceLocalDataSource {
     required String timezone,
     required String workDate,
     required DateTime reportedAt,
-    required bool requiresReview,
   }) async {
     lease.ensureCurrent();
 
@@ -132,10 +131,16 @@ final class AttendanceLocalDataSource {
               timezoneAtEvent: timezone,
               workDate: workDate,
               checkInReportedAt: Value(now),
+              checkInAt: Value(now),
               checkInSource: 'kiosk',
-              checkInTimeTrusted: const Value(false),
+              checkInTimeTrusted: const Value(true),
+              checkInApprovalStatus: const Value(
+                AttendanceApprovalStatuses.approved,
+              ),
+              checkInApprovedByUserId: Value(lease.ownerUserId),
+              checkInApprovedAt: Value(now),
               recordedByUserId: Value(lease.ownerUserId),
-              requiresReview: Value(requiresReview),
+              requiresReview: const Value(false),
               createdAt: now,
               updatedAt: now,
             ),
@@ -152,7 +157,6 @@ final class AttendanceLocalDataSource {
         workDate: workDate,
         operation: 'check_in',
         reportedAt: now,
-        requiresReview: requiresReview,
       );
 
       lease.ensureCurrent();
@@ -177,7 +181,6 @@ final class AttendanceLocalDataSource {
     required AccountSessionLease lease,
     required String id,
     required DateTime reportedAt,
-    required bool requiresReview,
   }) async {
     lease.ensureCurrent();
     _validateId(id);
@@ -206,8 +209,6 @@ final class AttendanceLocalDataSource {
         throw StateError('Checkout must follow check-in.');
       }
 
-      final reviewRequired = existing.requiresReview || requiresReview;
-
       lease.ensureCurrent();
 
       final affected =
@@ -223,9 +224,17 @@ final class AttendanceLocalDataSource {
               .write(
                 AttendanceRecordsCompanion(
                   checkOutReportedAt: Value(now),
+                  checkOutAt: Value(now),
                   checkOutSource: const Value('kiosk'),
-                  checkOutTimeTrusted: const Value(false),
-                  requiresReview: Value(reviewRequired),
+                  checkOutTimeTrusted: const Value(true),
+                  checkOutApprovalStatus: const Value(
+                    AttendanceApprovalStatuses.approved,
+                  ),
+                  checkOutApprovedByUserId: Value(
+                    existing.recordedByUserId ?? lease.ownerUserId,
+                  ),
+                  checkOutApprovedAt: Value(now),
+                  requiresReview: const Value(false),
                   updatedAt: Value(now),
                 ),
               );
@@ -245,7 +254,6 @@ final class AttendanceLocalDataSource {
         workDate: existing.workDate,
         operation: 'check_out',
         reportedAt: now,
-        requiresReview: reviewRequired,
       );
 
       lease.ensureCurrent();
@@ -275,7 +283,6 @@ final class AttendanceLocalDataSource {
     required String workDate,
     required String operation,
     required DateTime reportedAt,
-    required bool requiresReview,
   }) async {
     lease.ensureCurrent();
 
@@ -293,7 +300,6 @@ final class AttendanceLocalDataSource {
       'operation': operation,
       'reported_at': reportedAt.toUtc().toIso8601String(),
       'source': 'kiosk',
-      'requires_review': requiresReview,
     });
 
     // Plain insert prevents replacing an existing queued event.

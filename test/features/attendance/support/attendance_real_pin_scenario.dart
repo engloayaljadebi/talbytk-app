@@ -175,9 +175,10 @@ Future<void> runRealPinAttendanceScenario({
     expect(first.businessMembershipId, membership);
     expect(first.workDate, '2026-12-04');
     expect(first.checkInReportedAt?.toUtc(), base);
-    expect(first.checkInAt, isNull);
-    expect(first.checkInTimeTrusted, isFalse);
-    expect(first.requiresReview, isTrue);
+    expect(first.checkInAt?.toUtc(), base);
+    expect(first.checkInTimeTrusted, isTrue);
+    expect(first.checkInApprovalStatus, 'approved');
+    expect(first.requiresReview, isFalse);
     expect((await credential())['failed_attempts'], 0);
     expect(await db.select(db.syncOperations).get(), hasLength(1));
 
@@ -200,8 +201,9 @@ Future<void> runRealPinAttendanceScenario({
     expect(last.id, first.id);
     expect(last.workDate, first.workDate);
     expect(last.checkOutReportedAt?.toUtc(), now);
-    expect(last.checkOutAt, isNull);
-    expect(last.checkOutTimeTrusted, isFalse);
+    expect(last.checkOutAt?.toUtc(), now);
+    expect(last.checkOutTimeTrusted, isTrue);
+    expect(last.checkOutApprovalStatus, 'approved');
     expect(await db.select(db.attendanceRecords).get(), hasLength(1));
 
     final events = await db.select(db.syncOperations).get();

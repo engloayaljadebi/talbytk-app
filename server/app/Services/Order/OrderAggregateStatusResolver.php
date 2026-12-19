@@ -15,6 +15,7 @@ final class OrderAggregateStatusResolver
     {
         $order->loadMissing([
             'recipients.response',
+            'recipients.items.orderItem',
             'recipients.items.response.selection',
         ]);
 
@@ -59,6 +60,7 @@ final class OrderAggregateStatusResolver
              */
             if (
                 $allResponsesReceived
+                && $this->isFullyAllocated($order)
                 && $deliveredCount === $selectedRecipients->count()
             ) {
                 return OrderAggregateStatus::Completed;
@@ -105,6 +107,50 @@ final class OrderAggregateStatusResolver
             );
     }
 
+    private function isFullyAllocated(Order $order): bool
+    {
+        $requestedByOrderItem = [];
+        $selectedByOrderItem = [];
+
+        foreach ($order->getRelation('recipients') as $recipient) {
+            foreach ($recipient->getRelation('items') as $item) {
+                $orderItem = $item->getRelation('orderItem');
+
+                if ($orderItem === null) {
+                    throw new LogicException(
+                        'Order recipient item order item must be loaded before resolving aggregate status.',
+                    );
+                }
+
+                $orderItemId = (string) $orderItem->id;
+                $requestedByOrderItem[$orderItemId] =
+                    (int) $orderItem->quantity;
+
+                $response = $item->getRelation('response');
+                $selection = $response?->getRelation('selection');
+                $selectedQuantity = (int) ($selection?->selected_quantity ?? 0);
+
+                if ($selectedQuantity > 0) {
+                    $selectedByOrderItem[$orderItemId] =
+                        ($selectedByOrderItem[$orderItemId] ?? 0)
+                        + $selectedQuantity;
+                }
+            }
+        }
+
+        if ($requestedByOrderItem === []) {
+            return true;
+        }
+
+        foreach ($requestedByOrderItem as $orderItemId => $requestedQuantity) {
+            if (($selectedByOrderItem[$orderItemId] ?? 0) < $requestedQuantity) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     private function assertAggregateLoaded(Order $order): void
     {
         if (! $order->relationLoaded('recipients')) {
@@ -124,6 +170,12 @@ final class OrderAggregateStatusResolver
             }
 
             foreach ($recipient->getRelation('items') as $item) {
+                if (! $item->relationLoaded('orderItem')) {
+                    throw new LogicException(
+                        'Order recipient item order item must be loaded before resolving aggregate status.',
+                    );
+                }
+
                 if (! $item->relationLoaded('response')) {
                     throw new LogicException(
                         'Order recipient item response must be loaded before resolving aggregate status.',
