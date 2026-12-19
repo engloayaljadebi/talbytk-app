@@ -106,8 +106,8 @@ Future<void> _upgrade(File file) async {
         .customSelect('PRAGMA user_version')
         .getSingle();
 
-    expect(database.schemaVersion, 22);
-    expect(version.read<int>('user_version'), 22);
+    expect(database.schemaVersion, 23);
+    expect(version.read<int>('user_version'), 23);
   } finally {
     await database.close();
   }
@@ -128,7 +128,7 @@ void _checkStructure(sqlite.Database db) {
   expect(column['notnull'], 0);
   expect(column['dflt_value'], isNull);
 
-  expect(db.select('PRAGMA user_version').single['user_version'], 22);
+  expect(db.select('PRAGMA user_version').single['user_version'], 23);
 
   expect(db.select('PRAGMA foreign_key_check'), isEmpty);
 

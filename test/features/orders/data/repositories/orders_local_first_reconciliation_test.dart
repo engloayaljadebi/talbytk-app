@@ -5,6 +5,7 @@ import 'package:talbytk/features/orders/data/datasources/local/orders_local_data
 import 'package:talbytk/features/orders/data/datasources/orders_datasource.dart';
 import 'package:talbytk/features/orders/data/models/orders_model.dart';
 import 'package:talbytk/features/orders/data/repositories/orders_repository_impl.dart';
+import 'package:talbytk/features/orders/data/sync/orders_sync_coordinator.dart';
 import 'package:talbytk/features/orders/domain/entities/orders_entity.dart';
 import '../../../../support/legacy_order_test_fence.dart';
 
@@ -18,9 +19,10 @@ void main() {
 
       addTearDown(database.close);
 
+      final fence = createLegacyOrderTestFence();
       final OrdersLocalDataSource localDataSource = OrdersLocalDataSource(
         database,
-        sessionFence: createLegacyOrderTestFence(),
+        sessionFence: fence,
       );
 
       late final _InspectingRemoteOrdersDataSource remoteDataSource;
@@ -43,10 +45,7 @@ void main() {
           ],
         ),
         beforeCreate: (CreateOrderModel request) async {
-          /*
-           * Online-Only boundary:
-           * no local order or Outbox must exist before confirmed server I/O.
-           */
+          // The local order and idempotent Outbox must commit before HTTP.
           final List<OrderModel> localOrders = await localDataSource
               .getOrders();
 
@@ -54,19 +53,19 @@ void main() {
               .select(database.syncOperations)
               .get();
 
-          expect(localOrders, isEmpty);
-          expect(operations, isEmpty);
+          expect(localOrders, hasLength(1));
+          expect(operations, hasLength(1));
           expect(request.idempotencyKey, isNotEmpty);
         },
       );
 
       final OrdersRepositoryImpl repository = OrdersRepositoryImpl(
         localDataSource,
-        sessionFence: createLegacyOrderTestFence(),
+        sessionFence: fence,
         remoteDataSource: remoteDataSource,
       );
 
-      final OrderEntity created = await repository.createOrder(
+      final queued = await repository.createOrder(
         CreateOrderRequest(
           supplierIds: const ['supplier-1'],
           notes: 'Local-first order',
@@ -82,8 +81,16 @@ void main() {
           ],
         ),
       );
+      final coordinator = OrdersSyncCoordinator(
+        sessionFence: fence,
+        database: database,
+        localDataSource: localDataSource,
+        remoteDataSource: remoteDataSource,
+      );
+      final synchronized = await coordinator.syncPendingOrders();
 
-      expect(created.id, 'server-order-1');
+      expect(queued.id, startsWith('local-order-'));
+      expect(synchronized[queued.id]?.id, 'server-order-1');
 
       final List<OrderModel> persistedOrders = await localDataSource
           .getOrders();

@@ -5,9 +5,11 @@ import 'package:drift/drift.dart';
 
 import '../../../../core/database/app_database.dart';
 import '../../../auth/domain/services/account_session_fence.dart';
+import '../../domain/entities/orders_entity.dart';
 import '../../domain/services/order_id_transition_registry.dart';
 import '../datasources/local/orders_local_datasource.dart';
 import '../datasources/orders_datasource.dart';
+import '../mappers/orders_mapper.dart';
 import '../models/orders_model.dart';
 import 'order_retry_policy.dart';
 
@@ -58,9 +60,14 @@ final class OrdersSyncCoordinator {
     return operation != null;
   }
 
-  Future<void> syncPendingOrders() async {
+  Future<bool> hasPermanentFailure(String orderId) async {
+    final status = await _localDataSource.getCreateSyncStatus(orderId);
+    return status == SyncOperationStatuses.permanentFailure;
+  }
+
+  Future<Map<String, OrderEntity>> syncPendingOrders() async {
     if (_isSyncing) {
-      return;
+      return const <String, OrderEntity>{};
     }
 
     AccountSessionLease lease;
@@ -69,12 +76,13 @@ final class OrdersSyncCoordinator {
       lease = _sessionFence.capture();
     } on StateError {
       // No authenticated account: do not touch pending operations.
-      return;
+      return const <String, OrderEntity>{};
     }
 
     _isSyncing = true;
 
     try {
+      final synchronized = <String, OrderEntity>{};
       final DateTime now = DateTime.now().toUtc();
 
       final List<SyncOperation> operations =
@@ -97,30 +105,34 @@ final class OrdersSyncCoordinator {
       lease.ensureCurrent();
 
       for (final SyncOperation operation in operations) {
-        if (!lease.isCurrent) return;
+        if (!lease.isCurrent) break;
         try {
-          await _syncCreate(operation, lease);
-          if (!lease.isCurrent) return;
+          final order = await _syncCreate(operation, lease);
+          if (order != null) {
+            synchronized[operation.entityId] = OrdersMapper.toEntity(order);
+          }
+          if (!lease.isCurrent) break;
         } on DioException catch (error) {
           if (error.response?.statusCode == 401) {
-            return;
+            break;
           }
           rethrow;
         }
       }
+      return Map<String, OrderEntity>.unmodifiable(synchronized);
     } finally {
       _isSyncing = false;
     }
   }
 
-  Future<void> _syncCreate(
+  Future<OrderModel?> _syncCreate(
     SyncOperation operation,
     AccountSessionLease lease,
   ) async {
     lease.ensureCurrent();
 
     if (operation.ownerUserId != lease.ownerUserId) {
-      return;
+      return null;
     }
 
     final ownedOrder =
@@ -134,7 +146,7 @@ final class OrdersSyncCoordinator {
     lease.ensureCurrent();
 
     if (ownedOrder == null) {
-      return;
+      return null;
     }
 
     final int attempts = operation.attempts + 1;
@@ -154,7 +166,7 @@ final class OrdersSyncCoordinator {
         error: error,
       );
 
-      return;
+      return null;
     }
 
     try {
@@ -168,7 +180,7 @@ final class OrdersSyncCoordinator {
 
       // إذا فشل reconciliation بعد قبول السيرفر نبقي العملية Retryable.
       // replay بنفس idempotency key يعيد نفس Order بدل إنشاء duplicate.
-      await _localDataSource.completeCreateSync(
+      final reconciledOrder = await _localDataSource.completeCreateSync(
         localOrderId: operation.entityId,
         operationId: operation.id,
         remoteOrder: remoteOrder,
@@ -180,10 +192,11 @@ final class OrdersSyncCoordinator {
         localOrderId: operation.entityId,
         serverOrderId: remoteOrder.id,
       );
+      return reconciledOrder;
     } catch (error) {
       // A late response belongs to the old account. Leave its Outbox intact
       // and stop silently; never reconcile or retry using the new session.
-      if (!lease.isCurrent) return;
+      if (!lease.isCurrent) return null;
 
       if (error is DioException && error.response?.statusCode == 401) {
         // The auth interceptor may have already invalidated the session.
@@ -217,7 +230,7 @@ final class OrdersSyncCoordinator {
           error: error,
         );
 
-        return;
+        return null;
       }
 
       // أخطاء الاتصال، 408/429/5xx، والنتائج الغامضة تبقى Retryable.
@@ -230,6 +243,7 @@ final class OrdersSyncCoordinator {
           attempts: attempts,
         ),
       );
+      return null;
     }
   }
 

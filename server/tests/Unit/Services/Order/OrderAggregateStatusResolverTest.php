@@ -5,6 +5,7 @@ namespace Tests\Unit\Services\Order;
 use App\Enums\Order\FulfillmentStatus;
 use App\Enums\Order\OrderAggregateStatus;
 use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\OrderItemSelection;
 use App\Models\OrderRecipient;
 use App\Models\OrderRecipientItem;
@@ -147,6 +148,53 @@ class OrderAggregateStatusResolverTest extends TestCase
         );
     }
 
+    public function test_delivered_partial_allocation_is_not_completed(): void
+    {
+        $status = $this->resolver()->resolve(
+            $this->order([
+                $this->recipient(
+                    responded: true,
+                    selected: true,
+                    fulfillmentStatus: FulfillmentStatus::Delivered,
+                    requestedQuantity: 2,
+                    selectedQuantity: 1,
+                ),
+            ]),
+        );
+
+        $this->assertSame(
+            OrderAggregateStatus::PartiallyCompleted,
+            $status,
+        );
+    }
+
+    public function test_completed_when_all_distributed_quantities_are_delivered(): void
+    {
+        $status = $this->resolver()->resolve(
+            $this->order([
+                $this->recipient(
+                    responded: true,
+                    selected: true,
+                    fulfillmentStatus: FulfillmentStatus::Delivered,
+                    requestedQuantity: 100,
+                    selectedQuantity: 80,
+                ),
+                $this->recipient(
+                    responded: true,
+                    selected: true,
+                    fulfillmentStatus: FulfillmentStatus::Delivered,
+                    requestedQuantity: 100,
+                    selectedQuantity: 20,
+                ),
+            ]),
+        );
+
+        $this->assertSame(
+            OrderAggregateStatus::Completed,
+            $status,
+        );
+    }
+
     private function resolver(): OrderAggregateStatusResolver
     {
         return app(OrderAggregateStatusResolver::class);
@@ -171,6 +219,8 @@ class OrderAggregateStatusResolverTest extends TestCase
         bool $responded,
         bool $selected = false,
         ?FulfillmentStatus $fulfillmentStatus = null,
+        int $requestedQuantity = 1,
+        int $selectedQuantity = 1,
     ): OrderRecipient {
         $recipient = new OrderRecipient;
 
@@ -186,7 +236,13 @@ class OrderAggregateStatusResolverTest extends TestCase
             $hasResponse ? new OrderRecipientResponse : null,
         );
 
+        $orderItem = new OrderItem;
+        $orderItem->id = '11111111-1111-4111-8111-111111111111';
+        $orderItem->quantity = $requestedQuantity;
+
         $item = new OrderRecipientItem;
+        $item->order_item_id = $orderItem->id;
+        $item->setRelation('orderItem', $orderItem);
 
         if ($hasResponse) {
             $responseItem = new OrderRecipientItemResponse;
@@ -195,7 +251,7 @@ class OrderAggregateStatusResolverTest extends TestCase
 
             if ($selected) {
                 $selection = new OrderItemSelection;
-                $selection->selected_quantity = 1;
+                $selection->selected_quantity = $selectedQuantity;
             }
 
             $responseItem->setRelation('selection', $selection);

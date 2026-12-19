@@ -26,7 +26,6 @@ final class AttendanceRepository {
     required this._verifyPin,
     DateTime Function()? clock,
     String Function()? newId,
-    this._onLocalPunchRecorded,
   }) : _database = database,
        _context = AttendanceContextLocalDataSource(database),
        _local = AttendanceLocalDataSource(database),
@@ -46,7 +45,6 @@ final class AttendanceRepository {
   final AttendancePinVerification _verifyPin;
   final DateTime Function() _clock;
   final String Function() _newId;
-  final void Function(String businessId)? _onLocalPunchRecorded;
 
   static const _calendar = AttendanceWorkCalendar();
 
@@ -244,12 +242,10 @@ final class AttendanceRepository {
         timezone: context.location.timezone,
         workDate: workDate,
         reportedAt: now,
-        requiresReview: true,
       );
     });
 
     lease.ensureCurrent();
-    _onLocalPunchRecorded?.call(businessId);
     return result;
   }
 
@@ -314,12 +310,10 @@ final class AttendanceRepository {
         lease: lease,
         id: existing.id,
         reportedAt: now,
-        requiresReview: true,
       );
     });
 
     lease.ensureCurrent();
-    _onLocalPunchRecorded?.call(businessId);
     return result;
   }
 }

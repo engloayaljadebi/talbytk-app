@@ -66,7 +66,7 @@ void main() {
             supplierName: 'مورد تجريبي',
           ),
         ],
-        createdAt: DateTime.utc(2026, 9, 26, 12, 0),
+        createdAt: DateTime(2026, 9, 26, 12, 0),
       );
 
       await tester.pumpWidget(createSubject(order: localOrder));
@@ -81,6 +81,7 @@ void main() {
       );
       expect(find.text('محفوظ محليًا — بانتظار الإرسال'), findsWidgets);
       expect(find.text('بانتظار اكتمال المزامنة'), findsOneWidget);
+      expect(find.text('26/9/2026 - 12:00'), findsOneWidget);
 
       // التحقق من أن الزر معطّل
       final buttonFinder = find.byKey(const Key('open-supplier-responses'));

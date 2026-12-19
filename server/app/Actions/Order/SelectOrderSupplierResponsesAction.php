@@ -129,6 +129,25 @@ class SelectOrderSupplierResponsesAction
                     ]);
                 }
 
+                if ($selectedQuantity <= 0) {
+                    throw ValidationException::withMessages([
+                        "selections.$index.selected_quantity" => [
+                            'The selected quantity must be greater than zero.',
+                        ],
+                    ]);
+                }
+
+                if (
+                    $selectedQuantity
+                    > (int) $orderItem->quantity
+                ) {
+                    throw ValidationException::withMessages([
+                        "selections.$index.selected_quantity" => [
+                            'The selected quantity exceeds the original requested quantity.',
+                        ],
+                    ]);
+                }
+
                 if (
                     $selectedQuantity
                     > (int) $responseItem->available_quantity

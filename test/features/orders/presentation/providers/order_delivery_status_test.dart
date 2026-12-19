@@ -60,6 +60,24 @@ void main() {
     );
   });
 
+  testWidgets('sent status uses an icon with an accessible tooltip', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: OrderDeliveryBadge(status: OrderDeliveryStatus.sent),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.byIcon(Icons.cloud_done_outlined), findsOneWidget);
+    expect(find.text('تم الإرسال للخادم'), findsNothing);
+    expect(find.byTooltip('تم الإرسال للخادم'), findsOneWidget);
+  });
+
   test('labels clearly distinguish local, retry, failure and sent', () {
     expect(OrderDeliveryStatus.savedLocally.label, contains('محفوظ محليًا'));
     expect(OrderDeliveryStatus.awaitingRetry.label, contains('إعادة الإرسال'));

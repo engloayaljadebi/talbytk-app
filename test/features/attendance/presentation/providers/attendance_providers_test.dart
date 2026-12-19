@@ -308,7 +308,6 @@ void main() {
       timezone: 'UTC',
       workDate: '2026-12-06',
       reportedAt: DateTime.utc(2026, 12, 6, 8, 0),
-      requiresReview: true,
     );
 
     final driver = container.read(attendanceAutoSyncDriverProvider);
@@ -341,30 +340,31 @@ void main() {
     },
   );
 
-  test(
-    'attendanceRepositoryProvider checkIn automatically triggers sync',
-    () async {
-      await seedActiveContext();
-      fakeAuthRepo.restoredSession = makeSession(ownerId);
-      await authController.restoreSession();
+  test('check-in is saved locally until an explicit sync trigger', () async {
+    await seedActiveContext();
+    fakeAuthRepo.restoredSession = makeSession(ownerId);
+    await authController.restoreSession();
 
-      final repo = container.read(attendanceRepositoryProvider);
-      final driver = container.read(attendanceAutoSyncDriverProvider);
-      final lease = AccountSessionFence(
-        () => authController.state.session,
-      ).capture();
+    final repo = container.read(attendanceRepositoryProvider);
+    final driver = container.read(attendanceAutoSyncDriverProvider);
+    final lease = AccountSessionFence(
+      () => authController.state.session,
+    ).capture();
 
-      await repo.checkIn(
-        lease: lease,
-        businessId: businessId,
-        membershipId: memberId,
-        pin: '1234',
-      );
+    await repo.checkIn(
+      lease: lease,
+      businessId: businessId,
+      membershipId: memberId,
+      pin: '1234',
+    );
 
-      await waitForAttendanceSync(driver);
-      expect(syncCalls, 1);
-      expect(driver.state.status, AttendanceAutoSyncStatus.succeeded);
-      expect(await driver.hasDuePendingOperations(), isFalse);
-    },
-  );
+    expect(syncCalls, 0);
+    expect(await driver.hasDuePendingOperations(), isTrue);
+
+    await driver.triggerNow();
+    await waitForAttendanceSync(driver);
+    expect(syncCalls, 1);
+    expect(driver.state.status, AttendanceAutoSyncStatus.succeeded);
+    expect(await driver.hasDuePendingOperations(), isFalse);
+  });
 }

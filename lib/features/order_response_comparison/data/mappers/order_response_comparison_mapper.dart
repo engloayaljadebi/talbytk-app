@@ -39,6 +39,7 @@ final class OrderResponseComparisonMapper {
       unit: resource.unit,
       note: resource.note,
       requestedQuantity: resource.requestedQuantity,
+      remainingQuantity: resource.remainingQuantity,
       orderUnitPrice: resource.orderUnitPrice,
       supplier: OrderResponseSupplierEntity(
         recipientId: supplier.recipientId,

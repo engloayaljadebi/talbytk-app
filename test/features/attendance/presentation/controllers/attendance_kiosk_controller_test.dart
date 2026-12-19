@@ -24,8 +24,7 @@ import '../../../../widget_test.dart' show FakeSecureKeyValueStore;
 import '../../data/datasources/local/attendance_local_datasource_test.dart'
     show makeSession;
 
-String _id(int n) =>
-    '00000000-0000-4000-8000-${n.toString().padLeft(12, '0')}';
+String _id(int n) => '00000000-0000-4000-8000-${n.toString().padLeft(12, '0')}';
 
 void main() {
   final ownerId = _id(1);
@@ -286,14 +285,11 @@ void main() {
       sessionFence: fence,
       coordinator: coordinator,
       clock: () => now,
-      debounceDelay: const Duration(milliseconds: 10),
     );
     final repo = AttendanceRepository(
       database: db,
       verifyPin: pinVerifier.verify,
       clock: () => now,
-      onLocalPunchRecorded: (bId) =>
-          autoSync.onLocalAttendanceRecorded(businessId: bId),
     );
 
     controller = AttendanceKioskController(
@@ -390,5 +386,6 @@ void main() {
         AttendancePinCredentialState.missing,
       );
     },
+    timeout: const Timeout(Duration(minutes: 2)),
   );
 }

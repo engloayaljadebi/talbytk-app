@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import '../../domain/entities/orders_entity.dart';
 import '../../domain/services/order_id_transition_registry.dart';
 import '../../domain/usecases/orders_usecase.dart';
+import '../../data/sync/orders_sync_coordinator.dart';
 import '../state/orders_state.dart';
 
 /// ط§ظ„ظ…طھط­ظƒظ… ط§ظ„ظ…ط³ط¤ظˆظ„ ط¹ظ† ط¥ط¯ط§ط±ط© ط§ظ„ط·ظ„ط¨ظٹط§طھ ظˆط­ط§ظ„ط§طھ ظˆط§ط¬ظ‡طھظ‡ط§.
@@ -18,6 +19,7 @@ class OrdersController extends ChangeNotifier {
   OrdersController(
     this._useCase, {
     this.transitionRegistry,
+    this.syncCoordinator,
     bool autoLoad = true,
   }) {
     if (autoLoad) {
@@ -27,6 +29,7 @@ class OrdersController extends ChangeNotifier {
 
   final OrdersUseCase _useCase;
   final OrderIdTransitionRegistry? transitionRegistry;
+  final OrdersSyncCoordinator? syncCoordinator;
 
   OrdersState state = const OrdersState();
   int _requestGeneration = 0;
@@ -98,7 +101,8 @@ class OrdersController extends ChangeNotifier {
         isLoading: false,
         hasMoreOrders: false,
         nextPage: 1,
-        errorMessage: 'طھط¹ط°ط± طھط­ظ…ظٹظ„ ط§ظ„ط·ظ„ط¨ظٹط§طھطŒ ط­ط§ظˆظ„ ظ…ط±ط© ط£ط®ط±ظ‰',
+        errorMessage:
+            'طھط¹ط°ط± طھط­ظ…ظٹظ„ ط§ظ„ط·ظ„ط¨ظٹط§طھطŒ ط­ط§ظˆظ„ ظ…ط±ط© ط£ط®ط±ظ‰',
       );
     }
     notifyListeners();
@@ -143,7 +147,8 @@ class OrdersController extends ChangeNotifier {
       if (_disposed || generation != _requestGeneration) return;
       state = state.copyWith(
         isLoadingMore: false,
-        loadMoreErrorMessage: 'طھط¹ط°ط± طھط­ظ…ظٹظ„ ط§ظ„ظ…ط²ظٹط¯ ظ…ظ† ط§ظ„ط·ظ„ط¨ظٹط§طھ. ط­ط§ظˆظ„ ظ…ط±ط© ط£ط®ط±ظ‰.',
+        loadMoreErrorMessage:
+            'طھط¹ط°ط± طھط­ظ…ظٹظ„ ط§ظ„ظ…ط²ظٹط¯ ظ…ظ† ط§ظ„ط·ظ„ط¨ظٹط§طھ. ط­ط§ظˆظ„ ظ…ط±ط© ط£ط®ط±ظ‰.',
       );
     }
     notifyListeners();
@@ -155,6 +160,8 @@ class OrdersController extends ChangeNotifier {
       return null;
     }
 
+    // Invalidate any older orders read so it cannot replace this submission.
+    _requestGeneration++;
     state = state.copyWith(
       isSubmitting: true,
       clearErrorMessage: true,
@@ -163,7 +170,18 @@ class OrdersController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final OrderEntity order = await _useCase.createOrder(request);
+      final OrderEntity queuedOrder = await _useCase.createOrder(request);
+      final coordinator = syncCoordinator;
+      final Map<String, OrderEntity> synchronized;
+      if (coordinator == null) {
+        synchronized = const <String, OrderEntity>{};
+      } else {
+        synchronized = await coordinator.syncPendingOrders();
+        if (await coordinator.hasPermanentFailure(queuedOrder.id)) {
+          throw StateError('The server permanently rejected this order.');
+        }
+      }
+      final OrderEntity order = synchronized[queuedOrder.id] ?? queuedOrder;
 
       final List<OrderEntity> orders = [
         order,
@@ -172,6 +190,8 @@ class OrdersController extends ChangeNotifier {
 
       state = state.copyWith(
         orders: List<OrderEntity>.unmodifiable(orders),
+        isLoading: false,
+        isLoadingMore: false,
         isSubmitting: false,
         lastCreatedOrder: order,
         clearErrorMessage: true,
@@ -181,9 +201,12 @@ class OrdersController extends ChangeNotifier {
       return order;
     } catch (error) {
       state = state.copyWith(
+        isLoading: false,
+        isLoadingMore: false,
         isSubmitting: false,
         submissionFailureKind: _classifySubmissionFailure(error),
-        errorMessage: 'طھط¹ط°ط± ط¥ط±ط³ط§ظ„ ط§ظ„ط·ظ„ط¨ظٹط©طŒ ط­ط§ظˆظ„ ظ…ط±ط© ط£ط®ط±ظ‰',
+        errorMessage:
+            'طھط¹ط°ط± ط¥ط±ط³ط§ظ„ ط§ظ„ط·ظ„ط¨ظٹط©طŒ ط­ط§ظˆظ„ ظ…ط±ط© ط£ط®ط±ظ‰',
       );
       notifyListeners();
       return null;
@@ -191,6 +214,9 @@ class OrdersController extends ChangeNotifier {
   }
 
   OrderSubmissionFailureKind _classifySubmissionFailure(Object error) {
+    if (error is StateError || error is FormatException) {
+      return OrderSubmissionFailureKind.conflict;
+    }
     if (error is DioException) {
       if (error.type == DioExceptionType.receiveTimeout ||
           error.type == DioExceptionType.sendTimeout ||

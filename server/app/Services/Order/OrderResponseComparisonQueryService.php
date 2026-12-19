@@ -20,6 +20,7 @@ class OrderResponseComparisonQueryService
                 'items',
                 'items.recipientItems.recipient',
                 'items.recipientItems.response',
+                'items.recipientItems.response.selection',
                 'items.selection',
             ])
             ->firstOrFail();

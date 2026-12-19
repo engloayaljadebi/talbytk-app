@@ -114,7 +114,6 @@ final attendanceSyncCoordinatorProvider = Provider<AttendanceSyncCoordinator>((
 
 final attendanceAutoSyncDriverProvider =
     ChangeNotifierProvider<AttendanceAutoSyncDriver>((ref) {
-      final apiClient = ref.watch(generatedApiClientProvider);
       final driver = AttendanceAutoSyncDriver(
         database: ref.watch(appDatabaseProvider),
         sessionFence: ref.watch(accountSessionFenceProvider),
@@ -150,26 +149,14 @@ final attendanceAutoSyncDriverProvider =
         }
       });
 
-      final networkSubscription = apiClient.onNetworkSuccess.listen((_) {
-        driver.onConnectivityRestored();
-      });
-
-      ref.onDispose(() {
-        networkSubscription.cancel();
-      });
-
       return driver;
     });
 
 final attendanceRepositoryProvider = Provider<AttendanceRepository>((ref) {
   final pinVerifier = ref.watch(attendancePinVerifierProvider);
-  final autoSyncDriver = ref.read(attendanceAutoSyncDriverProvider);
   return AttendanceRepository(
     database: ref.watch(appDatabaseProvider),
     verifyPin: pinVerifier.verify,
-    onLocalPunchRecorded: (businessId) {
-      autoSyncDriver.onLocalAttendanceRecorded(businessId: businessId);
-    },
   );
 });
 

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:async';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -10,6 +11,7 @@ import 'package:talbytk/features/cart/presentation/pages/cart_page.dart';
 import 'package:talbytk/features/cart/data/datasources/local/cart_local_datasource.dart';
 import 'package:talbytk/features/cart/presentation/providers/cart_provider.dart';
 import 'package:talbytk/features/orders/data/datasources/orders_datasource.dart';
+import 'package:talbytk/features/orders/data/datasources/local/orders_local_datasource.dart';
 import 'package:talbytk/features/orders/data/models/orders_model.dart';
 import 'package:talbytk/features/auth/presentation/providers/account_session_fence_provider.dart';
 import 'package:talbytk/features/auth/domain/entities/auth_entity.dart';
@@ -19,6 +21,7 @@ import 'package:talbytk/features/business/domain/usecases/business_usecase.dart'
 import 'package:talbytk/features/business/presentation/providers/business_provider.dart';
 import 'package:talbytk/features/auth/domain/services/account_session_fence.dart';
 import 'package:talbytk/features/orders/presentation/providers/orders_provider.dart';
+import 'package:talbytk/features/orders/data/sync/order_submission_attempt_store.dart';
 import '../../../../support/legacy_order_test_fence.dart';
 import 'package:talbytk/features/products/domain/entities/products_entity.dart';
 import 'package:talbytk/features/supplier_discovery/domain/entities/supplier_candidate_entity.dart';
@@ -75,12 +78,17 @@ void main() {
 
     final container = ProviderContainer(
       overrides: [
-          businessUseCaseProvider.overrideWithValue(BusinessUseCase(_FakeBusinessRepository())),
+        businessUseCaseProvider.overrideWithValue(
+          BusinessUseCase(_FakeBusinessRepository()),
+        ),
         appDatabaseProvider.overrideWithValue(database),
         cartLocalDataSourceProvider.overrideWithValue(
           CartLocalDataSource(database, ownerUserId: legacyOrderTestUserId),
         ),
         ordersRemoteDataSourceProvider.overrideWithValue(remoteDataSource),
+        orderSubmissionAttemptStoreProvider.overrideWithValue(
+          OrderSubmissionAttemptStore(InMemoryOrderAttemptKeyValueStore()),
+        ),
         accountSessionFenceProvider.overrideWithValue(
           createLegacyOrderTestFence(),
         ),
@@ -137,12 +145,17 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
-          businessUseCaseProvider.overrideWithValue(BusinessUseCase(_FakeBusinessRepository())),
+          businessUseCaseProvider.overrideWithValue(
+            BusinessUseCase(_FakeBusinessRepository()),
+          ),
           appDatabaseProvider.overrideWithValue(database),
           cartLocalDataSourceProvider.overrideWithValue(
             CartLocalDataSource(database, ownerUserId: legacyOrderTestUserId),
           ),
           ordersRemoteDataSourceProvider.overrideWithValue(remoteDataSource),
+          orderSubmissionAttemptStoreProvider.overrideWithValue(
+            OrderSubmissionAttemptStore(InMemoryOrderAttemptKeyValueStore()),
+          ),
           accountSessionFenceProvider.overrideWithValue(
             createLegacyOrderTestFence(),
           ),
@@ -221,12 +234,17 @@ void main() {
 
     final container = ProviderContainer(
       overrides: [
-          businessUseCaseProvider.overrideWithValue(BusinessUseCase(_FakeBusinessRepository())),
+        businessUseCaseProvider.overrideWithValue(
+          BusinessUseCase(_FakeBusinessRepository()),
+        ),
         appDatabaseProvider.overrideWithValue(database),
         cartLocalDataSourceProvider.overrideWithValue(
           CartLocalDataSource(database, ownerUserId: legacyOrderTestUserId),
         ),
         ordersRemoteDataSourceProvider.overrideWithValue(remoteDataSource),
+        orderSubmissionAttemptStoreProvider.overrideWithValue(
+          OrderSubmissionAttemptStore(InMemoryOrderAttemptKeyValueStore()),
+        ),
         accountSessionFenceProvider.overrideWithValue(
           createLegacyOrderTestFence(),
         ),
@@ -301,12 +319,17 @@ void main() {
 
     final container = ProviderContainer(
       overrides: [
-          businessUseCaseProvider.overrideWithValue(BusinessUseCase(_FakeBusinessRepository())),
+        businessUseCaseProvider.overrideWithValue(
+          BusinessUseCase(_FakeBusinessRepository()),
+        ),
         appDatabaseProvider.overrideWithValue(database),
         cartLocalDataSourceProvider.overrideWithValue(
           CartLocalDataSource(database, ownerUserId: legacyOrderTestUserId),
         ),
         ordersRemoteDataSourceProvider.overrideWithValue(remoteDataSource),
+        orderSubmissionAttemptStoreProvider.overrideWithValue(
+          OrderSubmissionAttemptStore(InMemoryOrderAttemptKeyValueStore()),
+        ),
         accountSessionFenceProvider.overrideWithValue(
           createLegacyOrderTestFence(),
         ),
@@ -363,12 +386,17 @@ void main() {
 
     final container = ProviderContainer(
       overrides: [
-          businessUseCaseProvider.overrideWithValue(BusinessUseCase(_FakeBusinessRepository())),
+        businessUseCaseProvider.overrideWithValue(
+          BusinessUseCase(_FakeBusinessRepository()),
+        ),
         appDatabaseProvider.overrideWithValue(database),
         cartLocalDataSourceProvider.overrideWithValue(
           CartLocalDataSource(database, ownerUserId: legacyOrderTestUserId),
         ),
         ordersRemoteDataSourceProvider.overrideWithValue(remoteDataSource),
+        orderSubmissionAttemptStoreProvider.overrideWithValue(
+          OrderSubmissionAttemptStore(InMemoryOrderAttemptKeyValueStore()),
+        ),
         accountSessionFenceProvider.overrideWithValue(
           createLegacyOrderTestFence(),
         ),
@@ -426,12 +454,17 @@ void main() {
 
     final container = ProviderContainer(
       overrides: [
-          businessUseCaseProvider.overrideWithValue(BusinessUseCase(_FakeBusinessRepository())),
+        businessUseCaseProvider.overrideWithValue(
+          BusinessUseCase(_FakeBusinessRepository()),
+        ),
         appDatabaseProvider.overrideWithValue(database),
         cartLocalDataSourceProvider.overrideWithValue(
           CartLocalDataSource(database, ownerUserId: legacyOrderTestUserId),
         ),
         ordersRemoteDataSourceProvider.overrideWithValue(remoteDataSource),
+        orderSubmissionAttemptStoreProvider.overrideWithValue(
+          OrderSubmissionAttemptStore(InMemoryOrderAttemptKeyValueStore()),
+        ),
         accountSessionFenceProvider.overrideWithValue(
           createLegacyOrderTestFence(),
         ),
@@ -548,12 +581,17 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
-          businessUseCaseProvider.overrideWithValue(BusinessUseCase(_FakeBusinessRepository())),
+          businessUseCaseProvider.overrideWithValue(
+            BusinessUseCase(_FakeBusinessRepository()),
+          ),
           appDatabaseProvider.overrideWithValue(database),
           cartLocalDataSourceProvider.overrideWithValue(
             CartLocalDataSource(database, ownerUserId: legacyOrderTestUserId),
           ),
           ordersRemoteDataSourceProvider.overrideWithValue(remoteDataSource),
+          orderSubmissionAttemptStoreProvider.overrideWithValue(
+            OrderSubmissionAttemptStore(InMemoryOrderAttemptKeyValueStore()),
+          ),
           accountSessionFenceProvider.overrideWithValue(
             createLegacyOrderTestFence(),
           ),
@@ -645,12 +683,17 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
-          businessUseCaseProvider.overrideWithValue(BusinessUseCase(_FakeBusinessRepository())),
+          businessUseCaseProvider.overrideWithValue(
+            BusinessUseCase(_FakeBusinessRepository()),
+          ),
           appDatabaseProvider.overrideWithValue(database),
           cartLocalDataSourceProvider.overrideWithValue(
             CartLocalDataSource(database, ownerUserId: legacyOrderTestUserId),
           ),
           ordersRemoteDataSourceProvider.overrideWithValue(remoteDataSource),
+          orderSubmissionAttemptStoreProvider.overrideWithValue(
+            OrderSubmissionAttemptStore(InMemoryOrderAttemptKeyValueStore()),
+          ),
           accountSessionFenceProvider.overrideWithValue(
             createLegacyOrderTestFence(),
           ),
@@ -730,12 +773,17 @@ void main() {
 
     final container = ProviderContainer(
       overrides: [
-          businessUseCaseProvider.overrideWithValue(BusinessUseCase(_FakeBusinessRepository())),
+        businessUseCaseProvider.overrideWithValue(
+          BusinessUseCase(_FakeBusinessRepository()),
+        ),
         appDatabaseProvider.overrideWithValue(database),
         cartLocalDataSourceProvider.overrideWithValue(
           CartLocalDataSource(database, ownerUserId: legacyOrderTestUserId),
         ),
         ordersRemoteDataSourceProvider.overrideWithValue(remoteDataSource),
+        orderSubmissionAttemptStoreProvider.overrideWithValue(
+          OrderSubmissionAttemptStore(InMemoryOrderAttemptKeyValueStore()),
+        ),
         accountSessionFenceProvider.overrideWithValue(
           createLegacyOrderTestFence(),
         ),
@@ -785,12 +833,17 @@ void main() {
 
     final container = ProviderContainer(
       overrides: [
-          businessUseCaseProvider.overrideWithValue(BusinessUseCase(_FakeBusinessRepository())),
+        businessUseCaseProvider.overrideWithValue(
+          BusinessUseCase(_FakeBusinessRepository()),
+        ),
         appDatabaseProvider.overrideWithValue(database),
         cartLocalDataSourceProvider.overrideWithValue(
           CartLocalDataSource(database, ownerUserId: legacyOrderTestUserId),
         ),
         ordersRemoteDataSourceProvider.overrideWithValue(remoteDataSource),
+        orderSubmissionAttemptStoreProvider.overrideWithValue(
+          OrderSubmissionAttemptStore(InMemoryOrderAttemptKeyValueStore()),
+        ),
         accountSessionFenceProvider.overrideWithValue(
           createLegacyOrderTestFence(),
         ),
@@ -832,95 +885,89 @@ void main() {
     expect(cart.quantityOf(_supplierAProduct.id), 1);
   });
 
-  testWidgets('retains general notes when order submission fails', (
-    WidgetTester tester,
-  ) async {
-    final database = AppDatabase.forTesting(NativeDatabase.memory());
-    final remoteDataSource = _FakeOrdersRemoteDataSourceFailure();
+  testWidgets(
+    'preserves general notes in the Outbox when server is unavailable',
+    (WidgetTester tester) async {
+      final database = AppDatabase.forTesting(NativeDatabase.memory());
+      final remoteDataSource = _FakeOrdersRemoteDataSourceFailure();
 
-    final container = ProviderContainer(
-      overrides: [
-          businessUseCaseProvider.overrideWithValue(BusinessUseCase(_FakeBusinessRepository())),
-        appDatabaseProvider.overrideWithValue(database),
-        cartLocalDataSourceProvider.overrideWithValue(
-          CartLocalDataSource(database, ownerUserId: legacyOrderTestUserId),
-        ),
-        ordersRemoteDataSourceProvider.overrideWithValue(remoteDataSource),
-        accountSessionFenceProvider.overrideWithValue(
-          createLegacyOrderTestFence(),
-        ),
-        supplierDiscoveryRepositoryProvider.overrideWithValue(
-          const _FakeSupplierDiscoveryRepository(<SupplierCandidateEntity>[
-            _supplierA,
-          ]),
-        ),
-      ],
-    );
+      final container = ProviderContainer(
+        overrides: [
+          businessUseCaseProvider.overrideWithValue(
+            BusinessUseCase(_FakeBusinessRepository()),
+          ),
+          appDatabaseProvider.overrideWithValue(database),
+          cartLocalDataSourceProvider.overrideWithValue(
+            CartLocalDataSource(database, ownerUserId: legacyOrderTestUserId),
+          ),
+          ordersRemoteDataSourceProvider.overrideWithValue(remoteDataSource),
+          orderSubmissionAttemptStoreProvider.overrideWithValue(
+            OrderSubmissionAttemptStore(InMemoryOrderAttemptKeyValueStore()),
+          ),
+          accountSessionFenceProvider.overrideWithValue(
+            createLegacyOrderTestFence(),
+          ),
+          supplierDiscoveryRepositoryProvider.overrideWithValue(
+            const _FakeSupplierDiscoveryRepository(<SupplierCandidateEntity>[
+              _supplierA,
+            ]),
+          ),
+        ],
+      );
 
-    addTearDown(() async {
-      container.dispose();
-      await database.close();
-    });
+      addTearDown(() async {
+        container.dispose();
+        await database.close();
+      });
 
-    final cart = container.read(cartProvider);
+      final cart = container.read(cartProvider);
 
-    cart.addProduct(_supplierAProduct);
+      cart.addProduct(_supplierAProduct);
 
-    await _pumpCartPage(tester, container);
-    await tester.tap(find.widgetWithText(FilledButton, 'إرسال الطلبية'));
-    await _waitForSupplierDialog(tester);
-    await tester.tap(find.widgetWithText(CheckboxListTile, _supplierA.name));
-    await tester.pump();
-    await _confirmSupplierSelection(tester);
+      await _pumpCartPage(tester, container);
+      await tester.tap(find.widgetWithText(FilledButton, 'إرسال الطلبية'));
+      await _waitForSupplierDialog(tester);
+      await tester.tap(find.widgetWithText(CheckboxListTile, _supplierA.name));
+      await tester.pump();
+      await _confirmSupplierSelection(tester);
 
-    // إدخال ملاحظة عربية غير فارغة في حوار المراجعة
-    final notesField = find.byType(TextFormField);
-    expect(notesField, findsOneWidget);
-    await tester.enterText(notesField, 'ملاحظة عند الفشل');
-    await tester.pump();
+      // إدخال ملاحظة عربية غير فارغة في حوار المراجعة
+      final notesField = find.byType(TextFormField);
+      expect(notesField, findsOneWidget);
+      await tester.enterText(notesField, 'ملاحظة عند الفشل');
+      await tester.pump();
 
-    // تنفيذ الإرسال - سيfail لأن Remote Data Source يُحاكي فشل الخادم
-    await _submitReviewDialog(tester);
+      // تنفيذ الإرسال - سيfail لأن Remote Data Source يُحاكي فشل الخادم
+      await _submitReviewDialog(tester);
 
-    // انتظار انتهاء الإرسال (فشل) من خلال مراقبة تغيير حالة OrdersController
-    var submissionFinished = false;
-    for (var attempt = 0; attempt < 100 && !submissionFinished; attempt++) {
-      final state = container.read(ordersProvider).state;
-      if (remoteDataSource.requests.isNotEmpty && !state.isSubmitting) {
-        submissionFinished = true;
-        await tester.pump();
-      } else {
-        await tester.pump(const Duration(milliseconds: 50));
+      // انتظار انتهاء الإرسال (فشل) من خلال مراقبة تغيير حالة OrdersController
+      var submissionFinished = false;
+      for (var attempt = 0; attempt < 100 && !submissionFinished; attempt++) {
+        final state = container.read(ordersProvider).state;
+        if (remoteDataSource.requests.isNotEmpty && !state.isSubmitting) {
+          submissionFinished = true;
+          await tester.pump();
+        } else {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
       }
-    }
-    expect(
-      submissionFinished,
-      isTrue,
-      reason: 'Order submission did not complete before timeout.',
-    );
+      expect(
+        submissionFinished,
+        isTrue,
+        reason: 'Order submission did not complete before timeout.',
+      );
 
-    // تحقق من عدم إنشاء طلب ناجح (محاولة واحدة فقط، لا إعادة إرسال تلقائية)
-    expect(remoteDataSource.requests, hasLength(1));
-    final ordersState = container.read(ordersProvider).state;
-    expect(ordersState.orders, isEmpty);
-
-    // تحقق من بقاء أصناف السلة دون حذف
-    expect(cart.items, hasLength(1));
-    expect(cart.quantityOf(_supplierAProduct.id), 1);
-
-    // إعادة فتح حوار المراجعة بالنقر على إرسال الطلبية مرة أخرى
-    await tester.tap(find.widgetWithText(FilledButton, 'إرسال الطلبية'));
-    await _waitForSupplierDialog(tester);
-    await tester.tap(find.widgetWithText(CheckboxListTile, _supplierA.name));
-    await tester.pump();
-    await _confirmSupplierSelection(tester);
-
-    // تحقق من أن الملاحظة السابقة ما زالت موجودة في حقل الإدخال
-    final notesFieldAgain = find.byType(TextFormField);
-    expect(notesFieldAgain, findsOneWidget);
-    final textField = tester.widget<TextFormField>(notesFieldAgain);
-    expect(textField.controller?.text, 'ملاحظة عند الفشل');
-  });
+      expect(remoteDataSource.requests, hasLength(1));
+      final ordersState = container.read(ordersProvider).state;
+      expect(ordersState.orders, hasLength(1));
+      expect(ordersState.orders.single.id, startsWith('local-order-'));
+      expect(cart.items, isEmpty);
+      final operation = await database
+          .select(database.syncOperations)
+          .getSingle();
+      expect(operation.payloadJson, contains('ملاحظة عند الفشل'));
+    },
+  );
 
   testWidgets('does not submit order from switched cart during review dialog', (
     WidgetTester tester,
@@ -930,12 +977,17 @@ void main() {
 
     final container = ProviderContainer(
       overrides: [
-          businessUseCaseProvider.overrideWithValue(BusinessUseCase(_FakeBusinessRepository())),
+        businessUseCaseProvider.overrideWithValue(
+          BusinessUseCase(_FakeBusinessRepository()),
+        ),
         appDatabaseProvider.overrideWithValue(database),
         cartLocalDataSourceProvider.overrideWithValue(
           CartLocalDataSource(database, ownerUserId: legacyOrderTestUserId),
         ),
         ordersRemoteDataSourceProvider.overrideWithValue(remoteDataSource),
+        orderSubmissionAttemptStoreProvider.overrideWithValue(
+          OrderSubmissionAttemptStore(InMemoryOrderAttemptKeyValueStore()),
+        ),
         accountSessionFenceProvider.overrideWithValue(
           createLegacyOrderTestFence(),
         ),
@@ -991,12 +1043,17 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
-          businessUseCaseProvider.overrideWithValue(BusinessUseCase(_FakeBusinessRepository())),
+          businessUseCaseProvider.overrideWithValue(
+            BusinessUseCase(_FakeBusinessRepository()),
+          ),
           appDatabaseProvider.overrideWithValue(database),
           cartLocalDataSourceProvider.overrideWithValue(
             CartLocalDataSource(database, ownerUserId: legacyOrderTestUserId),
           ),
           ordersRemoteDataSourceProvider.overrideWithValue(remoteDataSource),
+          orderSubmissionAttemptStoreProvider.overrideWithValue(
+            OrderSubmissionAttemptStore(InMemoryOrderAttemptKeyValueStore()),
+          ),
           accountSessionFenceProvider.overrideWithValue(
             createAlwaysNewSessionFence(),
           ),
@@ -1054,12 +1111,17 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
-          businessUseCaseProvider.overrideWithValue(BusinessUseCase(_FakeBusinessRepository())),
+          businessUseCaseProvider.overrideWithValue(
+            BusinessUseCase(_FakeBusinessRepository()),
+          ),
           appDatabaseProvider.overrideWithValue(database),
           cartLocalDataSourceProvider.overrideWithValue(
             CartLocalDataSource(database, ownerUserId: legacyOrderTestUserId),
           ),
           ordersRemoteDataSourceProvider.overrideWithValue(remoteDataSource),
+          orderSubmissionAttemptStoreProvider.overrideWithValue(
+            OrderSubmissionAttemptStore(InMemoryOrderAttemptKeyValueStore()),
+          ),
           accountSessionFenceProvider.overrideWithValue(fence),
           supplierDiscoveryRepositoryProvider.overrideWithValue(
             const _FakeSupplierDiscoveryRepository(<SupplierCandidateEntity>[
@@ -1145,162 +1207,59 @@ void main() {
     },
   );
 
-  testWidgets('isolates failed order notes between account sessions', (
-    WidgetTester tester,
-  ) async {
-    final database = AppDatabase.forTesting(NativeDatabase.memory());
-    final remoteDataSource = _FakeOrdersRemoteDataSourceFailure();
+  testWidgets(
+    'retains failed-response notes only in the owning account Outbox',
+    (WidgetTester tester) async {
+      final database = AppDatabase.forTesting(NativeDatabase.memory());
+      final remoteDataSource = _FakeOrdersRemoteDataSourceFailure();
 
-    final sessionA = _makeSession(legacyOrderTestUserId);
-    final sessionB = _makeSession('phase2-account-b');
-    var currentSession = sessionA;
-    final fence = AccountSessionFence(() => currentSession);
+      final sessionA = _makeSession(legacyOrderTestUserId);
+      final sessionB = _makeSession('phase2-account-b');
+      var currentSession = sessionA;
+      final fence = AccountSessionFence(() => currentSession);
 
-    final container = ProviderContainer(
-      overrides: [
-          businessUseCaseProvider.overrideWithValue(BusinessUseCase(_FakeBusinessRepository())),
-        appDatabaseProvider.overrideWithValue(database),
-        cartLocalDataSourceProvider.overrideWithValue(
-          CartLocalDataSource(database, ownerUserId: legacyOrderTestUserId),
-        ),
-        ordersRemoteDataSourceProvider.overrideWithValue(remoteDataSource),
-        accountSessionFenceProvider.overrideWithValue(fence),
-        supplierDiscoveryRepositoryProvider.overrideWithValue(
-          const _FakeSupplierDiscoveryRepository(<SupplierCandidateEntity>[
-            _supplierA,
-          ]),
-        ),
-      ],
-    );
+      final container = ProviderContainer(
+        overrides: [
+          businessUseCaseProvider.overrideWithValue(
+            BusinessUseCase(_FakeBusinessRepository()),
+          ),
+          appDatabaseProvider.overrideWithValue(database),
+          cartLocalDataSourceProvider.overrideWithValue(
+            CartLocalDataSource(database, ownerUserId: legacyOrderTestUserId),
+          ),
+          ordersRemoteDataSourceProvider.overrideWithValue(remoteDataSource),
+          orderSubmissionAttemptStoreProvider.overrideWithValue(
+            OrderSubmissionAttemptStore(InMemoryOrderAttemptKeyValueStore()),
+          ),
+          accountSessionFenceProvider.overrideWithValue(fence),
+          supplierDiscoveryRepositoryProvider.overrideWithValue(
+            const _FakeSupplierDiscoveryRepository(<SupplierCandidateEntity>[
+              _supplierA,
+            ]),
+          ),
+        ],
+      );
 
-    addTearDown(() async {
-      container.dispose();
-      await database.close();
-    });
+      addTearDown(() async {
+        container.dispose();
+        await database.close();
+      });
 
-    final cart = container.read(cartProvider);
-    cart.addProduct(_supplierAProduct);
+      final cart = container.read(cartProvider);
+      cart.addProduct(_supplierAProduct);
 
-    await _pumpCartPage(tester, container);
+      await _pumpCartPage(tester, container);
 
-    const privateNote = 'Private draft for account A only';
+      const privateNote = 'Private draft for account A only';
 
-    final leaseA = fence.capture();
-    expect(leaseA.isCurrent, isTrue);
+      final leaseA = fence.capture();
+      expect(leaseA.isCurrent, isTrue);
 
-    await _openReview(tester);
+      await _openReview(tester);
 
-    await tester.enterText(find.byType(TextFormField), privateNote);
-    await tester.pump();
-    expect(_readNotes(tester), privateNote);
-
-    await _submitReviewDialog(tester);
-
-    var finished = false;
-
-    for (var attempt = 0; attempt < 100; attempt++) {
-      final state = container.read(ordersProvider).state;
-      if (remoteDataSource.requests.isNotEmpty && !state.isSubmitting) {
-        finished = true;
-        break;
-      }
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-
-    expect(finished, isTrue);
-    await tester.pumpAndSettle();
-
-    expect(remoteDataSource.requests, hasLength(1));
-    expect(container.read(ordersProvider).state.orders, isEmpty);
-    expect(cart.items, hasLength(1));
-
-    // Verify that account A can recover its own failed draft.
-    await _openReview(tester);
-
-    final restoredForA = _readNotes(tester);
-    expect(restoredForA, privateNote);
-
-    // Close without submitting another request.
-    final dialogContext = tester.element(find.byType(AlertDialog));
-    Navigator.of(dialogContext).pop();
-    await tester.pumpAndSettle();
-
-    expect(find.byType(AlertDialog), findsNothing);
-    expect(remoteDataSource.requests, hasLength(1));
-
-    // Change the authenticated session while keeping the same container.
-    currentSession = sessionB;
-    await tester.pump();
-
-    expect(leaseA.isCurrent, isFalse);
-
-    final leaseB = fence.capture();
-    expect(leaseB.isCurrent, isTrue);
-    expect(leaseB.ownerUserId, sessionB.user.id);
-    expect(sessionA.user.id, isNot(sessionB.user.id));
-
-    await _openReview(tester);
-
-    final notesForB = _readNotes(tester);
-
-    expect(
-      notesForB,
-      isEmpty,
-      reason: 'Account B must not see account A failed submission notes.',
-    );
-
-    expect(remoteDataSource.requests, hasLength(1));
-    expect(leaseB.isCurrent, isTrue);
-  });
-
-  testWidgets('isolates failed order notes between carts of the same account', (
-    WidgetTester tester,
-  ) async {
-    final database = AppDatabase.forTesting(NativeDatabase.memory());
-    final remoteDataSource = _RetryOrdersRemoteDataSource();
-
-    final container = ProviderContainer(
-      overrides: [
-          businessUseCaseProvider.overrideWithValue(BusinessUseCase(_FakeBusinessRepository())),
-        appDatabaseProvider.overrideWithValue(database),
-        cartLocalDataSourceProvider.overrideWithValue(
-          CartLocalDataSource(database, ownerUserId: legacyOrderTestUserId),
-        ),
-        ordersRemoteDataSourceProvider.overrideWithValue(remoteDataSource),
-        accountSessionFenceProvider.overrideWithValue(
-          createLegacyOrderTestFence(),
-        ),
-        supplierDiscoveryRepositoryProvider.overrideWithValue(
-          const _FakeSupplierDiscoveryRepository(<SupplierCandidateEntity>[
-            _supplierA,
-          ]),
-        ),
-      ],
-    );
-
-    addTearDown(() async {
-      container.dispose();
-      await database.close();
-    });
-
-    final cart = container.read(cartProvider);
-
-    cart.addProduct(_supplierAProduct);
-
-    await _pumpCartPage(tester, container);
-
-    Future<void> closeReview() async {
-      final dialog = find.byType(AlertDialog);
-      expect(dialog, findsOneWidget);
-      Navigator.of(tester.element(dialog)).pop();
-      await tester.pumpAndSettle();
-      expect(dialog, findsNothing);
-    }
-
-    Future<void> failSubmission(String note, int expectedCount) async {
-      await tester.enterText(find.byType(TextFormField), note);
+      await tester.enterText(find.byType(TextFormField), privateNote);
       await tester.pump();
-      expect(_readNotes(tester), note);
+      expect(_readNotes(tester), privateNote);
 
       await _submitReviewDialog(tester);
 
@@ -1308,146 +1267,137 @@ void main() {
 
       for (var attempt = 0; attempt < 100; attempt++) {
         final state = container.read(ordersProvider).state;
-
-        if (remoteDataSource.requests.length == expectedCount &&
-            !state.isSubmitting) {
+        if (remoteDataSource.requests.isNotEmpty && !state.isSubmitting) {
           finished = true;
           break;
         }
-
         await tester.pump(const Duration(milliseconds: 50));
       }
 
       expect(finished, isTrue);
       await tester.pumpAndSettle();
 
-      expect(remoteDataSource.requests, hasLength(expectedCount));
-      expect(remoteDataSource.requests.last.notes, note);
+      expect(remoteDataSource.requests, hasLength(1));
+      expect(container.read(ordersProvider).state.orders, hasLength(1));
+      expect(cart.items, isEmpty);
+      final operation = await database
+          .select(database.syncOperations)
+          .getSingle();
+      expect(operation.ownerUserId, sessionA.user.id);
+      expect(operation.payloadJson, contains(privateNote));
+
+      // Change the authenticated session while keeping the same container.
+      currentSession = sessionB;
+      await tester.pump();
+
+      expect(leaseA.isCurrent, isFalse);
+
+      final leaseB = fence.capture();
+      expect(leaseB.isCurrent, isTrue);
+      expect(leaseB.ownerUserId, sessionB.user.id);
+      expect(sessionA.user.id, isNot(sessionB.user.id));
+
+      final ordersForB = await OrdersLocalDataSource(
+        database,
+        sessionFence: fence,
+      ).getOrders();
+      expect(ordersForB, isEmpty);
+      expect(remoteDataSource.requests, hasLength(1));
+      expect(leaseB.isCurrent, isTrue);
+    },
+  );
+
+  testWidgets(
+    'preserves independent notes for queued orders from separate carts',
+    (WidgetTester tester) async {
+      final database = AppDatabase.forTesting(NativeDatabase.memory());
+      final remoteDataSource = _RetryOrdersRemoteDataSource();
+
+      final container = ProviderContainer(
+        overrides: [
+          businessUseCaseProvider.overrideWithValue(
+            BusinessUseCase(_FakeBusinessRepository()),
+          ),
+          appDatabaseProvider.overrideWithValue(database),
+          cartLocalDataSourceProvider.overrideWithValue(
+            CartLocalDataSource(database, ownerUserId: legacyOrderTestUserId),
+          ),
+          ordersRemoteDataSourceProvider.overrideWithValue(remoteDataSource),
+          orderSubmissionAttemptStoreProvider.overrideWithValue(
+            OrderSubmissionAttemptStore(InMemoryOrderAttemptKeyValueStore()),
+          ),
+          accountSessionFenceProvider.overrideWithValue(
+            createLegacyOrderTestFence(),
+          ),
+          supplierDiscoveryRepositoryProvider.overrideWithValue(
+            const _FakeSupplierDiscoveryRepository(<SupplierCandidateEntity>[
+              _supplierA,
+            ]),
+          ),
+        ],
+      );
+
+      addTearDown(() async {
+        container.dispose();
+        await database.close();
+      });
+
+      final cart = container.read(cartProvider);
+
+      cart.addProduct(_supplierAProduct);
+
+      await _pumpCartPage(tester, container);
+
+      const firstNote = 'Private draft for cart one';
+      const secondNote = 'Private draft for cart two';
+
+      await cart.ready;
+
+      final firstCartId = cart.activeCartId;
+      expect(firstCartId, isNotNull);
+
+      await _openReview(tester);
+      expect(_readNotes(tester), isEmpty);
+      await tester.enterText(find.byType(TextFormField), firstNote);
+      await tester.pump();
+      await _submitReviewDialog(tester);
+      await _waitForSubmission(tester, container, remoteDataSource);
+      expect(cart.items, isEmpty);
+
+      final firstOperation =
+          (await database.select(database.syncOperations).get()).single;
+      expect(firstOperation.payloadJson, contains(firstNote));
+
+      final secondCart = await cart.createCartAndActivate('Second cart');
+      expect(secondCart.id, isNot(firstCartId));
+      expect(cart.activeCartId, secondCart.id);
+      expect(cart.isSwitching, isFalse);
+
+      cart.addProduct(_supplierAProduct);
+      await tester.pumpAndSettle();
       expect(cart.items, hasLength(1));
-      expect(find.byType(AlertDialog), findsNothing);
-    }
 
-    const firstNote = 'Private draft for cart one';
-    const secondNote = 'Private draft for cart two';
+      await _openReview(tester);
+      expect(_readNotes(tester), isEmpty);
+      await tester.enterText(find.byType(TextFormField), secondNote);
+      await tester.pump();
+      await _submitReviewDialog(tester);
+      await _waitForSubmission(tester, container, remoteDataSource);
+      expect(remoteDataSource.requests, hasLength(2));
+      expect(cart.activeCartId, secondCart.id);
+      expect(cart.items, isEmpty);
 
-    await cart.ready;
-
-    final firstCartId = cart.activeCartId;
-    expect(firstCartId, isNotNull);
-
-    // Save the first cart draft after a failed submission.
-    await _openReview(tester);
-    expect(_readNotes(tester), isEmpty);
-    await failSubmission(firstNote, 1);
-
-    // Create another cart within the same account.
-    final secondCart = await cart.createCartAndActivate('Second cart');
-
-    expect(secondCart.id, isNot(firstCartId));
-    expect(cart.activeCartId, secondCart.id);
-    expect(cart.isSwitching, isFalse);
-
-    cart.addProduct(_supplierAProduct);
-    await tester.pumpAndSettle();
-
-    expect(cart.items, hasLength(1));
-
-    // The second cart must not inherit the first draft.
-    await _openReview(tester);
-
-    expect(
-      _readNotes(tester),
-      isEmpty,
-      reason: 'The second cart must not inherit the first cart draft.',
-    );
-
-    await failSubmission(secondNote, 2);
-
-    // Recover the original draft from the first cart.
-    await cart.switchToCart(firstCartId!);
-    await tester.pumpAndSettle();
-
-    expect(cart.activeCartId, firstCartId);
-    expect(cart.isSwitching, isFalse);
-    expect(cart.items, hasLength(1));
-
-    await _openReview(tester);
-
-    expect(_readNotes(tester), firstNote);
-    expect(_readNotes(tester), isNot(secondNote));
-
-    await closeReview();
-
-    // Recover the second cart's independent draft.
-    await cart.switchToCart(secondCart.id);
-    await tester.pumpAndSettle();
-
-    expect(cart.activeCartId, secondCart.id);
-    expect(cart.isSwitching, isFalse);
-    expect(cart.items, hasLength(1));
-
-    await _openReview(tester);
-
-    expect(_readNotes(tester), secondNote);
-    expect(_readNotes(tester), isNot(firstNote));
-    expect(remoteDataSource.requests, hasLength(2));
-
-    // Retry the second cart successfully without changing its draft.
-    remoteDataSource.allowSuccess = true;
-
-    await _submitReviewDialog(tester);
-
-    var successFinished = false;
-
-    for (var attempt = 0; attempt < 100; attempt++) {
-      final state = container.read(ordersProvider).state;
-
-      if (remoteDataSource.requests.length == 3 &&
-          !state.isSubmitting &&
-          cart.items.isEmpty) {
-        successFinished = true;
-        break;
-      }
-
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-
-    expect(successFinished, isTrue);
-    await tester.pumpAndSettle();
-
-    expect(remoteDataSource.requests, hasLength(3));
-    expect(remoteDataSource.requests.last.notes, secondNote);
-    expect(cart.activeCartId, secondCart.id);
-    expect(cart.items, isEmpty);
-
-    // A new order in the same cart must start without the old draft.
-    cart.addProduct(_supplierAProduct);
-    await tester.pumpAndSettle();
-
-    await _openReview(tester);
-
-    expect(
-      _readNotes(tester),
-      isEmpty,
-      reason: 'Successful submission must remove its own draft.',
-    );
-
-    await closeReview();
-
-    // Success in cart two must not delete cart one's draft.
-    await cart.switchToCart(firstCartId);
-    await tester.pumpAndSettle();
-
-    expect(cart.activeCartId, firstCartId);
-    expect(cart.items, hasLength(1));
-
-    await _openReview(tester);
-
-    expect(_readNotes(tester), firstNote);
-    expect(remoteDataSource.requests, hasLength(3));
-
-    await closeReview();
-  });
+      final operations = await database.select(database.syncOperations).get();
+      final payloadNotes = operations
+          .map(
+            (operation) =>
+                (jsonDecode(operation.payloadJson)
+                    as Map<String, dynamic>)['notes'],
+          )
+          .toSet();
+      expect(payloadNotes, {firstNote, secondNote});
+    },
+  );
 }
 
 AuthSessionEntity _makeSession(String id) {
@@ -1725,12 +1675,12 @@ final class _FakeOrdersRemoteDataSourceFailure implements OrdersDataSource {
 class _FakeBusinessRepository implements BusinessRepository {
   @override
   Future<List<BusinessEntity>> getAccessibleBusinesses() async => const [
-        BusinessEntity(
-          id: 'buyer-biz-1',
-          name: 'Test Buyer Business',
-          roleCodes: ['owner'],
-        ),
-      ];
+    BusinessEntity(
+      id: 'buyer-biz-1',
+      name: 'Test Buyer Business',
+      roleCodes: ['owner'],
+    ),
+  ];
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

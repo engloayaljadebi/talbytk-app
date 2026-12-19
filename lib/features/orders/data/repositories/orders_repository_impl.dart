@@ -28,6 +28,7 @@ class OrdersRepositoryImpl
   bool _usingLocalPaging = false;
   int _pagingEpoch = 0;
   int _nextPage = 1;
+  DateTime? _snapshotStartedAt;
   int? _expectedTotal;
   int? _expectedLastPage;
   final List<OrderModel> _serverPageBuffer = <OrderModel>[];
@@ -61,6 +62,7 @@ class OrdersRepositoryImpl
     if (page == 1) {
       _pagingEpoch++;
       _nextPage = 1;
+      _snapshotStartedAt = DateTime.now().toUtc();
       _usingLocalPaging = false;
       _expectedTotal = null;
       _expectedLastPage = null;
@@ -111,6 +113,7 @@ class OrdersRepositoryImpl
         lease.ensureCurrent();
         await localDataSource.replaceServerSnapshotPreservingPendingCreates(
           List<OrderModel>.unmodifiable(candidate),
+          snapshotStartedAt: _snapshotStartedAt,
         );
         lease.ensureCurrent();
       }
@@ -172,6 +175,8 @@ class OrdersRepositoryImpl
   Future<List<OrderEntity>> getOrders() async {
     final lease = _sessionFence.capture();
     final remote = remoteDataSource;
+    final refreshEpoch = _pagingEpoch;
+    final snapshotStartedAt = DateTime.now().toUtc();
 
     if (remote != null) {
       try {
@@ -181,9 +186,12 @@ class OrdersRepositoryImpl
 
         lease.ensureCurrent();
 
-        await localDataSource.replaceServerSnapshotPreservingPendingCreates(
-          remoteOrders,
-        );
+        if (refreshEpoch == _pagingEpoch) {
+          await localDataSource.replaceServerSnapshotPreservingPendingCreates(
+            remoteOrders,
+            snapshotStartedAt: snapshotStartedAt,
+          );
+        }
 
         lease.ensureCurrent();
       } catch (error) {
@@ -207,11 +215,8 @@ class OrdersRepositoryImpl
   @override
   Future<OrderEntity> createOrder(CreateOrderRequest request) async {
     final lease = _sessionFence.capture();
-
-    final remote = remoteDataSource;
-    if (remote == null) {
-      throw StateError('Online order submission requires a remote datasource.');
-    }
+    // Cancel a server snapshot that began before this local-first submission.
+    _pagingEpoch++;
 
     final resolvedKey = request.idempotencyKey.trim().isNotEmpty
         ? request.idempotencyKey.trim()
@@ -223,56 +228,28 @@ class OrdersRepositoryImpl
 
     lease.ensureCurrent();
 
-    final OrderModel remoteOrder = await remote.createOrder(createModel);
-
+    final OrderModel localOrder = await localDataSource.createOrder(
+      createModel,
+    );
     lease.ensureCurrent();
-
-    try {
-      await localDataSource.saveOrder(remoteOrder);
-    } catch (_) {
-      // Server confirmed the order; local cache failure must not fail the order
-      // or encourage duplicate submission.
-      lease.ensureCurrent();
-    }
-
-    return OrdersMapper.toEntity(remoteOrder);
+    return OrdersMapper.toEntity(localOrder);
   }
 
   bool _shouldUseLocalReadFallback(Object error) {
-    if (_isConnectivityFailure(error)) {
-      return true;
-    }
-
-    if (error is! DioException || error.type != DioExceptionType.badResponse) {
-      return false;
-    }
-
-    final int? statusCode = error.response?.statusCode;
-
-    if (statusCode == null) {
-      return false;
-    }
-
-    return statusCode == 408 || statusCode == 429 || statusCode >= 500;
-  }
-
-  bool _isConnectivityFailure(Object error) {
-    if (error is! DioException) {
-      return false;
-    }
-
-    switch (error.type) {
-      case DioExceptionType.connectionTimeout:
-      case DioExceptionType.sendTimeout:
-      case DioExceptionType.receiveTimeout:
-      case DioExceptionType.connectionError:
+    if (error is DioException) {
+      if (error.type == DioExceptionType.connectionTimeout ||
+          error.type == DioExceptionType.sendTimeout ||
+          error.type == DioExceptionType.receiveTimeout ||
+          error.type == DioExceptionType.connectionError ||
+          (error.type == DioExceptionType.unknown &&
+              error.error is SocketException)) {
         return true;
-
-      case DioExceptionType.unknown:
-        return error.error is SocketException;
-
-      default:
-        return false;
+      }
+      if (error.type != DioExceptionType.badResponse) return false;
+      final statusCode = error.response?.statusCode;
+      return statusCode != null &&
+          (statusCode == 408 || statusCode == 429 || statusCode >= 500);
     }
+    return false;
   }
 }

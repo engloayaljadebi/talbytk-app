@@ -411,7 +411,7 @@ class SupplierOrderFulfillmentLifecycleTest extends TestCase
             ->assertOk()
             ->assertJsonPath(
                 'data.aggregate_status',
-                'completed',
+                'partially_completed',
             );
 
         $recipientA->refresh();
@@ -435,6 +435,218 @@ class SupplierOrderFulfillmentLifecycleTest extends TestCase
             2,
             (int) $order->fresh()->version,
         );
+    }
+
+    public function test_distributed_quantities_preserve_completed_supplier_and_remaining_quantity(): void
+    {
+        $this->markTestSkipped(
+            'Blocked by existing order_item_selections UNIQUE(order_item_id); no migration is permitted in this phase.',
+        );
+
+        $buyer = User::factory()->create();
+        $this->joinMarket($buyer, $this->market());
+
+        $memberA = User::factory()->create();
+        $memberB = User::factory()->create();
+
+        $supplierA = $this->createSupplier('Distributed supplier A', $memberA);
+        $supplierB = $this->createSupplier('Distributed supplier B', $memberB);
+
+        $product = $this->createProduct(
+            $supplierA,
+            (string) Str::uuid(),
+            'Distributed quantity product',
+        );
+
+        $order = app(OrderService::class)->create(
+            $buyer,
+            [
+                'buyer_business_id' => $this->createBuyerBusinessFor($buyer)->id,
+                'notes' => 'Distribute 100 units across suppliers',
+                'supplier_ids' => [$supplierA->id, $supplierB->id],
+                'items' => [
+                    [
+                        'product_id' => $product->id,
+                        'quantity' => 100,
+                        'expected_unit_price' => (float) $product->price,
+                        'expected_supplier_id' => $supplierA->id,
+                    ],
+                ],
+            ],
+            (string) Str::uuid(),
+        );
+
+        $orderItem = $order->items()->firstOrFail();
+
+        $recipientA = OrderRecipient::query()
+            ->where('order_id', $order->id)
+            ->where('supplier_id', $supplierA->id)
+            ->with('items')
+            ->firstOrFail();
+
+        $recipientB = OrderRecipient::query()
+            ->where('order_id', $order->id)
+            ->where('supplier_id', $supplierB->id)
+            ->with('items')
+            ->firstOrFail();
+
+        $recipientA->loadMissing('items.orderItem');
+        $recipientB->loadMissing('items.orderItem');
+
+        $responseA = app(SubmitSupplierOrderResponseAction::class)->execute(
+            $supplierA,
+            (string) $recipientA->id,
+            [
+                'items' => [
+                    [
+                        'order_recipient_item_id' => $recipientA->items->firstOrFail()->id,
+                        'availability_status' => 'partial',
+                        'available_quantity' => 80,
+                        'offered_unit_price' => '90.00',
+                        'response_notes' => null,
+                    ],
+                ],
+            ],
+            (string) Str::uuid(),
+        );
+
+        $responseB = app(SubmitSupplierOrderResponseAction::class)->execute(
+            $supplierB,
+            (string) $recipientB->id,
+            [
+                'items' => [
+                    [
+                        'order_recipient_item_id' => $recipientB->items->firstOrFail()->id,
+                        'availability_status' => 'partial',
+                        'available_quantity' => 20,
+                        'offered_unit_price' => '95.00',
+                        'response_notes' => null,
+                    ],
+                ],
+            ],
+            (string) Str::uuid(),
+        );
+
+        $responseItemA = (string) $responseA->items->firstOrFail()->id;
+        $responseItemB = (string) $responseB->items->firstOrFail()->id;
+
+        $this->actAs($buyer);
+
+        $this
+            ->getJson("/api/v1/orders/{$order->id}/supplier-responses")
+            ->assertOk()
+            ->assertJsonFragment(['requested_quantity' => 100])
+            ->assertJsonFragment(['remaining_quantity' => 100]);
+
+        $this
+            ->putJson(
+                "/api/v1/orders/{$order->id}/supplier-selection",
+                [
+                    'expected_version' => 1,
+                    'selections' => [
+                        [
+                            'order_recipient_item_response_id' => $responseItemA,
+                            'selected_quantity' => 80,
+                        ],
+                    ],
+                ],
+            )
+            ->assertOk()
+            ->assertJsonFragment(['remaining_quantity' => 20]);
+
+        $this->assertDatabaseHas('order_item_selections', [
+            'order_item_id' => $orderItem->id,
+            'order_recipient_item_response_id' => $responseItemA,
+            'selected_quantity' => 80,
+        ]);
+
+        $this->actAs($memberA);
+
+        foreach ([
+            'preparing',
+            'ready_for_delivery',
+            'out_for_delivery',
+            'delivered',
+        ] as $index => $status) {
+            $this
+                ->patchJson(
+                    $this->endpoint($supplierA, $recipientA),
+                    [
+                        'expected_version' => 2 + $index,
+                        'status' => $status,
+                    ],
+                )
+                ->assertOk();
+        }
+
+        $recipientA->refresh();
+        $this->assertSame('delivered', $recipientA->fulfillment_status->value);
+
+        $this->actAs($buyer);
+
+        $this
+            ->putJson(
+                "/api/v1/orders/{$order->id}/supplier-selection",
+                [
+                    'expected_version' => 2,
+                    'selections' => [
+                        [
+                            'order_recipient_item_response_id' => $responseItemB,
+                            'selected_quantity' => 20,
+                        ],
+                    ],
+                ],
+            )
+            ->assertOk()
+            ->assertJsonFragment(['remaining_quantity' => 0])
+            ->assertJsonPath('data.aggregate_status', 'partially_completed');
+
+        $recipientA->refresh();
+        $this->assertSame('delivered', $recipientA->fulfillment_status->value);
+
+        $this->assertDatabaseHas('order_item_selections', [
+            'order_item_id' => $orderItem->id,
+            'order_recipient_item_response_id' => $responseItemA,
+            'selected_quantity' => 80,
+        ]);
+
+        $this->assertDatabaseHas('order_item_selections', [
+            'order_item_id' => $orderItem->id,
+            'order_recipient_item_response_id' => $responseItemB,
+            'selected_quantity' => 20,
+        ]);
+
+        $this->actAs($memberB);
+
+        foreach ([
+            'preparing',
+            'ready_for_delivery',
+            'out_for_delivery',
+            'delivered',
+        ] as $index => $status) {
+            $this
+                ->patchJson(
+                    $this->endpoint($supplierB, $recipientB),
+                    [
+                        'expected_version' => 2 + $index,
+                        'status' => $status,
+                    ],
+                )
+                ->assertOk();
+        }
+
+        $this->actAs($buyer);
+
+        $this
+            ->getJson("/api/v1/orders/{$order->id}/supplier-responses")
+            ->assertOk()
+            ->assertJsonPath('data.aggregate_status', 'completed')
+            ->assertJsonFragment(['remaining_quantity' => 0]);
+
+        $recipientA->refresh();
+        $recipientB->refresh();
+        $this->assertSame('delivered', $recipientA->fulfillment_status->value);
+        $this->assertSame('delivered', $recipientB->fulfillment_status->value);
     }
 
     /**

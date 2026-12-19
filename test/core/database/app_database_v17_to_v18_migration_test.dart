@@ -178,13 +178,13 @@ void main() {
 
     try {
       await upgraded.customSelect('SELECT 1;').get();
-      expect(upgraded.schemaVersion, 22);
+      expect(upgraded.schemaVersion, 23);
 
       final version = await upgraded
           .customSelect('PRAGMA user_version;')
           .getSingle();
 
-      expect(version.read<int>('user_version'), 22);
+      expect(version.read<int>('user_version'), 23);
     } finally {
       await upgraded.close();
     }
@@ -285,7 +285,7 @@ void main() {
         ),
       );
 
-      expect(migrated.select('PRAGMA user_version;').single.values.single, 22);
+      expect(migrated.select('PRAGMA user_version;').single.values.single, 23);
 
       expect(
         migrated.select('PRAGMA integrity_check;').single.values.single,

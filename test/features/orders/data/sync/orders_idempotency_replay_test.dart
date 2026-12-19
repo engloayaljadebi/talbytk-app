@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
+import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:talbytk/core/database/app_database.dart';
@@ -6,6 +9,7 @@ import 'package:talbytk/features/orders/data/datasources/local/orders_local_data
 import 'package:talbytk/features/orders/data/datasources/orders_datasource.dart';
 import 'package:talbytk/features/orders/data/models/orders_model.dart';
 import 'package:talbytk/features/orders/data/repositories/orders_repository_impl.dart';
+import 'package:talbytk/features/orders/data/sync/orders_sync_coordinator.dart';
 import 'package:talbytk/features/orders/domain/entities/orders_entity.dart';
 import '../../../../support/legacy_order_test_fence.dart';
 
@@ -19,9 +23,10 @@ void main() {
 
       addTearDown(database.close);
 
+      final fence = createLegacyOrderTestFence();
       final OrdersLocalDataSource localDataSource = OrdersLocalDataSource(
         database,
-        sessionFence: createLegacyOrderTestFence(),
+        sessionFence: fence,
       );
 
       final _LostResponseThenReplayOrdersDataSource remoteDataSource =
@@ -29,7 +34,7 @@ void main() {
 
       final OrdersRepositoryImpl repository = OrdersRepositoryImpl(
         localDataSource,
-        sessionFence: createLegacyOrderTestFence(),
+        sessionFence: fence,
         remoteDataSource: remoteDataSource,
       );
 
@@ -57,49 +62,52 @@ void main() {
         ],
       );
 
-      /*
-       * The fake server commits the first request but deliberately loses
-       * the response. The repository therefore observes a connectivity
-       * failure and queues the same logical operation locally.
-       */
-      await expectLater(
-        repository.createOrder(
-          CreateOrderRequest(
-            buyerBusinessId: request.buyerBusinessId,
-            supplierIds: request.supplierIds,
-            notes: request.notes,
-            idempotencyKey: 'manual-retry-key-1',
-            items: request.items,
-          ),
-        ),
-        throwsA(isA<DioException>()),
-      );
-
-      expect(remoteDataSource.createRequests, hasLength(1));
-      expect(remoteDataSource.serverCreateCount, 1);
-
-      final String firstAttemptKey =
-          remoteDataSource.createRequests.single.idempotencyKey;
-      expect(firstAttemptKey, 'manual-retry-key-1');
-
-      final operationsBeforeReplay = await database
-          .select(database.syncOperations)
-          .get();
-      expect(operationsBeforeReplay, isEmpty);
-
-      final OrderEntity replayedOrder = await repository.createOrder(
+      final queuedOrder = await repository.createOrder(
         CreateOrderRequest(
           buyerBusinessId: request.buyerBusinessId,
           supplierIds: request.supplierIds,
           notes: request.notes,
-          idempotencyKey: firstAttemptKey,
+          idempotencyKey: 'manual-retry-key-1',
           items: request.items,
         ),
       );
-      expect(replayedOrder.id, 'server-order-1');
+      final coordinator = OrdersSyncCoordinator(
+        sessionFence: fence,
+        database: database,
+        localDataSource: localDataSource,
+        remoteDataSource: remoteDataSource,
+      );
+
+      await coordinator.syncPendingOrders();
+      expect(remoteDataSource.createRequests, hasLength(1));
+      expect(remoteDataSource.serverCreateCount, 1);
+      final operation = await database
+          .select(database.syncOperations)
+          .getSingle();
+      final payload = jsonDecode(operation.payloadJson) as Map<String, dynamic>;
+      expect(payload['idempotencyKey'], 'manual-retry-key-1');
+
+      await (database.update(
+        database.syncOperations,
+      )..where((table) => table.id.equals(operation.id))).write(
+        SyncOperationsCompanion(
+          nextAttemptAt: Value(
+            DateTime.now().toUtc().subtract(const Duration(seconds: 1)),
+          ),
+        ),
+      );
+      final result = await coordinator.syncPendingOrders();
+
+      expect(result[queuedOrder.id]?.id, 'server-order-1');
       expect(remoteDataSource.serverCreateCount, 1);
       expect(remoteDataSource.createRequests, hasLength(2));
-      return;
+      expect(
+        remoteDataSource.createRequests
+            .map((request) => request.idempotencyKey)
+            .toSet(),
+        {'manual-retry-key-1'},
+      );
+      expect(await database.select(database.syncOperations).get(), isEmpty);
     },
   );
 }

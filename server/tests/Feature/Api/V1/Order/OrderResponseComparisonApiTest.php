@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api\V1\Order;
 
+use App\Actions\Order\SelectOrderSupplierResponsesAction;
 use App\Models\Business;
 use App\Models\Order;
 use App\Models\OrderRecipient;
@@ -12,6 +13,7 @@ use Database\Seeders\BusinessCapabilitySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\CreatesBuyerBusiness;
@@ -123,6 +125,11 @@ class OrderResponseComparisonApiTest extends TestCase
         $this->actAs($buyer);
 
         $this
+            ->getJson($this->comparisonEndpoint($order))
+            ->assertOk()
+            ->assertJsonPath('data.items.0.remaining_quantity', 2);
+
+        $this
             ->putJson(
                 $this->selectionEndpoint($order),
                 [
@@ -147,6 +154,10 @@ class OrderResponseComparisonApiTest extends TestCase
             )
             ->assertJsonPath(
                 'data.items.0.selection.selected_quantity',
+                1,
+            )
+            ->assertJsonPath(
+                'data.items.0.remaining_quantity',
                 1,
             );
 
@@ -440,6 +451,95 @@ class OrderResponseComparisonApiTest extends TestCase
             1,
             (int) $order->fresh()->version,
         );
+    }
+
+    #[DataProvider('invalidSelectedQuantityProvider')]
+    public function test_selected_quantity_must_be_greater_than_zero(
+        int $selectedQuantity,
+    ): void {
+        [$buyer, $member, $supplier, $order, $recipient, $recipientItem]
+            = $this->fixture();
+
+        $responseItemId = $this->submitSupplierResponse(
+            $member,
+            $supplier,
+            $recipient,
+            $recipientItem->id,
+            status: 'partial',
+            availableQuantity: 1,
+            offeredUnitPrice: '80.00',
+        );
+
+        $this->actAs($buyer);
+
+        $this
+            ->putJson(
+                $this->selectionEndpoint($order),
+                $this->selectionPayload(
+                    $responseItemId,
+                    expectedVersion: 1,
+                    selectedQuantity: $selectedQuantity,
+                ),
+            )
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors([
+                'selections.0.selected_quantity',
+            ]);
+
+        $this->assertDatabaseCount('order_item_selections', 0);
+        $this->assertSame(1, (int) $order->fresh()->version);
+    }
+
+    public static function invalidSelectedQuantityProvider(): array
+    {
+        return [
+            'zero' => [0],
+            'negative' => [-1],
+        ];
+    }
+
+    #[DataProvider('invalidSelectedQuantityProvider')]
+    public function test_direct_action_rejects_non_positive_selected_quantity(
+        int $selectedQuantity,
+    ): void {
+        [$buyer, $member, $supplier, $order, $recipient, $recipientItem]
+            = $this->fixture();
+
+        $responseItemId = $this->submitSupplierResponse(
+            $member,
+            $supplier,
+            $recipient,
+            $recipientItem->id,
+            status: 'partial',
+            availableQuantity: 1,
+            offeredUnitPrice: '80.00',
+        );
+
+        try {
+            app(SelectOrderSupplierResponsesAction::class)->execute(
+                $buyer,
+                (string) $order->id,
+                [
+                    'expected_version' => 1,
+                    'selections' => [
+                        [
+                            'order_recipient_item_response_id' => $responseItemId,
+                            'selected_quantity' => $selectedQuantity,
+                        ],
+                    ],
+                ],
+            );
+
+            $this->fail('Non-positive selected quantity was accepted.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey(
+                'selections.0.selected_quantity',
+                $exception->errors(),
+            );
+        }
+
+        $this->assertDatabaseCount('order_item_selections', 0);
+        $this->assertSame(1, (int) $order->fresh()->version);
     }
 
     #[DataProvider('inactiveSupplierStatuses')]

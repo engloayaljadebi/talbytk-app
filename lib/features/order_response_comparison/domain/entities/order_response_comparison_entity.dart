@@ -40,6 +40,7 @@ final class OrderResponseComparisonItemEntity {
     this.unit,
     this.note,
     required this.requestedQuantity,
+    this.remainingQuantity,
     required this.orderUnitPrice,
     required this.supplier,
     required this.response,
@@ -53,10 +54,21 @@ final class OrderResponseComparisonItemEntity {
   final String? unit;
   final String? note;
   final int requestedQuantity;
+  final int? remainingQuantity;
   final String orderUnitPrice;
   final OrderResponseSupplierEntity supplier;
   final OrderResponseItemResponseEntity? response;
   final OrderResponseSelectionEntity? selection;
+
+  int get effectiveRemainingQuantity {
+    final backendValue = remainingQuantity;
+    if (backendValue != null) {
+      return backendValue.clamp(0, requestedQuantity);
+    }
+
+    final selected = selection?.selectedQuantity ?? 0;
+    return (requestedQuantity - selected).clamp(0, requestedQuantity);
+  }
 }
 
 final class OrderResponseSupplierEntity {

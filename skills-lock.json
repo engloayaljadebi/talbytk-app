@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "skills": {
+    "system-design-coach": {
+      "source": "tamtom/system-design-coach",
+      "sourceType": "github",
+      "skillPath": "skills/system-design-coach/SKILL.md",
+      "computedHash": "b6908dc478047fb7449821604e85ae6cb383a53b2d36ef49e2c3f74cf73a5d99"
+    }
+  }
+}

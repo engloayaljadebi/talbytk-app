@@ -601,7 +601,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 22;
+  int get schemaVersion => 23;
 
   @override
   MigrationStrategy get migration {
@@ -744,6 +744,10 @@ class AppDatabase extends _$AppDatabase {
         if (from < 22 && to >= 22) {
           await m.createTable(orderRecipientRecords);
         }
+
+        if (from < 23 && to >= 23) {
+          await _migrateToV23();
+        }
       },
       beforeOpen: (details) async {
         if (!details.wasCreated && !details.hadUpgrade) {
@@ -812,6 +816,72 @@ class AppDatabase extends _$AppDatabase {
         'ALTER TABLE business_membership_cache_records ADD COLUMN attendance_pin_version INTEGER NOT NULL DEFAULT 0;',
       );
     }
+  }
+
+  Future<void> _migrateToV23() async {
+    await transaction(() async {
+      // Older local-first records were intentionally awaiting server review.
+      // The v23 policy treats their recorded device time as immediately
+      // approved locally while retaining the original reported evidence.
+      await customStatement(
+        'DROP TRIGGER IF EXISTS attendance_records_validate_update;',
+      );
+      await customStatement('''
+        UPDATE attendance_records
+        SET
+          check_in_at = CASE
+            WHEN check_in_approval_status = 'pending'
+            THEN COALESCE(check_in_at, check_in_reported_at)
+            ELSE check_in_at
+          END,
+          check_in_time_trusted = CASE
+            WHEN check_in_approval_status = 'pending' THEN 1
+            ELSE check_in_time_trusted
+          END,
+          check_in_approval_status = CASE
+            WHEN check_in_approval_status = 'pending' THEN 'approved'
+            ELSE check_in_approval_status
+          END,
+          check_in_approved_by_user_id = CASE
+            WHEN check_in_approval_status = 'pending'
+            THEN COALESCE(check_in_approved_by_user_id, recorded_by_user_id, owner_user_id)
+            ELSE check_in_approved_by_user_id
+          END,
+          check_in_approved_at = CASE
+            WHEN check_in_approval_status = 'pending'
+            THEN COALESCE(check_in_approved_at, check_in_reported_at, check_in_received_at, created_at)
+            ELSE check_in_approved_at
+          END,
+          check_out_at = CASE
+            WHEN check_out_source IS NOT NULL AND check_out_approval_status = 'pending'
+            THEN COALESCE(check_out_at, check_out_reported_at)
+            ELSE check_out_at
+          END,
+          check_out_time_trusted = CASE
+            WHEN check_out_source IS NOT NULL AND check_out_approval_status = 'pending' THEN 1
+            ELSE check_out_time_trusted
+          END,
+          check_out_approval_status = CASE
+            WHEN check_out_source IS NOT NULL AND check_out_approval_status = 'pending' THEN 'approved'
+            ELSE check_out_approval_status
+          END,
+          check_out_approved_by_user_id = CASE
+            WHEN check_out_source IS NOT NULL AND check_out_approval_status = 'pending'
+            THEN COALESCE(check_out_approved_by_user_id, recorded_by_user_id, owner_user_id)
+            ELSE check_out_approved_by_user_id
+          END,
+          check_out_approved_at = CASE
+            WHEN check_out_source IS NOT NULL AND check_out_approval_status = 'pending'
+            THEN COALESCE(check_out_approved_at, check_out_reported_at, check_out_received_at, updated_at)
+            ELSE check_out_approved_at
+          END,
+          requires_review = 0
+        WHERE check_in_approval_status = 'pending'
+          OR (check_out_source IS NOT NULL AND check_out_approval_status = 'pending')
+          OR requires_review = 1;
+      ''');
+      await _createAttendanceIndexesAndConstraints(validateExisting: true);
+    });
   }
 
   /// Adds the official order reference without rebuilding existing orders.
@@ -1102,8 +1172,8 @@ class AppDatabase extends _$AppDatabase {
         OR (NEW.check_out_approval_status IN ('approved', 'rejected') AND NEW.check_out_source IS NULL)
         OR (NEW.check_out_source IS NOT NULL AND NEW.check_out_source NOT IN ('mobile', 'kiosk', 'manager', 'auto'))
         OR (NEW.check_out_source IS NOT NULL AND NEW.check_out_reported_at IS NULL AND NEW.check_out_received_at IS NULL AND NEW.check_out_at IS NULL)
-        OR (NEW.check_in_time_trusted = 1 AND (NEW.check_in_at IS NULL OR NEW.check_in_received_at IS NULL))
-        OR (NEW.check_out_time_trusted = 1 AND (NEW.check_out_at IS NULL OR NEW.check_out_received_at IS NULL))
+        OR (NEW.check_in_time_trusted = 1 AND NEW.check_in_at IS NULL)
+        OR (NEW.check_out_time_trusted = 1 AND NEW.check_out_at IS NULL)
         OR ((NEW.check_out_reported_at IS NOT NULL OR NEW.check_out_received_at IS NOT NULL OR NEW.check_out_at IS NOT NULL)
             AND (NEW.check_out_source IS NULL OR COALESCE(NEW.check_in_reported_at, NEW.check_in_at) IS NULL))
         OR (NEW.check_out_reported_at IS NOT NULL AND NEW.check_in_reported_at IS NOT NULL
@@ -1134,8 +1204,8 @@ class AppDatabase extends _$AppDatabase {
         OR (NEW.check_out_approval_status IN ('approved', 'rejected') AND NEW.check_out_source IS NULL)
         OR (NEW.check_out_source IS NOT NULL AND NEW.check_out_source NOT IN ('mobile', 'kiosk', 'manager', 'auto'))
         OR (NEW.check_out_source IS NOT NULL AND NEW.check_out_reported_at IS NULL AND NEW.check_out_received_at IS NULL AND NEW.check_out_at IS NULL)
-        OR (NEW.check_in_time_trusted = 1 AND (NEW.check_in_at IS NULL OR NEW.check_in_received_at IS NULL))
-        OR (NEW.check_out_time_trusted = 1 AND (NEW.check_out_at IS NULL OR NEW.check_out_received_at IS NULL))
+        OR (NEW.check_in_time_trusted = 1 AND NEW.check_in_at IS NULL)
+        OR (NEW.check_out_time_trusted = 1 AND NEW.check_out_at IS NULL)
         OR ((NEW.check_out_reported_at IS NOT NULL OR NEW.check_out_received_at IS NOT NULL OR NEW.check_out_at IS NOT NULL)
             AND (NEW.check_out_source IS NULL OR COALESCE(NEW.check_in_reported_at, NEW.check_in_at) IS NULL))
         OR (NEW.check_out_reported_at IS NOT NULL AND NEW.check_in_reported_at IS NOT NULL

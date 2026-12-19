@@ -16,8 +16,7 @@ import 'package:talbytk/features/auth/domain/services/account_session_fence.dart
 import '../datasources/local/attendance_local_datasource_test.dart'
     show makeSession;
 
-String _id(int n) =>
-    '00000000-0000-4000-8000-${n.toString().padLeft(12, '0')}';
+String _id(int n) => '00000000-0000-4000-8000-${n.toString().padLeft(12, '0')}';
 
 void main() {
   final ownerA = _id(1);
@@ -82,7 +81,6 @@ void main() {
       timezone: 'Asia/Aden',
       workDate: workDate,
       reportedAt: reportedAt,
-      requiresReview: true,
     );
   }
 
@@ -178,8 +176,6 @@ void main() {
       sessionFence: fence,
       coordinator: coordinator,
       clock: () => now,
-      debounceDelay: const Duration(milliseconds: 10),
-      connectivityProbeCooldown: Duration.zero,
     );
   });
 
@@ -275,9 +271,10 @@ void main() {
       expect(targets.single.toWorkDate, '2026-12-06');
       expect(targets.single.dueOperationCount, 1);
 
-      final rowBefore = await (db.select(
-        db.syncOperations,
-      )..where((t) => t.id.equals('attendance:check_in:$localId1'))).getSingle();
+      final rowBefore =
+          await (db.select(db.syncOperations)
+                ..where((t) => t.id.equals('attendance:check_in:$localId1')))
+              .getSingle();
       expect(rowBefore.attempts, 1);
       expect(rowBefore.status, SyncOperationStatuses.retrying);
 
@@ -327,38 +324,41 @@ void main() {
     expect(targets[1].toWorkDate, '2026-12-05');
   });
 
-  test('single-flight coalesces concurrent triggers and debounces rapid bursts', () async {
-    await seedMembership(
-      ownerId: ownerA,
-      businessId: businessA,
-      membershipId: memberA,
-    );
-    await seedPunch(
-      lease: fence.capture(),
-      id: localId1,
-      membershipId: memberA,
-      workDate: '2026-12-06',
-      reportedAt: DateTime.utc(2026, 12, 6, 8, 0),
-    );
+  test(
+    'single-flight coalesces overlapping lifecycle and manual triggers',
+    () async {
+      await seedMembership(
+        ownerId: ownerA,
+        businessId: businessA,
+        membershipId: memberA,
+      );
+      await seedPunch(
+        lease: fence.capture(),
+        id: localId1,
+        membershipId: memberA,
+        workDate: '2026-12-06',
+        reportedAt: DateTime.utc(2026, 12, 6, 8, 0),
+      );
 
-    requestStarted = Completer<void>();
-    requestGate = Completer<void>();
+      requestStarted = Completer<void>();
+      requestGate = Completer<void>();
 
-    final first = driver.triggerNow(onlyIfDue: true);
-    await requestStarted!.future;
-    final second = driver.triggerNow(onlyIfDue: true);
-    driver.onAppResumed();
+      final first = driver.triggerNow(onlyIfDue: true);
+      await requestStarted!.future;
+      final second = driver.triggerNow(onlyIfDue: true);
+      driver.onAppResumed();
 
-    requestGate!.complete();
-    await Future.wait([first, second]);
-    await Future<void>.delayed(const Duration(milliseconds: 40));
+      requestGate!.complete();
+      await Future.wait([first, second]);
+      await Future<void>.delayed(const Duration(milliseconds: 40));
 
-    expect(eventSyncCalls, 1);
-    expect(driver.state.status, AttendanceAutoSyncStatus.succeeded);
-    expect(driver.state.lastSentCount, 1);
-  });
+      expect(eventSyncCalls, 1);
+      expect(driver.state.status, AttendanceAutoSyncStatus.succeeded);
+      expect(driver.state.lastSentCount, 1);
+    },
+  );
 
-  test('retries cleanly on connectivity restoration after transient failure', () async {
+  test('retries after the next periodic or explicit sync trigger', () async {
     await seedMembership(
       ownerId: ownerA,
       businessId: businessA,
@@ -380,7 +380,7 @@ void main() {
     // Move past 10s initial backoff and simulate network recovery.
     httpStatus = 200;
     now = now.add(const Duration(seconds: 15));
-    driver.onConnectivityRestored();
+    await driver.onPeriodicTick();
     for (var i = 0; i < 80; i++) {
       if (driver.state.status == AttendanceAutoSyncStatus.succeeded) break;
       await Future<void>.delayed(const Duration(milliseconds: 25));
@@ -391,7 +391,7 @@ void main() {
     expect(await driver.hasDuePendingOperations(), isFalse);
   });
 
-  test('account switch cancels debounced work and isolates old queue', () async {
+  test('account switch cancels queued work and isolates old queue', () async {
     await seedMembership(
       ownerId: ownerA,
       businessId: businessA,
@@ -405,7 +405,6 @@ void main() {
       reportedAt: DateTime.utc(2026, 12, 6, 8, 0),
     );
 
-    driver.onLocalAttendanceRecorded(businessId: businessA);
     session = makeSession(ownerB);
     client.setAccessToken('test-token-b');
     driver.onAccountChangedOrSignedOut();

@@ -104,27 +104,26 @@ final class _PendingSyncRequest {
   }
 }
 
-/// Coordinates automatic, debounced, single-flight attendance synchronization
-/// across session lifecycle, local punches, app foregrounding, and network
-/// recovery signals without mutating Outbox rows during inspection.
+/// Coordinates interval-based, single-flight attendance synchronization.
+/// Lifecycle events can trigger an explicit best-effort cycle.
 final class AttendanceAutoSyncDriver extends ChangeNotifier {
   AttendanceAutoSyncDriver({
     required AppDatabase database,
     required this._sessionFence,
     required this._coordinator,
     DateTime Function()? clock,
-    this._debounceDelay = const Duration(milliseconds: 300),
-    this._connectivityProbeCooldown = const Duration(seconds: 5),
+    this.syncInterval = defaultSyncInterval,
     this._batchLimit = 25,
   }) : _db = database,
        _clock = clock ?? DateTime.now;
+
+  static const defaultSyncInterval = Duration(hours: 1);
 
   final AppDatabase _db;
   final AccountSessionFence _sessionFence;
   final AttendanceSyncCoordinator _coordinator;
   final DateTime Function() _clock;
-  final Duration _debounceDelay;
-  final Duration _connectivityProbeCooldown;
+  final Duration syncInterval;
   final int _batchLimit;
 
   static final _uuid = RegExp(
@@ -134,14 +133,10 @@ final class AttendanceAutoSyncDriver extends ChangeNotifier {
   AttendanceAutoSyncState _state = const AttendanceAutoSyncState();
   AttendanceAutoSyncState get state => _state;
 
-  Timer? _debounceTimer;
-  _PendingSyncRequest? _debouncedRequest;
   _PendingSyncRequest? _queuedRequest;
   Future<void>? _activeRun;
   int _generation = 0;
   bool _disposed = false;
-  bool _sawTransportFailure = false;
-  DateTime? _lastConnectivityProbeAt;
 
   void _emit(AttendanceAutoSyncState next) {
     if (_disposed) return;
@@ -315,29 +310,15 @@ final class AttendanceAutoSyncDriver extends ChangeNotifier {
     return List<AttendanceDueSyncTarget>.unmodifiable(targets);
   }
 
-  void onSessionRestored() => scheduleDebounced(onlyIfDue: true);
+  void onSessionRestored() => unawaited(triggerNow(onlyIfDue: true));
 
-  void onLoginSucceeded() => scheduleDebounced(onlyIfDue: true);
+  void onLoginSucceeded() => unawaited(triggerNow(onlyIfDue: true));
 
-  void onShellOpened() => scheduleDebounced(onlyIfDue: true);
+  void onShellOpened() => unawaited(triggerNow(onlyIfDue: true));
 
-  void onLocalAttendanceRecorded({required String businessId}) =>
-      scheduleDebounced(onlyIfDue: true, businessId: businessId);
+  void onAppBackgrounded() => unawaited(triggerNow(onlyIfDue: true));
 
-  void onAppResumed() => scheduleDebounced(onlyIfDue: true);
-
-  void onConnectivityRestored() {
-    if (_disposed || _activeRun != null) return;
-    final now = _clock().toUtc();
-    final recentProbe =
-        _lastConnectivityProbeAt != null &&
-        now.difference(_lastConnectivityProbeAt!) < _connectivityProbeCooldown;
-    if (!_sawTransportFailure && recentProbe) {
-      return;
-    }
-    _lastConnectivityProbeAt = now;
-    scheduleDebounced(onlyIfDue: true);
-  }
+  void onAppResumed() => unawaited(triggerNow(onlyIfDue: true));
 
   Future<void> onPeriodicTick() => triggerNow(onlyIfDue: true);
 
@@ -345,55 +326,10 @@ final class AttendanceAutoSyncDriver extends ChangeNotifier {
   /// when the user signs out or switches accounts.
   void onAccountChangedOrSignedOut() {
     _generation++;
-    _debounceTimer?.cancel();
-    _debounceTimer = null;
-    _debouncedRequest = null;
     _queuedRequest = null;
-    _sawTransportFailure = false;
-    _lastConnectivityProbeAt = null;
     if (!_disposed) {
       _emit(const AttendanceAutoSyncState());
     }
-  }
-
-  void scheduleDebounced({
-    bool refreshSnapshot = false,
-    bool onlyIfDue = true,
-    String? businessId,
-  }) {
-    if (_disposed) return;
-    try {
-      _sessionFence.capture();
-    } on StateError {
-      return;
-    }
-
-    final next = _PendingSyncRequest(
-      onlyIfDue: onlyIfDue,
-      refreshSnapshot: refreshSnapshot,
-      businessId: businessId,
-    );
-    _debouncedRequest = _debouncedRequest == null
-        ? next
-        : _debouncedRequest!.merge(next);
-
-    final scheduledGeneration = _generation;
-    _debounceTimer?.cancel();
-    _debounceTimer = Timer(_debounceDelay, () {
-      _debounceTimer = null;
-      final request = _debouncedRequest;
-      _debouncedRequest = null;
-      if (_disposed || scheduledGeneration != _generation || request == null) {
-        return;
-      }
-      unawaited(
-        triggerNow(
-          onlyIfDue: request.onlyIfDue,
-          refreshSnapshot: request.refreshSnapshot,
-          businessId: request.businessId,
-        ),
-      );
-    });
   }
 
   /// Runs a bounded single-flight sync cycle (or coalesces into the active
@@ -534,18 +470,11 @@ final class AttendanceAutoSyncDriver extends ChangeNotifier {
               sawConflict = true;
               break;
             case AttendanceRetryDisposition.retryLater:
-              _sawTransportFailure = true;
               break;
             case AttendanceRetryDisposition.blocked:
               break;
           }
           if (sawAuthFailure) break;
-        }
-
-        if (result.batchLimitReached) {
-          // Reschedule remaining due items on the next cycle rather than
-          // starving the UI or exceeding bounded batch limits.
-          scheduleDebounced(onlyIfDue: true, businessId: target.businessId);
         }
       }
     } on AttendanceReadFailure catch (error) {
@@ -556,7 +485,6 @@ final class AttendanceAutoSyncDriver extends ChangeNotifier {
           error.statusCode == 408 ||
           error.statusCode == 429 ||
           (error.statusCode! >= 500 && error.statusCode! <= 599)) {
-        _sawTransportFailure = true;
         fallbackFailureReason = 'history_unavailable';
       } else {
         fallbackFailureReason = 'history_rejected';
@@ -576,7 +504,6 @@ final class AttendanceAutoSyncDriver extends ChangeNotifier {
       }
       return;
     } catch (_) {
-      _sawTransportFailure = true;
       fallbackFailureReason = 'sync_error';
     }
 
@@ -647,7 +574,6 @@ final class AttendanceAutoSyncDriver extends ChangeNotifier {
       return;
     }
 
-    _sawTransportFailure = false;
     _emit(
       _state.copyWith(
         status: AttendanceAutoSyncStatus.succeeded,
@@ -665,9 +591,6 @@ final class AttendanceAutoSyncDriver extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _generation++;
-    _debounceTimer?.cancel();
-    _debounceTimer = null;
-    _debouncedRequest = null;
     _queuedRequest = null;
     super.dispose();
   }

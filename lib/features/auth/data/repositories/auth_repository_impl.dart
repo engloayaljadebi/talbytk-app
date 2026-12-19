@@ -17,6 +17,7 @@
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 import '../../domain/entities/auth_entity.dart';
 import '../../domain/entities/registration_validation_exception.dart';
@@ -32,11 +33,15 @@ final class AuthRepositoryImpl implements AuthRepository {
     required this._remoteDataSource,
     required this._tokenStorage,
     required this._verifiedSessionStorage,
-  });
+    void Function(String message)? restoreFailureLogger,
+  }) {
+    _restoreFailureLogger = restoreFailureLogger;
+  }
 
   final VerifiedAuthSessionStorage _verifiedSessionStorage;
   final AuthRemoteDataSource _remoteDataSource;
   final AuthTokenStorage _tokenStorage;
+  late final void Function(String message)? _restoreFailureLogger;
 
   @override
   Future<AuthSessionEntity> login({
@@ -139,14 +144,26 @@ final class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<AuthSessionEntity?> restoreSession() async {
-    final String? accessToken = await _tokenStorage.readAccessToken();
+    late final String? accessToken;
+    try {
+      accessToken = await _tokenStorage.readAccessToken();
+    } catch (error) {
+      _logRestoreFailure('token-read', error);
+      rethrow;
+    }
 
     if (accessToken == null) {
       return null;
     }
 
-    _remoteDataSource.setAccessToken(accessToken);
+    try {
+      _remoteDataSource.setAccessToken(accessToken);
+    } catch (error) {
+      _logRestoreFailure('auth-me-request', error);
+      rethrow;
+    }
 
+    var failureStage = 'auth-me-request';
     try {
       final user = await _remoteDataSource.me();
 
@@ -154,10 +171,13 @@ final class AuthRepositoryImpl implements AuthRepository {
         user: user.toDomain(),
       );
 
+      failureStage = 'verified-session-save';
       await _verifiedSessionStorage.saveVerifiedSession(session);
 
       return session;
     } on DioException catch (error) {
+      _logRestoreFailure(failureStage, error);
+
       if (error.response?.statusCode == 401) {
         // Invalid token is definitive: never fall back to a cached session.
         await _clearLocalSession();
@@ -184,7 +204,76 @@ final class AuthRepositoryImpl implements AuthRepository {
       }
 
       rethrow;
+    } catch (error) {
+      _logRestoreFailure(failureStage, error);
+      rethrow;
     }
+  }
+
+  void _logRestoreFailure(String stage, Object error) {
+    final logger = _restoreFailureLogger ?? _debugPrintRestoreFailure;
+
+    if (error is DioException) {
+      logger(
+        'Auth session restore failed: stage=$stage '
+        'exceptionType=${error.runtimeType} dioType=${error.type.name} '
+        'httpStatus=${error.response?.statusCode ?? 'none'} '
+        'apiCode=${_safeApiErrorCode(error)} '
+        'message="${_safeApiErrorMessage(error)}".',
+      );
+      return;
+    }
+
+    logger(
+      'Auth session restore failed: stage=$stage '
+      'exceptionType=${error.runtimeType}.',
+    );
+  }
+
+  String _safeApiErrorCode(DioException error) {
+    final Object? responseData = error.response?.data;
+    if (responseData is! Map) {
+      return 'none';
+    }
+
+    final Object? code = responseData['code'];
+    if (code is String && RegExp(r'^[A-Z][A-Z0-9_]{0,63}$').hasMatch(code)) {
+      return code;
+    }
+
+    return code == null ? 'none' : 'omitted';
+  }
+
+  String _safeApiErrorMessage(DioException error) {
+    final Object? responseData = error.response?.data;
+    if (responseData is Map && responseData['message'] is String) {
+      final String message = (responseData['message'] as String).trim();
+      const safeApiMessages = <String>{
+        'غير مصرح.',
+        'هذا الحساب غير نشط.',
+        'Unauthenticated.',
+      };
+
+      return safeApiMessages.contains(message)
+          ? message
+          : 'API message omitted';
+    }
+
+    return switch (error.type) {
+      DioExceptionType.connectionTimeout => 'Connection timed out',
+      DioExceptionType.sendTimeout => 'Request send timed out',
+      DioExceptionType.receiveTimeout => 'Response receive timed out',
+      DioExceptionType.connectionError => 'Connection failed',
+      DioExceptionType.badResponse => 'HTTP response rejected',
+      DioExceptionType.cancel => 'Request cancelled',
+      DioExceptionType.badCertificate => 'TLS certificate rejected',
+      DioExceptionType.transformTimeout => 'Response transform timed out',
+      DioExceptionType.unknown => 'Unclassified transport error',
+    };
+  }
+
+  void _debugPrintRestoreFailure(String message) {
+    debugPrint(message);
   }
 
   @override

@@ -8,9 +8,7 @@ import 'legacy_ownership_schema_fixture.dart';
 
 void main() {
   test('v16 to v17 keeps order items and allows manual order items', () async {
-    final directory = await Directory.systemTemp.createTemp(
-      'talbytk-v16-v17-',
-    );
+    final directory = await Directory.systemTemp.createTemp('talbytk-v16-v17-');
 
     final file = File(
       '${directory.path}${Platform.pathSeparator}migration.sqlite',
@@ -71,18 +69,12 @@ void main() {
     final raw = sqlite.sqlite3.open(file.path);
 
     try {
-      expect(
-        raw.select('PRAGMA user_version;').single.values.single,
-        22,
-      );
+      expect(raw.select('PRAGMA user_version;').single.values.single, 23);
 
       removeV18AttendanceSchemaFromLegacyFixture(raw);
       raw.execute('PRAGMA user_version = 16;');
 
-      expect(
-        raw.select('PRAGMA user_version;').single.values.single,
-        16,
-      );
+      expect(raw.select('PRAGMA user_version;').single.values.single, 16);
     } finally {
       raw.close();
     }
@@ -90,7 +82,7 @@ void main() {
     final upgraded = AppDatabase.forTesting(NativeDatabase(file));
 
     try {
-      expect(upgraded.schemaVersion, 22);
+      expect(upgraded.schemaVersion, 23);
 
       final oldRows = await upgraded
           .customSelect(
@@ -160,7 +152,7 @@ void main() {
           .customSelect('PRAGMA user_version;')
           .getSingle();
 
-      expect(version.read<int>('user_version'), 22);
+      expect(version.read<int>('user_version'), 23);
     } finally {
       await upgraded.close();
     }

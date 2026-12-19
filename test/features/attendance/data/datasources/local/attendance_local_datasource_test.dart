@@ -57,7 +57,6 @@ void main() {
       timezone: 'Asia/Aden',
       workDate: '2026-12-04',
       reportedAt: checkIn,
-      requiresReview: true,
     );
   }
 
@@ -74,10 +73,13 @@ void main() {
 
     expect(saved.ownerUserId, 'account-A');
     expect(saved.checkInReportedAt?.toUtc(), checkIn);
-    expect(saved.checkInAt, isNull);
+    expect(saved.checkInAt?.toUtc(), checkIn);
     expect(saved.checkInReceivedAt, isNull);
-    expect(saved.checkInTimeTrusted, isFalse);
-    expect(saved.checkInApprovalStatus, 'pending');
+    expect(saved.checkInTimeTrusted, isTrue);
+    expect(saved.checkInApprovalStatus, 'approved');
+    expect(saved.checkInApprovedByUserId, 'account-A');
+    expect(saved.checkInApprovedAt?.toUtc(), checkIn);
+    expect(saved.requiresReview, isFalse);
 
     final event = await db.select(db.syncOperations).getSingle();
 
@@ -91,6 +93,7 @@ void main() {
     expect(payload['idempotency_key'], event.id);
     expect(payload['client_attendance_id'], saved.id);
     expect(payload['reported_at'], checkIn.toIso8601String());
+    expect(payload['requires_review'], isTrue);
     expect(payload.containsKey('pin'), isFalse);
 
     expect(await countRows('attendance_records'), 1);
@@ -105,16 +108,18 @@ void main() {
       lease: lease,
       id: original.id,
       reportedAt: checkOut,
-      requiresReview: false,
     );
 
     expect(saved.id, original.id);
     expect(saved.checkInReportedAt?.toUtc(), checkIn);
     expect(saved.checkOutReportedAt?.toUtc(), checkOut);
-    expect(saved.checkOutAt, isNull);
+    expect(saved.checkOutAt?.toUtc(), checkOut);
     expect(saved.checkOutReceivedAt, isNull);
-    expect(saved.checkOutTimeTrusted, isFalse);
-    expect(saved.requiresReview, isTrue);
+    expect(saved.checkOutTimeTrusted, isTrue);
+    expect(saved.checkOutApprovalStatus, 'approved');
+    expect(saved.checkOutApprovedByUserId, 'account-A');
+    expect(saved.checkOutApprovedAt?.toUtc(), checkOut);
+    expect(saved.requiresReview, isFalse);
 
     expect(await countRows('attendance_records'), 1);
     expect(await countRows('sync_operations'), 2);
@@ -131,7 +136,6 @@ void main() {
       lease: lease,
       id: 'attendance-1',
       reportedAt: checkOut,
-      requiresReview: false,
     );
 
     await expectLater(
@@ -139,7 +143,6 @@ void main() {
         lease: lease,
         id: 'attendance-1',
         reportedAt: checkOut.add(const Duration(hours: 1)),
-        requiresReview: false,
       ),
       throwsStateError,
     );
@@ -175,7 +178,6 @@ void main() {
         lease: newLease,
         id: 'attendance-1',
         reportedAt: checkOut,
-        requiresReview: false,
       ),
       throwsStateError,
     );
@@ -229,7 +231,6 @@ void main() {
         lease: lease,
         id: 'attendance-1',
         reportedAt: checkOut,
-        requiresReview: false,
       ),
       throwsA(
         isA<sqlite.SqliteException>().having(
@@ -268,7 +269,6 @@ void main() {
           lease: lease,
           id: 'attendance-1',
           reportedAt: time,
-          requiresReview: false,
         ),
         throwsStateError,
       );

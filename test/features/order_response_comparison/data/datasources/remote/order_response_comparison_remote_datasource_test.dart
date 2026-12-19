@@ -129,6 +129,7 @@ void main() {
         expect(item.productId, isNull);
         expect(item.unit, 'Box');
         expect(item.note, 'Check size');
+        expect(item.remainingQuantity, 3);
         expect(item.supplier.supplierId, supplierId);
         expect(item.selection, isNull);
         expect(item.response, isNotNull);
@@ -334,6 +335,7 @@ Map<String, dynamic> _comparisonResponse({
           'note': manual ? 'Check size' : null,
           'product_name': 'Product One',
           'requested_quantity': 3,
+          'remaining_quantity': 3,
           'order_unit_price': '12.50',
           'supplier': {
             'recipient_id': recipientId,

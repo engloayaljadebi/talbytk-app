@@ -174,11 +174,20 @@ class _SelectionFormState extends State<_SelectionForm> {
           _ResponseItemCard(
             item: items[index],
             selectedQuantity: _quantityFor(items[index]),
+            remainingQuantity: _remainingQuantityForItem(items[index]),
             onDecrease: () => _changeQuantity(items[index], -1),
             onIncrease: () => _changeQuantity(items[index], 1),
+            onRemove: _quantityFor(items[index]) > 0
+                ? () => _removeSelection(items[index])
+                : null,
           ),
           if (index < items.length - 1) const SizedBox(height: 14),
         ],
+        const SizedBox(height: 18),
+        _SelectionSummary(
+          comparison: widget.comparison,
+          quantities: _selectedQuantityByResponseId,
+        ),
         if (_localError != null) ...[
           const SizedBox(height: 16),
           _ErrorBanner(message: _localError!),
@@ -222,6 +231,21 @@ class _SelectionFormState extends State<_SelectionForm> {
     return _selectedQuantityByResponseId[response.id] ?? 0;
   }
 
+  int _remainingQuantityForItem(OrderResponseComparisonItemEntity item) {
+    final allocated = widget.comparison.items
+        .where((candidate) => candidate.id == item.id)
+        .fold<int>(0, (total, candidate) {
+          final response = candidate.response;
+          if (response == null) return total;
+          return total + (_selectedQuantityByResponseId[response.id] ?? 0);
+        });
+
+    return (item.requestedQuantity - allocated).clamp(
+      0,
+      item.requestedQuantity,
+    );
+  }
+
   void _changeQuantity(OrderResponseComparisonItemEntity item, int delta) {
     final response = item.response;
 
@@ -244,7 +268,25 @@ class _SelectionFormState extends State<_SelectionForm> {
     }
 
     setState(() {
+      for (final candidate in widget.comparison.items) {
+        final candidateResponse = candidate.response;
+        if (candidate.id == item.id &&
+            candidateResponse != null &&
+            candidateResponse.id != response.id) {
+          _selectedQuantityByResponseId[candidateResponse.id] = 0;
+        }
+      }
       _selectedQuantityByResponseId[response.id] = next;
+      _localError = null;
+    });
+  }
+
+  void _removeSelection(OrderResponseComparisonItemEntity item) {
+    final response = item.response;
+    if (response == null) return;
+
+    setState(() {
+      _selectedQuantityByResponseId[response.id] = 0;
       _localError = null;
     });
   }
@@ -292,14 +334,18 @@ class _ResponseItemCard extends StatelessWidget {
   const _ResponseItemCard({
     required this.item,
     required this.selectedQuantity,
+    required this.remainingQuantity,
     required this.onDecrease,
     required this.onIncrease,
+    this.onRemove,
   });
 
   final OrderResponseComparisonItemEntity item;
   final int selectedQuantity;
+  final int remainingQuantity;
   final VoidCallback onDecrease;
   final VoidCallback onIncrease;
+  final VoidCallback? onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -322,7 +368,9 @@ class _ResponseItemCard extends StatelessWidget {
             value: '${item.requestedQuantity}',
           ),
           const SizedBox(height: 10),
-          _InfoRow(label: 'سعر الطلب', value: '${item.orderUnitPrice} ر.س'),
+          _InfoRow(label: 'المتبقي غير المخصص', value: '$remainingQuantity'),
+          const SizedBox(height: 10),
+          _InfoRow(label: 'سعر الطلب', value: '${item.orderUnitPrice} ر.ي'),
           const SizedBox(height: 18),
           if (response == null)
             const _MessageCard(
@@ -343,7 +391,7 @@ class _ResponseItemCard extends StatelessWidget {
               label: 'السعر المعروض',
               value: response.offeredUnitPrice == null
                   ? 'غير محدد'
-                  : '${response.offeredUnitPrice} ر.س',
+                  : '${response.offeredUnitPrice} ر.ي',
             ),
             if ((response.responseNotes ?? '').trim().isNotEmpty) ...[
               const SizedBox(height: 12),
@@ -356,6 +404,15 @@ class _ResponseItemCard extends StatelessWidget {
               ),
             ],
             const SizedBox(height: 16),
+            if (selectedQuantity > 0)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: AppStatusBadge(
+                  label: 'تم اختيار هذا العرض',
+                  tone: AppStatusTone.success,
+                  compact: true,
+                ),
+              ),
             _QuantitySelector(
               responseId: response.id,
               selectedQuantity: selectedQuantity,
@@ -370,6 +427,26 @@ class _ResponseItemCard extends StatelessWidget {
               onDecrease: onDecrease,
               onIncrease: onIncrease,
             ),
+            if (selectedQuantity > 0) ...[
+              const SizedBox(height: 12),
+              _InfoRow(
+                label: 'إجمالي الصنف المختار',
+                value: _selectedSubtotalText(
+                  selectedQuantity,
+                  response.offeredUnitPrice,
+                  item.orderUnitPrice,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  onPressed: onRemove,
+                  icon: const Icon(Icons.remove_circle_outline),
+                  label: const Text('إزالة الاختيار لهذا المورد'),
+                ),
+              ),
+            ],
           ],
         ],
       ),
@@ -579,6 +656,102 @@ class _SectionCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _SelectionSummary extends StatelessWidget {
+  const _SelectionSummary({required this.comparison, required this.quantities});
+
+  final OrderResponseComparisonEntity comparison;
+  final Map<String, int> quantities;
+
+  @override
+  Widget build(BuildContext context) {
+    final seenItemIds = <String>{};
+    var selectedQuantity = 0;
+    var remainingQuantity = 0;
+    var allocatedItems = 0;
+    num selectedValue = 0;
+
+    for (final item in comparison.items) {
+      if (!seenItemIds.add(item.id)) continue;
+
+      final offers = comparison.items
+          .where((candidate) => candidate.id == item.id)
+          .toList(growable: false);
+
+      final selectedOffer = offers.firstWhere((candidate) {
+        final response = candidate.response;
+        return response != null && (quantities[response.id] ?? 0) > 0;
+      }, orElse: () => item);
+
+      final selectedResponse = selectedOffer.response;
+      final quantity = selectedResponse == null
+          ? 0
+          : (quantities[selectedResponse.id] ?? 0);
+
+      if (quantity > 0) {
+        allocatedItems += 1;
+        selectedQuantity += quantity;
+
+        final price =
+            num.tryParse(
+              selectedResponse?.offeredUnitPrice ??
+                  selectedOffer.orderUnitPrice,
+            ) ??
+            0;
+        selectedValue += price * quantity;
+      }
+
+      remainingQuantity += (item.requestedQuantity - quantity).clamp(
+        0,
+        item.requestedQuantity,
+      );
+    }
+
+    final unallocatedItems =
+        comparison.items.map((item) => item.id).toSet().length - allocatedItems;
+
+    return _SectionCard(
+      title: 'ملخص الاختيار',
+      child: Column(
+        children: [
+          _InfoRow(label: 'عناصر مختارة', value: '$allocatedItems'),
+          const SizedBox(height: 10),
+          _InfoRow(label: 'عناصر غير مخصصة', value: '$unallocatedItems'),
+          const SizedBox(height: 10),
+          _InfoRow(label: 'الكمية المختارة', value: '$selectedQuantity'),
+          const SizedBox(height: 10),
+          _InfoRow(label: 'الكمية المتبقية', value: '$remainingQuantity'),
+          const SizedBox(height: 14),
+          const Divider(height: 1),
+          const SizedBox(height: 14),
+          _InfoRow(
+            label: 'الإجمالي المختار',
+            value: '${_formatAmount(selectedValue)} ر.ي',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+String _selectedSubtotalText(
+  int quantity,
+  String? offeredPrice,
+  String originalPrice,
+) {
+  final rawPrice = offeredPrice?.trim();
+  final price = num.tryParse(
+    rawPrice == null || rawPrice.isEmpty ? originalPrice : rawPrice,
+  );
+
+  if (price == null) return 'غير محدد';
+  return '${_formatAmount(price * quantity)} ر.ي';
+}
+
+String _formatAmount(num amount) {
+  final fixed = amount.toStringAsFixed(2);
+  return fixed.endsWith('.00') ? fixed.substring(0, fixed.length - 3) : fixed;
 }
 
 String _availabilityLabel(OrderResponseAvailability availability) {

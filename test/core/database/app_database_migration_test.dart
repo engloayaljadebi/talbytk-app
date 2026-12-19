@@ -39,7 +39,7 @@ void main() {
           .select(database.orderRecords)
           .get();
 
-      expect(database.schemaVersion, 22);
+      expect(database.schemaVersion, 23);
       expect(operations, hasLength(1));
       expect(orders, hasLength(1));
 

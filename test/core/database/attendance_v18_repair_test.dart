@@ -6,9 +6,7 @@ import 'package:sqlite3/sqlite3.dart' as sqlite;
 import 'package:talbytk/core/database/app_database.dart';
 
 Future<File> createFixture() async {
-  final dir = await Directory.systemTemp.createTemp(
-    'talbytk-v18-repair-',
-  );
+  final dir = await Directory.systemTemp.createTemp('talbytk-v18-repair-');
 
   addTearDown(() => dir.delete(recursive: true));
 
@@ -48,9 +46,7 @@ void main() {
         );
       ''');
 
-      raw.execute(
-        'DROP TRIGGER employee_work_schedule_validate_insert;',
-      );
+      raw.execute('DROP TRIGGER employee_work_schedule_validate_insert;');
 
       raw.execute('''
         CREATE TRIGGER employee_work_schedule_validate_insert
@@ -61,9 +57,7 @@ void main() {
         END;
       ''');
 
-      raw.execute(
-        'DROP TRIGGER attendance_records_immutable_update;',
-      );
+      raw.execute('DROP TRIGGER attendance_records_immutable_update;');
 
       raw.execute(
         'DROP INDEX sync_operations_attendance_owner_status_created_index;',
@@ -79,10 +73,14 @@ void main() {
     late int schemaCookie;
 
     try {
-      final trigger = repaired.select(
-        "SELECT sql FROM sqlite_master WHERE "
-        "name = 'employee_work_schedule_validate_insert';",
-      ).single['sql'] as String;
+      final trigger =
+          repaired
+                  .select(
+                    "SELECT sql FROM sqlite_master WHERE "
+                    "name = 'employee_work_schedule_validate_insert';",
+                  )
+                  .single['sql']
+              as String;
 
       expect(trigger, contains('NEW.ends_at > NEW.starts_at'));
 
@@ -110,27 +108,21 @@ void main() {
       );
 
       expect(
-        repaired.select(
-          'SELECT check_in_reported_at FROM attendance_records;',
-        ).single['check_in_reported_at'],
+        repaired
+            .select('SELECT check_in_reported_at FROM attendance_records;')
+            .single['check_in_reported_at'],
         1000,
       );
 
       expect(
-        repaired.select('PRAGMA integrity_check;')
-            .single.values.single,
+        repaired.select('PRAGMA integrity_check;').single.values.single,
         'ok',
       );
 
-      expect(
-        repaired.select('PRAGMA user_version;')
-            .single.values.single,
-        22,
-      );
+      expect(repaired.select('PRAGMA user_version;').single.values.single, 23);
 
-      schemaCookie = repaired.select(
-        'PRAGMA schema_version;',
-      ).single.values.single as int;
+      schemaCookie =
+          repaired.select('PRAGMA schema_version;').single.values.single as int;
     } finally {
       repaired.close();
     }
@@ -142,8 +134,7 @@ void main() {
 
     try {
       expect(
-        reopened.select('PRAGMA schema_version;')
-            .single.values.single,
+        reopened.select('PRAGMA schema_version;').single.values.single,
         schemaCookie,
       );
     } finally {
@@ -151,74 +142,69 @@ void main() {
     }
   });
 
-  test('incompatible partial v18 schema aborts v17 migration atomically',
-      () async {
-    final file = await createFixture();
-    final raw = sqlite.sqlite3.open(file.path);
+  test(
+    'incompatible partial v18 schema aborts v17 migration atomically',
+    () async {
+      final file = await createFixture();
+      final raw = sqlite.sqlite3.open(file.path);
 
-    try {
-      raw.execute('''
+      try {
+        raw.execute('''
         CREATE TABLE attendance_records (
           id TEXT NOT NULL PRIMARY KEY
         );
       ''');
 
-      raw.execute(
-        "INSERT INTO attendance_records VALUES ('preserve-me');",
-      );
-    } finally {
-      raw.close();
-    }
+        raw.execute("INSERT INTO attendance_records VALUES ('preserve-me');");
+      } finally {
+        raw.close();
+      }
 
-    await expectLater(
-      openAndClose(file),
-      throwsA(
-        isA<StateError>().having(
-          (e) => e.toString(),
-          'message',
-          contains('Incompatible v18 table layout'),
+      await expectLater(
+        openAndClose(file),
+        throwsA(
+          isA<StateError>().having(
+            (e) => e.toString(),
+            'message',
+            contains('Incompatible v18 table layout'),
+          ),
         ),
-      ),
-    );
-
-    final unchanged = sqlite.sqlite3.open(file.path);
-
-    try {
-      expect(
-        unchanged.select('PRAGMA user_version;')
-            .single.values.single,
-        17,
       );
 
-      expect(
-        unchanged.select('SELECT id FROM attendance_records;')
-            .single['id'],
-        'preserve-me',
-      );
+      final unchanged = sqlite.sqlite3.open(file.path);
 
-      expect(
-        unchanged.select(
-          "SELECT name FROM sqlite_master WHERE "
-          "name = 'employee_work_schedule_records';",
-        ),
-        isEmpty,
-      );
-    } finally {
-      unchanged.close();
-    }
-  });
+      try {
+        expect(
+          unchanged.select('PRAGMA user_version;').single.values.single,
+          17,
+        );
 
-  test('invalid old attendance data rolls back constraint repair',
-      () async {
+        expect(
+          unchanged.select('SELECT id FROM attendance_records;').single['id'],
+          'preserve-me',
+        );
+
+        expect(
+          unchanged.select(
+            "SELECT name FROM sqlite_master WHERE "
+            "name = 'employee_work_schedule_records';",
+          ),
+          isEmpty,
+        );
+      } finally {
+        unchanged.close();
+      }
+    },
+  );
+
+  test('invalid old attendance data rolls back constraint repair', () async {
     final file = await createFixture();
     await openAndClose(file);
 
     final raw = sqlite.sqlite3.open(file.path);
 
     try {
-      raw.execute(
-        'DROP TRIGGER attendance_records_validate_insert;',
-      );
+      raw.execute('DROP TRIGGER attendance_records_validate_insert;');
 
       raw.execute('''
         INSERT INTO attendance_records (
@@ -251,9 +237,7 @@ void main() {
 
     try {
       expect(
-        unchanged.select(
-          'SELECT id FROM attendance_records;',
-        ).single['id'],
+        unchanged.select('SELECT id FROM attendance_records;').single['id'],
         'invalid-old',
       );
 
