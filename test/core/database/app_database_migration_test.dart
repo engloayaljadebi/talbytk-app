@@ -7,6 +7,100 @@ import 'package:talbytk/core/database/app_database.dart';
 
 void main() {
   group('AppDatabase migrations', () {
+    test(
+      'drops the daily attendance index without losing old records',
+      () async {
+        final directory = await Directory.systemTemp.createTemp(
+          'talbytk-attendance-upgrade-',
+        );
+        addTearDown(() async {
+          if (await directory.exists()) {
+            await directory.delete(recursive: true);
+          }
+        });
+
+        final file = File(
+          '${directory.path}${Platform.pathSeparator}attendance.sqlite',
+        );
+        final initial = AppDatabase.forTesting(NativeDatabase(file));
+        final checkIn =
+            DateTime.utc(2026, 12, 1, 8).millisecondsSinceEpoch ~/ 1000;
+        await initial.customStatement(
+          '''
+        INSERT INTO attendance_records (
+          id, owner_user_id, business_membership_id, business_location_id,
+          timezone_at_event, work_date, check_in_reported_at, check_in_at,
+          check_in_source, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+        ''',
+          [
+            'legacy-attendance',
+            'owner-1',
+            'membership-1',
+            'location-1',
+            'UTC',
+            '2026-12-01',
+            checkIn,
+            checkIn,
+            'kiosk',
+            checkIn,
+            checkIn,
+          ],
+        );
+        await initial.customStatement('''
+        CREATE UNIQUE INDEX attendance_membership_workdate_unique
+        ON attendance_records(business_membership_id, work_date);
+      ''');
+        await initial.close();
+
+        final versionDb = sqlite.sqlite3.open(file.path);
+        versionDb.execute('PRAGMA user_version = 25;');
+        versionDb.close();
+
+        final upgraded = AppDatabase.forTesting(NativeDatabase(file));
+        addTearDown(upgraded.close);
+        expect(upgraded.schemaVersion, 26);
+        await upgraded.select(upgraded.attendanceRecords).getSingle();
+
+        final dailyIndex = await upgraded
+            .customSelect(
+              "SELECT name FROM sqlite_master WHERE type = 'index' "
+              "AND name = 'attendance_membership_workdate_unique';",
+            )
+            .get();
+        expect(dailyIndex, isEmpty);
+
+        await upgraded.customStatement(
+          '''
+        INSERT INTO attendance_records (
+          id, owner_user_id, business_membership_id, business_location_id,
+          timezone_at_event, work_date, check_in_reported_at, check_in_at,
+          check_in_source, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+        ''',
+          [
+            'attendance-second-period',
+            'owner-1',
+            'membership-1',
+            'location-1',
+            'UTC',
+            '2026-12-01',
+            checkIn + 4 * 3600,
+            checkIn + 4 * 3600,
+            'kiosk',
+            checkIn + 4 * 3600,
+            checkIn + 4 * 3600,
+          ],
+        );
+
+        final records = await upgraded.select(upgraded.attendanceRecords).get();
+        expect(records.map((record) => record.id), {
+          'legacy-attendance',
+          'attendance-second-period',
+        });
+      },
+    );
+
     test('migrates persisted data from v4 to v18 without loss', () async {
       final Directory tempDirectory = await Directory.systemTemp.createTemp(
         'talbytk-drift-migration-',
@@ -39,7 +133,7 @@ void main() {
           .select(database.orderRecords)
           .get();
 
-      expect(database.schemaVersion, 25);
+      expect(database.schemaVersion, 26);
       expect(operations, hasLength(1));
       expect(orders, hasLength(1));
 

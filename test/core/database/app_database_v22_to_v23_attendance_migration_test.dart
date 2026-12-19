@@ -93,7 +93,7 @@ void main() {
       addTearDown(upgraded.close);
       final row = await upgraded.select(upgraded.attendanceRecords).getSingle();
 
-      expect(upgraded.schemaVersion, 25);
+      expect(upgraded.schemaVersion, 26);
       expect(
         await upgraded.select(upgraded.attendanceRestoreEvents).get(),
         isEmpty,

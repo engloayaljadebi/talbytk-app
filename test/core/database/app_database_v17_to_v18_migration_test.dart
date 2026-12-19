@@ -178,13 +178,13 @@ void main() {
 
     try {
       await upgraded.customSelect('SELECT 1;').get();
-      expect(upgraded.schemaVersion, 25);
+      expect(upgraded.schemaVersion, 26);
 
       final version = await upgraded
           .customSelect('PRAGMA user_version;')
           .getSingle();
 
-      expect(version.read<int>('user_version'), 25);
+      expect(version.read<int>('user_version'), 26);
     } finally {
       await upgraded.close();
     }
@@ -256,7 +256,6 @@ void main() {
       expect(
         newSchema.keys,
         containsAll([
-          'index:attendance_membership_workdate_unique',
           'index:attendance_owner_server_id_unique',
           'index:sync_operations_attendance_owner_status_created_index',
           'trigger:employee_work_schedule_validate_insert',
@@ -290,7 +289,7 @@ void main() {
         ),
       );
 
-      expect(migrated.select('PRAGMA user_version;').single.values.single, 25);
+      expect(migrated.select('PRAGMA user_version;').single.values.single, 26);
 
       expect(
         migrated.select('PRAGMA integrity_check;').single.values.single,

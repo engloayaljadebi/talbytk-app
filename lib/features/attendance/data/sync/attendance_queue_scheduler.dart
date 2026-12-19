@@ -32,7 +32,8 @@ final class AttendanceQueueScheduler {
 
   /// The queue payload has no business ID. Resolve scope from owned records
   /// and membership cache. Unknown membership is deferred, never guessed.
-  Future<bool> _inScope(
+  /// Returns the membership ID when in scope, or null otherwise.
+  Future<String?> _membershipIdInScope(
     AccountSessionLease lease,
     String businessId,
     SyncOperation row,
@@ -42,7 +43,7 @@ final class AttendanceQueueScheduler {
         row.entityType != 'attendance' ||
         (row.operation != 'check_in' && row.operation != 'check_out') ||
         row.id != 'attendance:${row.operation}:${row.entityId}') {
-      return false;
+      return null;
     }
     final record =
         await (_db.select(_db.attendanceRecords)..where(
@@ -53,7 +54,7 @@ final class AttendanceQueueScheduler {
             .getSingleOrNull();
     lease.ensureCurrent();
     if (record == null || record.recordedByUserId != lease.ownerUserId) {
-      return false;
+      return null;
     }
     final member =
         await (_db.select(_db.businessMembershipCacheRecords)..where(
@@ -63,18 +64,24 @@ final class AttendanceQueueScheduler {
             ))
             .getSingleOrNull();
     lease.ensureCurrent();
-    if (member == null || member.businessId != businessId) return false;
+    if (member == null || member.businessId != businessId) return null;
     if (row.operation == 'check_out') {
-      if (record.checkInReceivedAt == null) return false;
+      if (record.checkInReceivedAt == null) return null;
       final dependency =
           await (_db.select(_db.syncOperations)
                 ..where((t) => t.id.equals('attendance:check_in:${record.id}')))
               .getSingleOrNull();
       lease.ensureCurrent();
-      if (dependency != null) return false;
+      if (dependency != null) return null;
     }
-    return true;
+    return record.businessMembershipId;
   }
+
+  Future<bool> _inScope(
+    AccountSessionLease lease,
+    String businessId,
+    SyncOperation row,
+  ) async => (await _membershipIdInScope(lease, businessId, row)) != null;
 
   /// Returns a bounded batch in deterministic order. Re-select after a check-in
   /// is accepted to make its dependent checkout eligible in the same cycle.
@@ -105,12 +112,19 @@ final class AttendanceQueueScheduler {
                 ]))
               .get();
       lease.ensureCurrent();
+      final blockedMemberships = <String>{};
       final result = <AttendanceScheduledEvent>[];
       for (final row in rows) {
-        if (_eligible(row, now) && await _inScope(lease, businessId, row)) {
-          result.add(AttendanceScheduledEvent._(lease, row, businessId));
-          if (result.length == limit) break;
+        final membershipId = await _membershipIdInScope(lease, businessId, row);
+        if (membershipId == null) continue;
+        if (blockedMemberships.contains(membershipId)) continue;
+        if (!_eligible(row, now)) {
+          blockedMemberships.add(membershipId);
+          continue;
         }
+        result.add(AttendanceScheduledEvent._(lease, row, businessId));
+        blockedMemberships.add(membershipId);
+        if (result.length == limit) break;
       }
       lease.ensureCurrent();
       return List<AttendanceScheduledEvent>.unmodifiable(result);

@@ -288,60 +288,68 @@ void main() {
     },
   );
 
-  test('does not replace an existing local attendance record', () async {
-    await seedBusinessCache();
-    final localId = _id(80);
-    final localCheckIn = DateTime.utc(2026, 12, 8, 6);
-    await db
-        .into(db.attendanceRecords)
-        .insert(
-          AttendanceRecordsCompanion.insert(
-            id: localId,
-            ownerUserId: owner,
-            serverAttendanceId: const Value(null),
-            businessMembershipId: membership,
-            businessLocationId: location,
-            timezoneAtEvent: 'Asia/Aden',
-            workDate: '2026-12-08',
-            checkInReportedAt: Value(localCheckIn),
-            checkInAt: Value(localCheckIn),
-            checkInSource: 'kiosk',
-            checkInTimeTrusted: const Value(true),
-            checkInApprovalStatus: const Value(
-              AttendanceApprovalStatuses.approved,
+  test(
+    'preserves an unmatched local record alongside restored history',
+    () async {
+      await seedBusinessCache();
+      final localId = _id(80);
+      final localCheckIn = DateTime.utc(2026, 12, 8, 6);
+      await db
+          .into(db.attendanceRecords)
+          .insert(
+            AttendanceRecordsCompanion.insert(
+              id: localId,
+              ownerUserId: owner,
+              serverAttendanceId: const Value(null),
+              businessMembershipId: membership,
+              businessLocationId: location,
+              timezoneAtEvent: 'Asia/Aden',
+              workDate: '2026-12-08',
+              checkInReportedAt: Value(localCheckIn),
+              checkInAt: Value(localCheckIn),
+              checkInSource: 'kiosk',
+              checkInTimeTrusted: const Value(true),
+              checkInApprovalStatus: const Value(
+                AttendanceApprovalStatuses.approved,
+              ),
+              checkInApprovedByUserId: Value(owner),
+              checkInApprovedAt: Value(localCheckIn),
+              recordedByUserId: Value(owner),
+              requiresReview: const Value(false),
+              createdAt: localCheckIn,
+              updatedAt: localCheckIn,
             ),
-            checkInApprovedByUserId: Value(owner),
-            checkInApprovedAt: Value(localCheckIn),
-            recordedByUserId: Value(owner),
-            requiresReview: const Value(false),
-            createdAt: localCheckIn,
-            updatedAt: localCheckIn,
-          ),
-        );
-    pageForCursor = (_) => page(
-      sequence: 1,
-      serverRecordId: serverRecord1,
-      workDate: '2026-12-08',
-    );
+          );
+      pageForCursor = (_) => page(
+        sequence: 1,
+        serverRecordId: serverRecord1,
+        workDate: '2026-12-08',
+      );
 
-    await coordinator.restore(
-      lease: fence.capture(),
-      businessId: business,
-      manual: true,
-    );
+      await coordinator.restore(
+        lease: fence.capture(),
+        businessId: business,
+        manual: true,
+      );
 
-    final rows = await db.select(db.attendanceRecords).get();
-    expect(rows, hasLength(1));
-    expect(rows.single.id, localId);
-    expect(rows.single.serverAttendanceId, isNull);
-    expect(rows.single.checkInReportedAt?.toUtc(), localCheckIn);
-    final progress = await local.fullRestoreProgress(
-      lease: fence.capture(),
-      businessId: business,
-    );
-    expect(progress?.status, AttendanceRestoreStatuses.completed);
-    expect(progress?.pendingRecords, 1);
-  });
+      final rows = await db.select(db.attendanceRecords).get();
+      expect(rows, hasLength(2));
+      final localRecord = rows.singleWhere((row) => row.id == localId);
+      final restored = rows.singleWhere(
+        (row) =>
+            row.id == serverRecord1 && row.serverAttendanceId == serverRecord1,
+      );
+      expect(localRecord.serverAttendanceId, isNull);
+      expect(localRecord.checkInReportedAt?.toUtc(), localCheckIn);
+      expect(restored.workDate, '2026-12-08');
+      final progress = await local.fullRestoreProgress(
+        lease: fence.capture(),
+        businessId: business,
+      );
+      expect(progress?.status, AttendanceRestoreStatuses.completed);
+      expect(progress?.pendingRecords, 0);
+    },
+  );
 
   test('defers manual restore while attendance outbox is pending', () async {
     await seedBusinessCache();

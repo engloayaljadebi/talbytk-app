@@ -50,6 +50,7 @@ final class AttendanceManagementState {
     this.periodReport = const AttendancePeriodReport(
       businessOpenDays: 0,
       businessCompletedDays: 0,
+      businessCompletedPeriods: 0,
       openRecordsCount: 0,
       businessOpenDuration: Duration.zero,
       approvedBusinessOpenDuration: Duration.zero,

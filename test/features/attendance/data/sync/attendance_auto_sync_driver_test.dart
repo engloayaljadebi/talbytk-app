@@ -355,12 +355,22 @@ void main() {
       workDate: '2026-10-01',
       reportedAt: DateTime.utc(2026, 10, 1, 8, 0),
     );
+    await local.persistValidatedCheckOut(
+      lease: fence.capture(),
+      id: localId1,
+      reportedAt: DateTime.utc(2026, 10, 1, 16, 0),
+    );
     await seedPunch(
       lease: fence.capture(),
       id: localId2,
       membershipId: memberA,
       workDate: '2026-12-05',
       reportedAt: DateTime.utc(2026, 12, 5, 8, 0),
+    );
+    await local.persistValidatedCheckOut(
+      lease: fence.capture(),
+      id: localId2,
+      reportedAt: DateTime.utc(2026, 12, 5, 16, 0),
     );
     final targets = await driver.inspectDueTargets();
     expect(targets, hasLength(2));

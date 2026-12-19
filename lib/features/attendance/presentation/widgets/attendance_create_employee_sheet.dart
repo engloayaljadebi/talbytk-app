@@ -22,6 +22,8 @@ Future<void> showAttendanceCreateEmployeeSheet({
   await showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
     builder: (sheetContext) {
       return Directionality(
         textDirection: TextDirection.rtl,
@@ -29,30 +31,48 @@ Future<void> showAttendanceCreateEmployeeSheet({
           builder: (context, setSheetState) {
             return SingleChildScrollView(
               padding: EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                AppSpacing.lg,
-                AppSpacing.lg,
-                MediaQuery.of(context).viewInsets.bottom + AppSpacing.lg,
+                AppSpacing.md,
+                AppSpacing.sm,
+                AppSpacing.md,
+                MediaQuery.of(context).viewInsets.bottom + AppSpacing.md,
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    'إضافة موظف جديد',
-                    style: Theme.of(context).textTheme.titleMedium,
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'إضافة موظف جديد',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'إغلاق',
+                        onPressed: busy
+                            ? null
+                            : () => Navigator.of(sheetContext).pop(),
+                        icon: const Icon(Icons.close),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: AppSpacing.md),
+                  const SizedBox(height: AppSpacing.xs),
                   TextField(
                     key: const ValueKey('attendance-create-employee-name'),
                     controller: displayNameController,
                     enabled: !busy,
                     decoration: const InputDecoration(
-                      labelText: 'الاسم الظاهر',
-                      border: OutlineInputBorder(),
+                      labelText: 'اسم الموظف',
+                      hintText: 'مثال: أحمد محمد',
+                      isDense: true,
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md,
+                        vertical: AppSpacing.sm,
+                      ),
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.sm),
+                  const SizedBox(height: AppSpacing.xs),
                   TextField(
                     key: const ValueKey('attendance-create-employee-username'),
                     controller: usernameController,
@@ -61,11 +81,16 @@ Future<void> showAttendanceCreateEmployeeSheet({
                     autocorrect: false,
                     enableSuggestions: false,
                     decoration: const InputDecoration(
-                      labelText: 'اسم المستخدم (أحرف إنجليزية وأرقام فقط)',
-                      border: OutlineInputBorder(),
+                      labelText: 'اسم المستخدم',
+                      hintText: 'أحرف إنجليزية وأرقام فقط',
+                      isDense: true,
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md,
+                        vertical: AppSpacing.sm,
+                      ),
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.sm),
+                  const SizedBox(height: AppSpacing.xs),
                   TextField(
                     key: const ValueKey('attendance-create-employee-password'),
                     controller: passwordController,
@@ -75,41 +100,53 @@ Future<void> showAttendanceCreateEmployeeSheet({
                     autocorrect: false,
                     enableSuggestions: false,
                     decoration: const InputDecoration(
-                      labelText: 'كلمة المرور (8 أحرف على الأقل)',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  DropdownButtonFormField<StoreBusinessEmployeeRequestRoleCodeEnum>(
-                    key: const ValueKey('attendance-create-employee-role'),
-                    initialValue: roleCode,
-                    isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: 'الدور',
-                      border: OutlineInputBorder(),
+                      labelText: 'كلمة المرور',
+                      hintText: '8 أحرف على الأقل',
                       isDense: true,
-                    ),
-                    items: [
-                      const DropdownMenuItem(
-                        value: StoreBusinessEmployeeRequestRoleCodeEnum.staff,
-                        child: Text('موظف (Staff)'),
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md,
+                        vertical: AppSpacing.sm,
                       ),
-                      if (allowManagerRole)
-                        const DropdownMenuItem(
-                          value: StoreBusinessEmployeeRequestRoleCodeEnum.manager,
-                          child: Text('مدير (Manager)'),
-                        ),
-                    ],
-                    onChanged: busy
-                        ? null
-                        : (val) {
-                            if (val != null) {
-                              setSheetState(() => roleCode = val);
-                            }
-                          },
+                    ),
                   ),
+                  if (allowManagerRole) ...[
+                    const SizedBox(height: AppSpacing.xs),
+                    DropdownButtonFormField<
+                      StoreBusinessEmployeeRequestRoleCodeEnum
+                    >(
+                      key: const ValueKey('attendance-create-employee-role'),
+                      initialValue: roleCode,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'الدور',
+                        isDense: true,
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                          vertical: AppSpacing.sm,
+                        ),
+                      ),
+                      items: [
+                        const DropdownMenuItem(
+                          value: StoreBusinessEmployeeRequestRoleCodeEnum.staff,
+                          child: Text('موظف'),
+                        ),
+                        const DropdownMenuItem(
+                          value:
+                              StoreBusinessEmployeeRequestRoleCodeEnum.manager,
+                          child: Text('مدير'),
+                        ),
+                      ],
+                      onChanged: busy
+                          ? null
+                          : (val) {
+                              if (val != null) {
+                                setSheetState(() => roleCode = val);
+                              }
+                            },
+                    ),
+                  ],
                   if (localError != null) ...[
-                    const SizedBox(height: AppSpacing.sm),
+                    const SizedBox(height: AppSpacing.xs),
                     Text(
                       localError!,
                       style: TextStyle(
@@ -134,7 +171,9 @@ Future<void> showAttendanceCreateEmployeeSheet({
                               });
                               return;
                             }
-                            if (!RegExp(r'^[a-z0-9]{3,50}$').hasMatch(username)) {
+                            if (!RegExp(
+                              r'^[a-z0-9]{3,50}$',
+                            ).hasMatch(username)) {
                               setSheetState(() {
                                 localError =
                                     'اسم المستخدم يجب أن يحتوي 3 إلى 50 حرفاً إنجليزياً أو رقماً فقط.';
@@ -182,7 +221,7 @@ Future<void> showAttendanceCreateEmployeeSheet({
                             height: 18,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Text('حفظ وإضافة الموظف'),
+                        : const Text('إضافة الموظف'),
                   ),
                 ],
               ),

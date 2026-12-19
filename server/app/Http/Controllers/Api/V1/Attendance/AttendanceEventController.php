@@ -86,6 +86,7 @@ final class AttendanceEventController
                 'Accepted check-in dependency required.' => 'check_in_dependency_required',
                 'Idempotency payload conflict.' => 'idempotency_conflict',
                 'Attendance already exists for this work date.' => 'attendance_already_exists',
+                'Attendance period is already open.' => 'attendance_period_open',
                 'Stale attendance version.' => 'stale_attendance_version',
                 default => 'attendance_conflict',
             };

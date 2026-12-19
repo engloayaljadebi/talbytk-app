@@ -13,6 +13,7 @@ void main() {
     WidgetTester tester, {
     required Future<void> Function(String) onIn,
     required Future<void> Function(String) onOut,
+    AttendanceKioskStatus initialStatus = AttendanceKioskStatus.notStarted,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -21,6 +22,7 @@ void main() {
           employeeName: 'Test worker',
           checkIn: onIn,
           checkOut: onOut,
+          initialStatus: initialStatus,
         ),
       ),
     );
@@ -76,8 +78,34 @@ void main() {
     await tester.tap(find.byKey(checkOut));
     await tester.pumpAndSettle();
     expect(calls, ['in:1234', 'out:1234']);
-    expect(inEnabled(tester), isFalse);
+    expect(inEnabled(tester), isTrue);
     expect(outEnabled(tester), isFalse);
+    await tester.enterText(find.byKey(pin), '1234');
+    await tester.ensureVisible(find.byKey(checkIn));
+    await tester.tap(find.byKey(checkIn));
+    await tester.pumpAndSettle();
+    expect(calls, ['in:1234', 'out:1234', 'in:1234']);
+    expect(inEnabled(tester), isFalse);
+    expect(outEnabled(tester), isTrue);
+  });
+
+  testWidgets('pending, rejected, and conflicting periods block new actions', (
+    tester,
+  ) async {
+    for (final status in [
+      AttendanceKioskStatus.checkoutPending,
+      AttendanceKioskStatus.checkoutRejected,
+      AttendanceKioskStatus.conflict,
+    ]) {
+      await show(
+        tester,
+        initialStatus: status,
+        onIn: (_) async {},
+        onOut: (_) async {},
+      );
+      expect(inEnabled(tester), isFalse);
+      expect(outEnabled(tester), isFalse);
+    }
   });
 
   testWidgets('failed verification permits retry but does not advance status', (

@@ -1,7 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-enum AttendanceKioskStatus { notStarted, checkedIn, checkedOut }
+enum AttendanceKioskStatus {
+  notStarted,
+  checkedIn,
+  checkedOut,
+  checkoutPending,
+  checkoutRejected,
+  conflict,
+}
 
 /// Presentation only. The callbacks must perform real repository validation.
 /// Recreate with a new key when changing employee or session.
@@ -60,7 +67,8 @@ class _AttendanceKioskPageState extends State<AttendanceKioskPage> {
     if (_busy) return;
     if (checkout
         ? _status != AttendanceKioskStatus.checkedIn
-        : _status != AttendanceKioskStatus.notStarted) {
+        : _status != AttendanceKioskStatus.notStarted &&
+              _status != AttendanceKioskStatus.checkedOut) {
       return;
     }
     final pin = _pin.text;
@@ -94,15 +102,24 @@ class _AttendanceKioskPageState extends State<AttendanceKioskPage> {
       final String message;
       final errorText = error.toString();
       if (errorText.contains('No matching work shift')) {
-        message = 'لا يوجد جدول دوام فعّال لهذا الموظف الآن — أضف جدول دوام أولاً.';
+        message =
+            'لا يوجد جدول دوام فعّال لهذا الموظف الآن — أضف جدول دوام أولاً.';
+      } else if (errorText.contains('attendance period is already open')) {
+        message = 'لدى الموظف فترة دوام مفتوحة؛ سجّل الانصراف أولاً.';
+      } else if (errorText.contains('Multiple open attendance periods')) {
+        message =
+            'يوجد تعارض في فترات الدوام المفتوحة؛ راجع المدير قبل المتابعة.';
       } else if (errorText.contains('active full-day leave')) {
         message = 'الموظف لديه إجازة معتمدة لهذا اليوم.';
       } else if (errorText.contains('PIN verification failed')) {
-        message = 'الرقم السري (PIN) غير صحيح أو مقفل مؤقتاً بعد محاولات خاطئة.';
+        message =
+            'الرقم السري (PIN) غير صحيح أو مقفل مؤقتاً بعد محاولات خاطئة.';
       } else if (errorText.contains('Attendance PIN operation failed')) {
-        message = 'تعذر التحقق من الرقم السري مع الخادم — تأكد من الاتصال بالإنترنت أو الرقم السري.';
+        message =
+            'تعذر التحقق من الرقم السري مع الخادم — تأكد من الاتصال بالإنترنت أو الرقم السري.';
       } else {
-        message = 'تعذر تسجيل العملية. تحقق من الرقم السري أو جدول الدوام والصلاحية.';
+        message =
+            'تعذر تسجيل العملية. تحقق من الرقم السري أو جدول الدوام والصلاحية.';
       }
       setState(() {
         _error = true;
@@ -137,8 +154,19 @@ class _AttendanceKioskPageState extends State<AttendanceKioskPage> {
     final status = switch (_status) {
       AttendanceKioskStatus.notStarted => 'لم يسجل الحضور',
       AttendanceKioskStatus.checkedIn => 'الحضور مسجل محلياً',
-      AttendanceKioskStatus.checkedOut => 'اكتمل الحضور والانصراف',
+      AttendanceKioskStatus.checkedOut =>
+        'اكتملت الفترة الأخيرة؛ يمكن بدء فترة جديدة',
+      AttendanceKioskStatus.checkoutPending =>
+        'الانصراف قيد المراجعة؛ لا يمكن بدء فترة جديدة الآن',
+      AttendanceKioskStatus.checkoutRejected =>
+        'رُفض الانصراف؛ الفترة ما زالت مفتوحة وتحتاج مراجعة الإدارة',
+      AttendanceKioskStatus.conflict =>
+        'تعارض في فترات الحضور؛ راجع المدير قبل المتابعة',
     };
+    final blocked =
+        _status == AttendanceKioskStatus.checkoutPending ||
+        _status == AttendanceKioskStatus.checkoutRejected ||
+        _status == AttendanceKioskStatus.conflict;
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -184,8 +212,7 @@ class _AttendanceKioskPageState extends State<AttendanceKioskPage> {
                     TextField(
                       key: const ValueKey('attendance-pin'),
                       controller: _pin,
-                      enabled:
-                          !_busy && _status != AttendanceKioskStatus.checkedOut,
+                      enabled: !_busy && !blocked,
                       obscureText: true,
                       enableSuggestions: false,
                       autocorrect: false,
@@ -207,7 +234,9 @@ class _AttendanceKioskPageState extends State<AttendanceKioskPage> {
                     FilledButton.icon(
                       key: const ValueKey('attendance-check-in'),
                       onPressed:
-                          !_busy && _status == AttendanceKioskStatus.notStarted
+                          !_busy &&
+                              (_status == AttendanceKioskStatus.notStarted ||
+                                  _status == AttendanceKioskStatus.checkedOut)
                           ? () => _submit(checkout: false)
                           : null,
                       icon: const Icon(Icons.login),

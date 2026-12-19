@@ -76,7 +76,7 @@ void main() {
 
       addTearDown(upgraded.close);
 
-      expect(upgraded.schemaVersion, 25);
+      expect(upgraded.schemaVersion, 26);
 
       final upgradedColumns = await upgraded
           .customSelect("PRAGMA table_info('product_discovery_records')")

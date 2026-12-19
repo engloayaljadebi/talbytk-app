@@ -331,6 +331,14 @@ void main() {
         AttendanceKioskStatus.checkedOut,
       );
 
+      now = now.add(const Duration(minutes: 1));
+      await controller.checkInWithPin('9876');
+      expect(
+        controller.state.selectedEmployee!.kioskStatus,
+        AttendanceKioskStatus.checkedIn,
+      );
+      expect(controller.state.selectedEmployee!.activeAttendanceId, isNotNull);
+
       await controller.revokeSelectedEmployeePin();
       expect(
         controller.state.selectedEmployee!.pinStatus.state,

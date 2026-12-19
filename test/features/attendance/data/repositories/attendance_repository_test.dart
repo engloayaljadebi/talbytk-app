@@ -17,6 +17,7 @@ void main() {
   late bool validPin;
   late bool switchDuringPin;
   late int pinCalls;
+  late int attendanceSequence;
 
   final base = DateTime.utc(2026, 12, 4, 19);
   final epoch = base.millisecondsSinceEpoch ~/ 1000;
@@ -30,11 +31,12 @@ void main() {
     validPin = true;
     switchDuringPin = false;
     pinCalls = 0;
+    attendanceSequence = 0;
 
     repository = AttendanceRepository(
       database: db,
       clock: () => now,
-      newId: () => 'attendance-1',
+      newId: () => 'attendance-${++attendanceSequence}',
       verifyPin:
           ({
             required lease,
@@ -212,7 +214,7 @@ void main() {
       lease: fence.capture(),
       businessId: 'business-1',
       membershipId: 'employee-1',
-      workDate: first.workDate,
+      attendanceRecordId: first.id,
       pin: '1234',
     );
 
@@ -226,6 +228,67 @@ void main() {
     expect(await db.select(db.attendanceRecords).get(), hasLength(1));
     expect(await db.select(db.syncOperations).get(), hasLength(2));
   });
+
+  test(
+    'multiple closed periods can be recorded on the same work date',
+    () async {
+      await seed();
+
+      final first = await checkIn();
+      now = base.add(const Duration(hours: 1));
+      final firstClosed = await repository.checkOut(
+        lease: fence.capture(),
+        businessId: 'business-1',
+        membershipId: 'employee-1',
+        attendanceRecordId: first.id,
+        pin: '1234',
+      );
+
+      now = base.add(const Duration(hours: 1, minutes: 30));
+      final second = await checkIn();
+      expect(second.id, isNot(first.id));
+      expect(second.workDate, first.workDate);
+      expect(
+        firstClosed.checkOutAt?.toUtc(),
+        now.subtract(const Duration(minutes: 30)),
+      );
+
+      now = base.add(const Duration(hours: 2));
+      final secondClosed = await repository.checkOut(
+        lease: fence.capture(),
+        businessId: 'business-1',
+        membershipId: 'employee-1',
+        attendanceRecordId: second.id,
+        pin: '1234',
+      );
+
+      expect(secondClosed.id, second.id);
+      expect(secondClosed.checkOutAt?.toUtc(), now);
+      final records = await db.select(db.attendanceRecords).get();
+      expect(records, hasLength(2));
+      expect(records.map((record) => record.id).toSet(), {
+        'attendance-1',
+        'attendance-2',
+      });
+      final events = await db.select(db.syncOperations).get();
+      expect(events, hasLength(4));
+      final orderedEvents = [...events]
+        ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+      expect(orderedEvents.map((event) => event.operation), [
+        'check_in',
+        'check_out',
+        'check_in',
+        'check_out',
+      ]);
+      expect(orderedEvents.map((event) => event.entityId), [
+        first.id,
+        first.id,
+        second.id,
+        second.id,
+      ]);
+      expect(events.map((event) => event.id).toSet(), hasLength(4));
+    },
+  );
 
   test('staff cannot operate manager kiosk', () async {
     await seed(actorRole: 'staff');

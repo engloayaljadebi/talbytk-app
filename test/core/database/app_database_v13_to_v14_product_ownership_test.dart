@@ -19,7 +19,7 @@ void main() {
         .customSelect("PRAGMA table_info('product_publish_attempt_records')")
         .get();
 
-    expect(db.schemaVersion, 25);
+    expect(db.schemaVersion, 26);
 
     expect(
       productColumns.any((row) => row.data['name'] == 'owner_user_id'),
@@ -95,7 +95,7 @@ void main() {
           )
           .get();
 
-      expect(db.schemaVersion, 25);
+      expect(db.schemaVersion, 26);
 
       expect(
         productOwners.single.data['owner_user_id'],

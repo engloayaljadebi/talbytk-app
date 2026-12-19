@@ -67,7 +67,7 @@ final class _Demo {
   final String business;
   final String membership;
   final AttendanceRepository repository;
-  String? workDate;
+  String? activeAttendanceId;
 
   static Future<_Demo> create() async {
     const uuid = Uuid();
@@ -220,20 +220,21 @@ final class _Demo {
       membershipId: membership,
       pin: pin,
     );
-    workDate = result.workDate;
+    activeAttendanceId = result.id;
     debugPrint('KIOSK_DEMO_CHECK_IN_SAVED');
   }
 
   Future<void> checkOut(String pin) async {
-    final date = workDate;
-    if (date == null) throw StateError('No demo check-in.');
+    final attendanceRecordId = activeAttendanceId;
+    if (attendanceRecordId == null) throw StateError('No demo check-in.');
     await repository.checkOut(
       lease: fence.capture(),
       businessId: business,
       membershipId: membership,
-      workDate: date,
+      attendanceRecordId: attendanceRecordId,
       pin: pin,
     );
+    activeAttendanceId = null;
     debugPrint('KIOSK_DEMO_CHECK_OUT_SAVED');
   }
 

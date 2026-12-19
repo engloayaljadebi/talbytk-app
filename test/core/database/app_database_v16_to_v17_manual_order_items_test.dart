@@ -69,7 +69,7 @@ void main() {
     final raw = sqlite.sqlite3.open(file.path);
 
     try {
-      expect(raw.select('PRAGMA user_version;').single.values.single, 25);
+      expect(raw.select('PRAGMA user_version;').single.values.single, 26);
 
       removeV18AttendanceSchemaFromLegacyFixture(raw);
       raw.execute('PRAGMA user_version = 16;');
@@ -82,7 +82,7 @@ void main() {
     final upgraded = AppDatabase.forTesting(NativeDatabase(file));
 
     try {
-      expect(upgraded.schemaVersion, 25);
+      expect(upgraded.schemaVersion, 26);
 
       final oldRows = await upgraded
           .customSelect(
@@ -152,7 +152,7 @@ void main() {
           .customSelect('PRAGMA user_version;')
           .getSingle();
 
-      expect(version.read<int>('user_version'), 25);
+      expect(version.read<int>('user_version'), 26);
     } finally {
       await upgraded.close();
     }

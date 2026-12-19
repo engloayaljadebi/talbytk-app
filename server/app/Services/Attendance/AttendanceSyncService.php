@@ -151,9 +151,14 @@ final class AttendanceSyncService
             if ($e['operation'] === 'check_in') {
                 $row = DB::table('attendance_records')
                     ->where('business_membership_id', $e['business_membership_id'])
-                    ->where('work_date', $e['work_date'])
+                    ->whereNull('check_out_at')
+                    ->where('check_in_approval_status', '<>', 'rejected')
                     ->lockForUpdate()
                     ->first();
+
+                if ($row) {
+                    throw new DomainException('Attendance period is already open.');
+                }
 
                 if (! $row) {
                     $orphanCheckout = DB::table('attendance_sync_receipts')

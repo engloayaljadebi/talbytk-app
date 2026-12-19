@@ -45,6 +45,7 @@ final class AttendanceKioskEmployeeOption {
     required this.pinStatus,
     required this.kioskStatus,
     required this.activeWorkDate,
+    required this.activeAttendanceId,
     required this.syncLabel,
     required this.reviewLabel,
     required this.hasConflict,
@@ -58,6 +59,7 @@ final class AttendanceKioskEmployeeOption {
   final AttendancePinLocalStatus pinStatus;
   final AttendanceKioskStatus kioskStatus;
   final String? activeWorkDate;
+  final String? activeAttendanceId;
   final String syncLabel;
   final String reviewLabel;
   final bool hasConflict;
@@ -227,8 +229,6 @@ final class AttendanceKioskController extends ChangeNotifier {
   }
 
   static bool _tzReady = false;
-  static const _calendar = AttendanceWorkCalendar();
-
   final AppDatabase _db;
   late final AttendanceLocalDataSource _local;
   final AccountSessionFence _sessionFence;
@@ -628,6 +628,7 @@ final class AttendanceKioskController extends ChangeNotifier {
           pinStatus: pinStatus,
           kioskStatus: statusInfo.status,
           activeWorkDate: statusInfo.workDate,
+          activeAttendanceId: statusInfo.attendanceRecordId,
           syncLabel: statusInfo.syncLabel,
           reviewLabel: statusInfo.reviewLabel,
           hasConflict: statusInfo.hasConflict,
@@ -693,6 +694,7 @@ final class AttendanceKioskController extends ChangeNotifier {
     ({
       AttendanceKioskStatus status,
       String? workDate,
+      String? attendanceRecordId,
       String syncLabel,
       String reviewLabel,
       bool hasConflict,
@@ -705,42 +707,53 @@ final class AttendanceKioskController extends ChangeNotifier {
     required DateTime now,
   }) async {
     final wallTime = tz.TZDateTime.from(now.toUtc(), tz.getLocation(timezone));
-    final candidates = _calendar.candidateWorkDates(wallTime);
-
-    AttendanceRecord? openRecord;
-    AttendanceRecord? completedToday;
     final todayStr = AttendanceWorkCalendar.formatDate(wallTime);
-
-    for (final date in candidates) {
-      final record = await _local.findForWorkDate(
-        lease: lease,
-        membershipId: membershipId,
-        workDate: date,
-      );
-      if (record == null) continue;
-      if (record.checkOutReportedAt == null && record.checkOutAt == null) {
-        openRecord = record;
-        break;
-      }
-      if (date == todayStr) {
-        completedToday = record;
-      }
-    }
-
-    final target = openRecord ?? completedToday;
+    final openRecords = await _local.findOpenRecords(
+      lease: lease,
+      membershipId: membershipId,
+    );
+    final todayRecords = await _local.findForWorkDate(
+      lease: lease,
+      membershipId: membershipId,
+      workDate: todayStr,
+    );
+    final AttendanceRecord? openRecord = openRecords.isEmpty
+        ? null
+        : openRecords.first;
+    final completedTodayRecords = todayRecords.where(
+      (record) => record.checkOutAt != null,
+    );
+    final AttendanceRecord? completedToday = completedTodayRecords.isEmpty
+        ? null
+        : completedTodayRecords.first;
+    final target = openRecords.length > 1
+        ? openRecord
+        : openRecord ?? completedToday;
     if (target == null) {
       return (
         status: AttendanceKioskStatus.notStarted,
         workDate: todayStr,
+        attendanceRecordId: null,
         syncLabel: 'لا توجد بصمة اليوم',
         reviewLabel: '—',
         hasConflict: false,
       );
     }
 
-    final status = openRecord != null
-        ? AttendanceKioskStatus.checkedIn
-        : AttendanceKioskStatus.checkedOut;
+    final AttendanceKioskStatus status;
+    if (openRecords.length > 1) {
+      status = AttendanceKioskStatus.conflict;
+    } else if (openRecord != null && openRecord.checkOutReportedAt != null) {
+      status =
+          openRecord.checkOutApprovalStatus ==
+              AttendanceApprovalStatuses.rejected
+          ? AttendanceKioskStatus.checkoutRejected
+          : AttendanceKioskStatus.checkoutPending;
+    } else if (openRecord != null) {
+      status = AttendanceKioskStatus.checkedIn;
+    } else {
+      status = AttendanceKioskStatus.checkedOut;
+    }
 
     final outboxRows =
         await (_db.select(_db.syncOperations)..where(
@@ -751,11 +764,13 @@ final class AttendanceKioskController extends ChangeNotifier {
             ))
             .get();
 
-    final hasConflict = outboxRows.any(
-      (r) =>
-          r.status == SyncOperationStatuses.permanentFailure ||
-          r.status == 'blocked',
-    );
+    final hasConflict =
+        outboxRows.any(
+          (r) =>
+              r.status == SyncOperationStatuses.permanentFailure ||
+              r.status == 'blocked',
+        ) ||
+        status == AttendanceKioskStatus.conflict;
 
     final String syncLabel;
     if (hasConflict) {
@@ -770,7 +785,10 @@ final class AttendanceKioskController extends ChangeNotifier {
       syncLabel = 'محفوظ محلياً';
     }
 
-    final approvalStatus = status == AttendanceKioskStatus.checkedOut
+    final approvalStatus =
+        status == AttendanceKioskStatus.checkedOut ||
+            status == AttendanceKioskStatus.checkoutPending ||
+            status == AttendanceKioskStatus.checkoutRejected
         ? target.checkOutApprovalStatus
         : target.checkInApprovalStatus;
     final reviewLabel = switch (approvalStatus) {
@@ -785,6 +803,9 @@ final class AttendanceKioskController extends ChangeNotifier {
     return (
       status: status,
       workDate: target.workDate,
+      attendanceRecordId: status == AttendanceKioskStatus.checkedIn
+          ? target.id
+          : null,
       syncLabel: syncLabel,
       reviewLabel: reviewLabel,
       hasConflict: hasConflict,
@@ -818,8 +839,11 @@ final class AttendanceKioskController extends ChangeNotifier {
   Future<void> checkOutWithPin(String pin) async {
     final businessId = _state.selectedBusinessId;
     final employee = _state.selectedEmployee;
-    final workDate = employee?.activeWorkDate;
-    if (businessId == null || employee == null || workDate == null) {
+    final attendanceRecordId = employee?.activeAttendanceId;
+    if (businessId == null ||
+        employee == null ||
+        attendanceRecordId == null ||
+        employee.kioskStatus != AttendanceKioskStatus.checkedIn) {
       throw StateError('لا يوجد سجل حضور مفتوح للانصراف.');
     }
 
@@ -834,7 +858,7 @@ final class AttendanceKioskController extends ChangeNotifier {
       lease: lease,
       businessId: businessId,
       membershipId: employee.membershipId,
-      workDate: workDate,
+      attendanceRecordId: attendanceRecordId,
       pin: pin,
     );
 

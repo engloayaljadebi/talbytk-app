@@ -161,7 +161,6 @@ final class AttendanceHistoryLocalDataSource {
     }
 
     final recordIds = <String>{};
-    final memberDates = <String>{};
     for (final record in page.records) {
       _id(record.serverAttendanceId);
       _id(record.businessMembershipId);
@@ -170,9 +169,6 @@ final class AttendanceHistoryLocalDataSource {
       _require(
         record.version >= 1 &&
             recordIds.add(record.serverAttendanceId) &&
-            memberDates.add(
-              '${record.businessMembershipId}/${record.workDate}',
-            ) &&
             (from == null || (!day.isBefore(from) && !day.isAfter(to!))),
       );
     }
@@ -234,6 +230,40 @@ final class AttendanceHistoryLocalDataSource {
       createdAt: created,
       updatedAt: updated,
     );
+  }
+
+  Future<List<AttendanceRecord>> _findLocalRecordMatches({
+    required AccountSessionLease lease,
+    required Set<String> identifiers,
+    required String membershipId,
+    required String locationId,
+    required String workDate,
+    required DateTime? checkInReportedAt,
+  }) async {
+    lease.ensureCurrent();
+    final identified =
+        await (_db.select(_db.attendanceRecords)..where(
+              (row) =>
+                  row.id.isIn(identifiers) |
+                  row.serverAttendanceId.isIn(identifiers),
+            ))
+            .get();
+    lease.ensureCurrent();
+    if (identified.isNotEmpty || checkInReportedAt == null) {
+      return identified;
+    }
+
+    final legacyEvidence =
+        await (_db.select(_db.attendanceRecords)..where(
+              (row) =>
+                  row.businessMembershipId.equals(membershipId) &
+                  row.businessLocationId.equals(locationId) &
+                  row.workDate.equals(workDate) &
+                  row.checkInReportedAt.equals(checkInReportedAt),
+            ))
+            .get();
+    lease.ensureCurrent();
+    return legacyEvidence;
   }
 
   AttendanceRecordsCompanion _preserveLocalApprovals({
@@ -315,7 +345,6 @@ final class AttendanceHistoryLocalDataSource {
     final generated = _instant(history.generatedAt)!;
     _require(!generated.isAfter(_clock().toUtc()));
     final ids = <String>{};
-    final days = <String>{};
     for (final r in history.records) {
       _id(r.serverAttendanceId);
       _id(r.businessMembershipId);
@@ -325,8 +354,7 @@ final class AttendanceHistoryLocalDataSource {
         !day.isBefore(from) &&
             !day.isAfter(to) &&
             r.version >= 1 &&
-            ids.add(r.serverAttendanceId) &&
-            days.add('${r.businessMembershipId}/${r.workDate}'),
+            ids.add(r.serverAttendanceId),
       );
       if (r.timezoneAtEvent != null) {
         _require(
@@ -366,16 +394,18 @@ final class AttendanceHistoryLocalDataSource {
                 .get();
         lease.ensureCurrent();
         _require(locations.every((l) => l.businessId == businessId));
-        final matches =
-            await (_db.select(_db.attendanceRecords)..where(
-                  (t) =>
-                      t.id.equals(r.serverAttendanceId) |
-                      t.serverAttendanceId.equals(r.serverAttendanceId) |
-                      (t.businessMembershipId.equals(r.businessMembershipId) &
-                          t.workDate.equals(r.workDate)),
-                ))
-                .get();
-        lease.ensureCurrent();
+        final matchingClientIds = r.receipts
+            .map((receipt) => receipt.clientAttendanceId)
+            .toSet();
+        final localIdentifiers = {r.serverAttendanceId, ...matchingClientIds};
+        final matches = await _findLocalRecordMatches(
+          lease: lease,
+          identifiers: localIdentifiers,
+          membershipId: r.businessMembershipId,
+          locationId: r.businessLocationId,
+          workDate: r.workDate,
+          checkInReportedAt: _instant(r.checkInReportedAt),
+        );
         if (matches.length > 1 || matches.any((m) => m.ownerUserId != owner)) {
           collisions++;
           continue;
@@ -808,18 +838,21 @@ final class AttendanceHistoryLocalDataSource {
         lease.ensureCurrent();
         _require(knownLocations.every((l) => l.businessId == businessId));
 
-        final matches =
-            await (_db.select(_db.attendanceRecords)..where(
-                  (t) =>
-                      t.id.equals(record.serverAttendanceId) |
-                      t.serverAttendanceId.equals(record.serverAttendanceId) |
-                      (t.businessMembershipId.equals(
-                            record.businessMembershipId,
-                          ) &
-                          t.workDate.equals(record.workDate)),
-                ))
-                .get();
-        lease.ensureCurrent();
+        final matchingClientIds = record.receipts
+            .map((receipt) => receipt.clientAttendanceId)
+            .toSet();
+        final localIdentifiers = {
+          record.serverAttendanceId,
+          ...matchingClientIds,
+        };
+        final matches = await _findLocalRecordMatches(
+          lease: lease,
+          identifiers: localIdentifiers,
+          membershipId: record.businessMembershipId,
+          locationId: record.businessLocationId,
+          workDate: record.workDate,
+          checkInReportedAt: _instant(record.checkInReportedAt),
+        );
         if (matches.length > 1 ||
             matches.any((row) => row.ownerUserId != owner)) {
           collisions++;
