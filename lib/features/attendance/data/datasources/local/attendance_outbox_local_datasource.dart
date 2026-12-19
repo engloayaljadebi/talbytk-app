@@ -40,8 +40,8 @@ final class AttendanceOutboxLocalDataSource {
     'operation',
     'reported_at',
     'source',
-    'requires_review',
   };
+  static const _legacyKeys = <String>{..._keys, 'requires_review'};
 
   void _require(bool condition) {
     if (!condition) {
@@ -150,14 +150,18 @@ final class AttendanceOutboxLocalDataSource {
     final reported = checkIn
         ? record.checkInReportedAt
         : record.checkOutReportedAt;
+    final legacyPayload = payload.containsKey('requires_review');
     _require(
       (checkIn || queued.operation == 'check_out') &&
           queued.id == 'attendance:${queued.operation}:${record.id}' &&
-          payload.length == _keys.length &&
-          payload.keys.every(_keys.contains) &&
+          (legacyPayload
+              ? payload.length == _legacyKeys.length &&
+                    payload.keys.every(_legacyKeys.contains) &&
+                    payload['requires_review'] == true
+              : payload.length == _keys.length &&
+                    payload.keys.every(_keys.contains)) &&
           payload['schema_version'] is int &&
           payload['schema_version'] == 1 &&
-          payload['requires_review'] == true &&
           payload['source'] == 'kiosk' &&
           payload['operation'] == queued.operation &&
           payload['idempotency_key'] == queued.id &&
@@ -180,6 +184,7 @@ final class AttendanceOutboxLocalDataSource {
                         AttendanceApprovalStatuses.approved &&
                     record.checkOutAt?.toUtc() == reported.toUtc()),
     );
+    payload.remove('requires_review');
     final server = record.serverAttendanceId;
     _require(server == null || _validId(server));
     if (!checkIn) {
@@ -188,9 +193,7 @@ final class AttendanceOutboxLocalDataSource {
                 ..where((t) => t.id.equals('attendance:check_in:${record.id}')))
               .getSingleOrNull();
       lease.ensureCurrent();
-      _require(
-        first == null && server != null && record.checkInReceivedAt != null,
-      );
+      _require(first == null && record.checkInReceivedAt != null);
     }
     return AttendanceQueuedEvent._(lease, queued, businessId, server, payload);
   }
@@ -222,21 +225,20 @@ final class AttendanceOutboxLocalDataSource {
       _require(
         receipt.idempotencyKey == fresh.operationId &&
             receipt.clientAttendanceId == fresh._row.entityId &&
+            _validId(receipt.serverEventId) &&
             receipt.operation ==
                 (checkIn
                     ? AttendanceEventReceiptOperationEnum.checkIn
                     : AttendanceEventReceiptOperationEnum.checkOut) &&
-            _validId(receipt.serverAttendanceId) &&
-            receipt.serverAttendanceId != fresh._row.entityId &&
+            (receipt.serverAttendanceId == null ||
+                (_validId(receipt.serverAttendanceId!) &&
+                    receipt.serverAttendanceId != fresh._row.entityId)) &&
             (fresh.expectedServerAttendanceId == null ||
                 receipt.serverAttendanceId ==
                     fresh.expectedServerAttendanceId) &&
-            (checkIn
-                ? receipt.acceptedVersion == 1
-                : receipt.acceptedVersion >= 2) &&
+            receipt.acceptedVersion >= 1 &&
             accepted != null &&
-            reported != null &&
-            !accepted.isBefore(reported),
+            reported != null,
       );
       final record =
           await (_db.select(_db.attendanceRecords)..where(
@@ -252,20 +254,26 @@ final class AttendanceOutboxLocalDataSource {
       _require(previous == null || previous.toUtc() == accepted);
       // A server identifier cannot be reassigned from a different local row,
       // even if that row belongs to another account.
-      final matches =
-          await (_db.select(_db.attendanceRecords)..where(
-                (t) =>
-                    t.id.equals(receipt.serverAttendanceId) |
-                    t.serverAttendanceId.equals(receipt.serverAttendanceId),
-              ))
-              .get();
+      final serverId = receipt.serverAttendanceId;
+      final matches = serverId == null
+          ? <AttendanceRecord>[]
+          : await (_db.select(_db.attendanceRecords)..where(
+                  (t) =>
+                      t.id.equals(serverId) |
+                      t.serverAttendanceId.equals(serverId),
+                ))
+                .get();
       lease.ensureCurrent();
       _require(
         matches.every(
           (r) => r.id == record.id && r.ownerUserId == lease.ownerUserId,
         ),
       );
-      _require(checkIn || receipt.acceptedVersion > record.version);
+      _require(
+        checkIn ||
+            receipt.serverAttendanceId == null ||
+            receipt.acceptedVersion > record.version,
+      );
       final affected =
           await (_db.update(_db.attendanceRecords)..where(
                 (t) =>
@@ -274,7 +282,9 @@ final class AttendanceOutboxLocalDataSource {
               ))
               .write(
                 AttendanceRecordsCompanion(
-                  serverAttendanceId: Value(receipt.serverAttendanceId),
+                  serverAttendanceId: serverId == null
+                      ? const Value.absent()
+                      : Value(serverId),
                   checkInReceivedAt: checkIn
                       ? Value(accepted!)
                       : const Value.absent(),
@@ -285,6 +295,66 @@ final class AttendanceOutboxLocalDataSource {
               );
       lease.ensureCurrent();
       _require(affected == 1);
+      _require(
+        receipt.sequence >= 1 &&
+            RegExp(r'^[0-9a-f]{64}$').hasMatch(receipt.payloadSha256),
+      );
+      final restored =
+          await (_db.select(_db.attendanceRestoreEvents)..where(
+                (t) =>
+                    t.ownerUserId.equals(lease.ownerUserId) &
+                    t.businessId.equals(fresh.businessId) &
+                    t.serverEventId.equals(receipt.serverEventId),
+              ))
+              .getSingleOrNull();
+      lease.ensureCurrent();
+      if (restored == null) {
+        await _db
+            .into(_db.attendanceRestoreEvents)
+            .insert(
+              AttendanceRestoreEventsCompanion.insert(
+                ownerUserId: lease.ownerUserId,
+                businessId: fresh.businessId,
+                serverEventId: receipt.serverEventId,
+                sequence: receipt.sequence,
+                idempotencyKey: fresh.operationId,
+                clientAttendanceId: fresh._row.entityId,
+                businessMembershipId:
+                    fresh.payload['business_membership_id']! as String,
+                businessLocationId:
+                    fresh.payload['business_location_id']! as String,
+                timezoneAtEvent: fresh.payload['timezone_at_event']! as String,
+                workDate: fresh.payload['work_date']! as String,
+                operation: fresh._row.operation,
+                reportedAt: reported!,
+                source: fresh.payload['source']! as String,
+                payloadSha256: receipt.payloadSha256,
+                acceptedVersion: receipt.acceptedVersion,
+                acceptedAt: accepted!,
+                serverAttendanceIdAtAccept: Value(serverId),
+                attendanceRecordId: Value(serverId),
+              ),
+            );
+      } else {
+        _require(
+          restored.sequence == receipt.sequence &&
+              restored.idempotencyKey == fresh.operationId &&
+              restored.clientAttendanceId == fresh._row.entityId &&
+              restored.businessMembershipId ==
+                  fresh.payload['business_membership_id'] &&
+              restored.businessLocationId ==
+                  fresh.payload['business_location_id'] &&
+              restored.workDate == fresh.payload['work_date'] &&
+              restored.operation == fresh._row.operation &&
+              restored.payloadSha256 == receipt.payloadSha256 &&
+              restored.acceptedVersion == receipt.acceptedVersion &&
+              restored.acceptedAt.toUtc() == accepted!.toUtc() &&
+              restored.serverAttendanceIdAtAccept == serverId &&
+              (restored.attendanceRecordId == null ||
+                  restored.attendanceRecordId == serverId),
+        );
+      }
+      lease.ensureCurrent();
       final removed =
           await (_db.delete(_db.syncOperations)..where(
                 (t) =>

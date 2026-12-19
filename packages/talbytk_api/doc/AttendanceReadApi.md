@@ -5,11 +5,12 @@
 import 'package:talbytk_api/api.dart';
 ```
 
-All URIs are relative to *http://localhost/api/v1*
+All URIs are relative to *http://127.0.0.1:8000/api/v1*
 
 Method | HTTP request | Description
 ------------- | ------------- | -------------
 [**attendanceHistory**](AttendanceReadApi.md#attendancehistory) | **GET** /businesses/{business}/attendance/history | 
+[**attendanceRestore**](AttendanceReadApi.md#attendancerestore) | **GET** /businesses/{business}/attendance/restore | 
 [**attendanceSnapshot**](AttendanceReadApi.md#attendancesnapshot) | **GET** /businesses/{business}/attendance/snapshot | 
 
 
@@ -48,6 +49,55 @@ Name | Type | Description  | Notes
 ### Return type
 
 [**AttendanceHistory**](AttendanceHistory.md)
+
+### Authorization
+
+[http](../README.md#http)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **attendanceRestore**
+> AttendanceRestorePage attendanceRestore(business, fromWorkDate, toWorkDate, cursor)
+
+
+
+Restore ordered attendance backup events and their current records. Cursor is signed, business-scoped, and bound to the optional inclusive date range.
+
+### Example
+```dart
+import 'package:talbytk_api/api.dart';
+
+final api = TalbytkApi().getAttendanceReadApi();
+final String business = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final String fromWorkDate = fromWorkDate_example; // String | 
+final String toWorkDate = toWorkDate_example; // String | 
+final String cursor = cursor_example; // String | 
+
+try {
+    final response = api.attendanceRestore(business, fromWorkDate, toWorkDate, cursor);
+    print(response);
+} on DioException catch (e) {
+    print('Exception when calling AttendanceReadApi->attendanceRestore: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **business** | **String**|  | 
+ **fromWorkDate** | **String**|  | [optional] 
+ **toWorkDate** | **String**|  | [optional] 
+ **cursor** | **String**|  | [optional] 
+
+### Return type
+
+[**AttendanceRestorePage**](AttendanceRestorePage.md)
 
 ### Authorization
 

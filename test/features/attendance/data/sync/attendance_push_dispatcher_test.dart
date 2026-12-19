@@ -81,6 +81,9 @@ void main() {
                     'client_attendance_id': localId,
                     'operation': body['operation'],
                     'server_attendance_id': server,
+                    'server_event_id': id(checkout ? 8 : 7),
+                    'sequence': checkout ? 3 : 1,
+                    'payload_sha256': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
                     'accepted_version': checkout ? 3 : 1,
                     'accepted_at': checkout
                         ? '2026-12-04T13:01:00Z'

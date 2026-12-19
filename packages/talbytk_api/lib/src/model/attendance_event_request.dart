@@ -22,7 +22,6 @@ part 'attendance_event_request.g.dart';
 /// * [operation] 
 /// * [reportedAt] 
 /// * [source_] 
-/// * [requiresReview] - Must be true; false is not accepted by the attendance protocol.
 @BuiltValue()
 abstract class AttendanceEventRequest implements Built<AttendanceEventRequest, AttendanceEventRequestBuilder> {
   @BuiltValueField(wireName: r'schema_version')
@@ -57,10 +56,6 @@ abstract class AttendanceEventRequest implements Built<AttendanceEventRequest, A
   @BuiltValueField(wireName: r'source')
   AttendanceEventRequestSource_Enum get source_;
   // enum source_Enum {  kiosk,  };
-
-  /// Must be true; false is not accepted by the attendance protocol.
-  @BuiltValueField(wireName: r'requires_review')
-  bool get requiresReview;
 
   AttendanceEventRequest._();
 
@@ -134,11 +129,6 @@ class _$AttendanceEventRequestSerializer implements PrimitiveSerializer<Attendan
     yield serializers.serialize(
       object.source_,
       specifiedType: const FullType(AttendanceEventRequestSource_Enum),
-    );
-    yield r'requires_review';
-    yield serializers.serialize(
-      object.requiresReview,
-      specifiedType: const FullType(bool),
     );
   }
 
@@ -232,13 +222,6 @@ class _$AttendanceEventRequestSerializer implements PrimitiveSerializer<Attendan
             specifiedType: const FullType(AttendanceEventRequestSource_Enum),
           ) as AttendanceEventRequestSource_Enum;
           result.source_ = valueDes;
-          break;
-        case r'requires_review':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
-          result.requiresReview = valueDes;
           break;
         default:
           unhandled.add(key);

@@ -8,7 +8,9 @@ import 'package:talbytk/features/auth/domain/services/account_session_fence.dart
 
 const attendancePinIterations = 600000;
 
-Future<List<int>> _derivePin(({String pin, List<int> salt}) input) async {
+Future<List<int>> deriveAttendancePinVerifier(
+  ({String pin, List<int> salt}) input,
+) async {
   final key = await Pbkdf2.hmacSha256(
     iterations: attendancePinIterations,
     bits: 256,
@@ -16,9 +18,7 @@ Future<List<int>> _derivePin(({String pin, List<int> salt}) input) async {
   return key.extractBytes();
 }
 
-/// Local verification only. A trusted provisioning flow must supply the
-/// credential and enforce server-side PIN version, expiry and revocation.
-/// Never use this as proof of server-side authorization.
+/// Verifies a locally assigned PIN without network access.
 final class AttendancePinVerifier {
   AttendancePinVerifier(this._store, {DateTime Function()? clock})
     : _clock = clock ?? DateTime.now;
@@ -65,8 +65,7 @@ final class AttendancePinVerifier {
     required String pin,
   }) async {
     lease.ensureCurrent();
-    // Provisional format; the server must use the same policy.
-    if (RegExp(r'^[0-9]{4,8}$').firstMatch(pin)?.group(0) != pin) {
+    if (!RegExp(r'^[0-9]{4,8}$').hasMatch(pin)) {
       return false;
     }
     final key = storageKey(
@@ -86,7 +85,7 @@ final class AttendancePinVerifier {
       final decoded = jsonDecode(raw);
       if (decoded is! Map<String, dynamic>) return false;
       final data = decoded;
-      if (data['schema'] != 1 ||
+      if ((data['schema'] != 1 && data['schema'] != 2) ||
           data['owner_user_id'] != lease.ownerUserId ||
           data['business_id'] != businessId ||
           data['membership_id'] != membershipId ||
@@ -94,7 +93,6 @@ final class AttendancePinVerifier {
         return false;
       }
       final version = data['pin_version'];
-      final expires = data['expires_at_ms'];
       final lastSeen = data['last_seen_ms'];
       final attempts = data['failed_attempts'];
       final locked = data['locked_until_ms'];
@@ -102,7 +100,6 @@ final class AttendancePinVerifier {
       final hashText = data['verifier'];
       if (version is! int ||
           version < 1 ||
-          expires is! int ||
           lastSeen is! int ||
           lastSeen < 0 ||
           attempts is! int ||
@@ -114,11 +111,12 @@ final class AttendancePinVerifier {
           saltText is! String ||
           hashText is! String ||
           saltText.length > 100 ||
-          hashText.length != 44) {
+          hashText.length != 44 ||
+          (data['last_set_ms'] != null && data['last_set_ms'] is! int)) {
         return false;
       }
       final now = _nowMs();
-      if (now < lastSeen || now >= expires || now < locked) return false;
+      if (now < lastSeen || now < locked) return false;
       final salt = base64Decode(saltText);
       final expected = base64Decode(hashText);
       if (salt.length < 16 || salt.length > 32 || expected.length != 32) {
@@ -132,14 +130,20 @@ final class AttendancePinVerifier {
       data['locked_until_ms'] = nextAttempts == maxAttempts
           ? now + lockDuration.inMilliseconds
           : 0;
+      data['schema'] = 2;
+      data['last_set_ms'] ??= lastSeen;
+      data.remove('expires_at_ms');
       data['last_seen_ms'] = now;
       lease.ensureCurrent();
       await _store.write(key: key, value: jsonEncode(data));
       lease.ensureCurrent();
-      final actual = await compute(_derivePin, (pin: pin, salt: salt));
+      final actual = await compute(deriveAttendancePinVerifier, (
+        pin: pin,
+        salt: salt,
+      ));
       lease.ensureCurrent();
       final finished = _nowMs();
-      if (finished < now || finished >= expires) return false;
+      if (finished < now) return false;
       final correct = _equalBytes(actual, expected);
       data['last_seen_ms'] = finished;
       if (correct) {

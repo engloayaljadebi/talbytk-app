@@ -178,13 +178,13 @@ void main() {
 
     try {
       await upgraded.customSelect('SELECT 1;').get();
-      expect(upgraded.schemaVersion, 23);
+      expect(upgraded.schemaVersion, 25);
 
       final version = await upgraded
           .customSelect('PRAGMA user_version;')
           .getSingle();
 
-      expect(version.read<int>('user_version'), 23);
+      expect(version.read<int>('user_version'), 25);
     } finally {
       await upgraded.close();
     }
@@ -237,7 +237,12 @@ void main() {
           .map((key) => key.substring(6))
           .toSet();
 
-      expect(addedTables, {...attendanceTables, 'order_recipient_records'});
+      expect(addedTables, {
+        ...attendanceTables,
+        'order_recipient_records',
+        'attendance_restore_events',
+        'attendance_restore_progress_records',
+      });
 
       for (final table in attendanceTables) {
         expect(
@@ -285,7 +290,7 @@ void main() {
         ),
       );
 
-      expect(migrated.select('PRAGMA user_version;').single.values.single, 23);
+      expect(migrated.select('PRAGMA user_version;').single.values.single, 25);
 
       expect(
         migrated.select('PRAGMA integrity_check;').single.values.single,
@@ -297,7 +302,7 @@ void main() {
       stdout.writeln('V17_TO_V18_MIGRATION: PASSED');
       stdout.writeln('LEGACY_SCHEMA_PRESERVED: True');
       stdout.writeln('LEGACY_DATA_PRESERVED: True');
-      stdout.writeln('NEW_TABLES_CREATED: 5');
+      stdout.writeln('NEW_TABLES_CREATED: 6');
       stdout.writeln('INTEGRITY_CHECK: ok');
       stdout.writeln('FOREIGN_KEY_CHECK: clean');
     } finally {

@@ -8,9 +8,7 @@ import 'legacy_ownership_schema_fixture.dart';
 
 void main() {
   test('v15 to v16 creates active selection and preserves cart data', () async {
-    final directory = await Directory.systemTemp.createTemp(
-      'talbytk-v15-v16-',
-    );
+    final directory = await Directory.systemTemp.createTemp('talbytk-v15-v16-');
 
     final file = File(
       '${directory.path}${Platform.pathSeparator}migration.sqlite',
@@ -114,7 +112,7 @@ void main() {
     final raw = sqlite.sqlite3.open(file.path);
 
     try {
-      expect(raw.select('PRAGMA user_version;').single.values.single, 23);
+      expect(raw.select('PRAGMA user_version;').single.values.single, 25);
 
       final selectionTable = raw.select(
         "SELECT name FROM sqlite_master "
@@ -129,9 +127,11 @@ void main() {
       removeV18AttendanceSchemaFromLegacyFixture(raw);
 
       // Restore the pre-v17 order-item shape in this empty test table.
-      final orderItemCount = raw
-          .select('SELECT COUNT(*) AS total FROM order_item_records;')
-          .single['total'] as int;
+      final orderItemCount =
+          raw
+                  .select('SELECT COUNT(*) AS total FROM order_item_records;')
+                  .single['total']
+              as int;
 
       expect(orderItemCount, 0);
 
@@ -175,14 +175,14 @@ void main() {
           .select(upgraded.cartActiveSelectionRecords)
           .get();
 
-      expect(upgraded.schemaVersion, 23);
+      expect(upgraded.schemaVersion, 25);
       expect(selections, isEmpty);
 
       final version = await upgraded
           .customSelect('PRAGMA user_version;')
           .getSingle();
 
-      expect(version.read<int>('user_version'), 23);
+      expect(version.read<int>('user_version'), 25);
 
       final carts = await upgraded
           .customSelect(

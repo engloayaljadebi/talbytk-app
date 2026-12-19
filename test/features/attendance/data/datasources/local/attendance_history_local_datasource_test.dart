@@ -107,6 +107,59 @@ void main() {
       expect(await db.select(db.syncOperations).get(), isEmpty);
     },
   );
+  test('restore persists an unpaired checkout under the active owner', () async {
+    final event = api.AttendanceRestoreEvent(
+      (v) => v
+        ..sequence = 7
+        ..serverEventId = id(20)
+        ..idempotencyKey = 'attendance:check_out:${id(21)}'
+        ..clientAttendanceId = id(21)
+        ..businessMembershipId = member
+        ..businessLocationId = location
+        ..timezoneAtEvent = 'Asia/Aden'
+        ..workDate = to
+        ..operation = api.AttendanceRestoreEventOperationEnum.checkOut
+        ..reportedAt = '2026-12-04T13:00:00Z'
+        ..source_ = api.AttendanceRestoreEventSource_Enum.kiosk
+        ..payloadSha256 =
+            'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+        ..acceptedVersion = 1
+        ..acceptedAt = '2026-12-04T13:01:00Z'
+        ..serverAttendanceIdAtAccept = null
+        ..attendanceRecordId = null,
+    );
+    final page = api.AttendanceRestorePage(
+      (v) => v
+        ..schemaVersion = api.AttendanceRestorePageSchemaVersionEnum.number1
+        ..complete = true
+        ..businessId = business
+        ..ownerUserId = owner
+        ..generatedAt = '2026-12-04T09:00:00Z'
+        ..fromWorkDate = from
+        ..toWorkDate = to
+        ..pageSize = 100
+        ..hasMore = false
+        ..nextCursor = null
+        ..events.replace([event])
+        ..records.clear(),
+    );
+
+    final result = await local.importRestorePage(
+      lease: fence.capture(),
+      businessId: business,
+      page: page,
+      requestedFromWorkDate: from,
+      requestedToWorkDate: to,
+    );
+    final saved = await db.select(db.attendanceRestoreEvents).getSingle();
+
+    expect(result.unlinkedEvents, 1);
+    expect(result.hasDeferred, isTrue);
+    expect(saved.ownerUserId, owner);
+    expect(saved.businessId, business);
+    expect(saved.serverEventId, id(20));
+    expect(saved.attendanceRecordId, isNull);
+  });
   test('higher version applies approval to linked server record', () async {
     await apply(response([record()]));
     final result = await apply(response([record(version: 2, approved: true)]));

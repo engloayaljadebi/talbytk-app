@@ -7,26 +7,20 @@ import 'package:talbytk/features/attendance/domain/services/attendance_pin_crede
 
 String describeAttendancePinStatus(AttendancePinLocalStatus status) {
   return switch (status.state) {
-    AttendancePinCredentialState.active =>
-      'PIN مفعّل محلياً (يعمل دون إنترنت)',
-    AttendancePinCredentialState.missing =>
-      'PIN غير مفعّل محلياً — يتطلب الإنترنت للتفعيل',
-    AttendancePinCredentialState.expired =>
-      'انتهت صلاحية التفعيل المحلي — يلزم التحديث',
+    AttendancePinCredentialState.active => 'PIN مفعّل محلياً (يعمل دون إنترنت)',
+    AttendancePinCredentialState.missing => 'لم يُعيّن PIN على هذا الجهاز بعد',
     AttendancePinCredentialState.locked =>
       'الرقم السري مقفل مؤقتاً بعد محاولات خاطئة',
-    AttendancePinCredentialState.versionMismatch =>
-      'تغيّر PIN على الخادم — يلزم إعادة التفعيل',
+    AttendancePinCredentialState.clockRollback =>
+      'ساعة الجهاز متراجعة؛ اضبطها قبل التحقق من PIN',
   };
 }
 
-/// Shared bottom sheet for provisioning, setting, or revoking an employee's
-/// attendance PIN across Kiosk and Management screens.
+/// Shared bottom sheet for locally setting or revoking an employee PIN.
 Future<void> showAttendancePinManagementSheet({
   required BuildContext context,
   required String employeeName,
   required AttendancePinLocalStatus pinStatus,
-  required Future<void> Function(String pin) onProvision,
   required Future<void> Function(String pin) onSet,
   required Future<void> Function() onRevoke,
 }) async {
@@ -57,7 +51,7 @@ Future<void> showAttendancePinManagementSheet({
                   setSheetState(() {
                     busy = false;
                     localError =
-                        'تعذر تنفيذ العملية. تأكد من الاتصال بالإنترنت وصحة الرقم السري والصلاحية.';
+                        'تعذر حفظ PIN محلياً. تحقق من صلاحيتك وحاول مجدداً.';
                   });
                 }
               }
@@ -111,23 +105,6 @@ Future<void> showAttendancePinManagementSheet({
                     ),
                   ],
                   const SizedBox(height: AppSpacing.md),
-                  FilledButton.icon(
-                    onPressed: busy
-                        ? null
-                        : () {
-                            final pin = pinController.text;
-                            if (!RegExp(r'^[0-9]{4,8}$').hasMatch(pin)) {
-                              setSheetState(() {
-                                localError = 'أدخل 4 إلى 8 أرقام فقط.';
-                              });
-                              return;
-                            }
-                            unawaited(runAction(() => onProvision(pin)));
-                          },
-                    icon: const Icon(Icons.phonelink_lock_outlined),
-                    label: const Text('تفعيل PIN على هذا الجهاز (Online)'),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
                   OutlinedButton.icon(
                     onPressed: busy
                         ? null
@@ -142,11 +119,13 @@ Future<void> showAttendancePinManagementSheet({
                             unawaited(runAction(() => onSet(pin)));
                           },
                     icon: const Icon(Icons.password_outlined),
-                    label: const Text('تعيين / تغيير PIN في الخادم'),
+                    label: const Text('تعيين / تغيير PIN محلياً'),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   TextButton.icon(
-                    onPressed: busy ? null : () => unawaited(runAction(onRevoke)),
+                    onPressed: busy
+                        ? null
+                        : () => unawaited(runAction(onRevoke)),
                     icon: const Icon(Icons.lock_reset_outlined),
                     label: const Text('إلغاء PIN الحالي'),
                   ),

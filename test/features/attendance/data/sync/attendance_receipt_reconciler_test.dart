@@ -70,6 +70,9 @@ void main() {
               ? api.AttendanceHistoryReceiptOperationEnum.checkOut
               : api.AttendanceHistoryReceiptOperationEnum.checkIn
           ..acceptedVersion = checkout ? 2 : 1
+          ..serverEventId = checkout ? id(8) : id(7)
+          ..sequence = checkout ? 2 : 1
+          ..payloadSha256 = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
           ..acceptedAt = checkout
               ? '2026-12-04T13:01:00Z'
               : '2026-12-04T05:01:00Z',
@@ -84,22 +87,28 @@ void main() {
       ..businessLocationId = location
       ..workDate = '2026-12-04'
       ..timezoneAtEvent = 'Asia/Aden'
+      ..checkInAt = '2026-12-04T05:00:00Z'
       ..checkInReportedAt = '2026-12-04T05:00:00Z'
       ..checkInReceivedAt = '2026-12-04T05:01:00Z'
       ..checkInSource = api.AttendanceHistoryRecordCheckInSourceEnum.kiosk
-      ..checkInTimeTrusted = false
+      ..checkInTimeTrusted = true
       ..checkInApprovalStatus =
-          api.AttendanceHistoryRecordCheckInApprovalStatusEnum.pending
+          api.AttendanceHistoryRecordCheckInApprovalStatusEnum.approved
+      ..checkInApprovedByUserId = owner
+      ..checkInApprovedAt = '2026-12-04T05:00:00Z'
       ..checkOutReportedAt = checkout ? '2026-12-04T13:00:00Z' : null
       ..checkOutReceivedAt = checkout ? '2026-12-04T13:01:00Z' : null
+      ..checkOutAt = checkout ? '2026-12-04T13:00:00Z' : null
       ..checkOutSource = checkout
           ? api.AttendanceHistoryRecordCheckOutSourceEnum.kiosk
           : null
-      ..checkOutTimeTrusted = false
+      ..checkOutTimeTrusted = checkout
       ..checkOutApprovalStatus =
-          api.AttendanceHistoryRecordCheckOutApprovalStatusEnum.pending
+          api.AttendanceHistoryRecordCheckOutApprovalStatusEnum.approved
+      ..checkOutApprovedByUserId = checkout ? owner : null
+      ..checkOutApprovedAt = checkout ? '2026-12-04T13:00:00Z' : null
       ..recordedByUserId = owner
-      ..requiresReview = true
+      ..requiresReview = false
       ..version = checkout ? 2 : 1
       ..createdAt = '2026-12-04T05:01:00Z'
       ..updatedAt = checkout ? '2026-12-04T13:01:00Z' : '2026-12-04T05:01:00Z'

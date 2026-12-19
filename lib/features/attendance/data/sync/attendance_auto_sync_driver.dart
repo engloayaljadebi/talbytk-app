@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:talbytk/core/database/app_database.dart';
+import 'package:talbytk/features/attendance/data/datasources/local/attendance_sync_preferences.dart';
 import 'package:talbytk/features/attendance/data/datasources/remote/attendance_remote_datasource.dart';
 import 'package:talbytk/features/attendance/data/sync/attendance_retry_policy.dart';
 import 'package:talbytk/features/attendance/data/sync/attendance_sync_coordinator.dart';
@@ -42,6 +43,7 @@ final class AttendanceAutoSyncState {
     this.isSyncing = false,
     this.lastAttemptAt,
     this.lastSuccessAt,
+    this.settingsError,
     this.lastSentCount = 0,
     this.lastReconciledCount = 0,
     this.unresolvedReceiptsCount = 0,
@@ -52,6 +54,7 @@ final class AttendanceAutoSyncState {
   final bool isSyncing;
   final DateTime? lastAttemptAt;
   final DateTime? lastSuccessAt;
+  final String? settingsError;
   final int lastSentCount;
   final int lastReconciledCount;
   final int unresolvedReceiptsCount;
@@ -62,17 +65,22 @@ final class AttendanceAutoSyncState {
     bool? isSyncing,
     DateTime? lastAttemptAt,
     DateTime? lastSuccessAt,
+    String? settingsError,
     int? lastSentCount,
     int? lastReconciledCount,
     int? unresolvedReceiptsCount,
     String? lastFailureReason,
     bool clearFailureReason = false,
+    bool clearSettingsError = false,
   }) {
     return AttendanceAutoSyncState(
       status: status ?? this.status,
       isSyncing: isSyncing ?? this.isSyncing,
       lastAttemptAt: lastAttemptAt ?? this.lastAttemptAt,
       lastSuccessAt: lastSuccessAt ?? this.lastSuccessAt,
+      settingsError: clearSettingsError
+          ? null
+          : (settingsError ?? this.settingsError),
       lastSentCount: lastSentCount ?? this.lastSentCount,
       lastReconciledCount: lastReconciledCount ?? this.lastReconciledCount,
       unresolvedReceiptsCount:
@@ -111,20 +119,25 @@ final class AttendanceAutoSyncDriver extends ChangeNotifier {
     required AppDatabase database,
     required this._sessionFence,
     required this._coordinator,
+    this.preferences,
     DateTime Function()? clock,
-    this.syncInterval = defaultSyncInterval,
     this._batchLimit = 25,
   }) : _db = database,
-       _clock = clock ?? DateTime.now;
+       _clock = clock ?? DateTime.now {
+    _settingsReady = _restorePreferences();
+  }
 
-  static const defaultSyncInterval = Duration(hours: 1);
+  static const defaultSyncInterval =
+      AttendanceSyncPreferences.defaultSyncInterval;
 
   final AppDatabase _db;
   final AccountSessionFence _sessionFence;
   final AttendanceSyncCoordinator _coordinator;
+  final AttendanceSyncPreferences? preferences;
   final DateTime Function() _clock;
-  final Duration syncInterval;
+  Duration _syncInterval = defaultSyncInterval;
   final int _batchLimit;
+  late final Future<void> _settingsReady;
 
   static final _uuid = RegExp(
     r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
@@ -132,11 +145,58 @@ final class AttendanceAutoSyncDriver extends ChangeNotifier {
 
   AttendanceAutoSyncState _state = const AttendanceAutoSyncState();
   AttendanceAutoSyncState get state => _state;
+  Duration get syncInterval => _syncInterval;
 
   _PendingSyncRequest? _queuedRequest;
   Future<void>? _activeRun;
   int _generation = 0;
   bool _disposed = false;
+
+  Future<void> _restorePreferences() async {
+    final store = preferences;
+    if (store == null) return;
+
+    try {
+      _syncInterval = await store.loadSyncInterval();
+      await _loadLastSuccessAt(store);
+    } on Exception {
+      if (!_disposed) {
+        _emit(
+          _state.copyWith(
+            settingsError: 'تعذر تحميل إعدادات المزامنة المحلية.',
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _loadLastSuccessAt(AttendanceSyncPreferences store) async {
+    final AccountSessionLease lease;
+    try {
+      lease = _sessionFence.capture();
+    } on StateError {
+      return;
+    }
+
+    final lastSuccessAt = await store.loadLastSuccessAt(lease.ownerUserId);
+    if (_disposed || !lease.isCurrent) return;
+    _emit(
+      _state.copyWith(lastSuccessAt: lastSuccessAt, clearSettingsError: true),
+    );
+  }
+
+  Future<void> setSyncInterval(Duration interval) async {
+    if (!AttendanceSyncPreferences.supportedIntervals.contains(interval)) {
+      throw ArgumentError.value(interval, 'interval');
+    }
+
+    await _settingsReady;
+    await preferences?.saveSyncInterval(interval);
+    if (_disposed) return;
+
+    _syncInterval = interval;
+    _emit(_state.copyWith(clearSettingsError: true));
+  }
 
   void _emit(AttendanceAutoSyncState next) {
     if (_disposed) return;
@@ -310,15 +370,36 @@ final class AttendanceAutoSyncDriver extends ChangeNotifier {
     return List<AttendanceDueSyncTarget>.unmodifiable(targets);
   }
 
-  void onSessionRestored() => unawaited(triggerNow(onlyIfDue: true));
+  void onSessionRestored() {
+    unawaited(_reloadLastSuccessAt());
+    unawaited(triggerNow(onlyIfDue: true));
+  }
 
-  void onLoginSucceeded() => unawaited(triggerNow(onlyIfDue: true));
+  void onLoginSucceeded() {
+    unawaited(_reloadLastSuccessAt());
+    unawaited(triggerNow(onlyIfDue: true));
+  }
 
   void onShellOpened() => unawaited(triggerNow(onlyIfDue: true));
 
   void onAppBackgrounded() => unawaited(triggerNow(onlyIfDue: true));
 
   void onAppResumed() => unawaited(triggerNow(onlyIfDue: true));
+
+  Future<void> _reloadLastSuccessAt() async {
+    await _settingsReady;
+    final store = preferences;
+    if (store == null) return;
+    try {
+      await _loadLastSuccessAt(store);
+    } on Exception {
+      if (!_disposed) {
+        _emit(
+          _state.copyWith(settingsError: 'تعذر تحميل وقت آخر مزامنة ناجحة.'),
+        );
+      }
+    }
+  }
 
   Future<void> onPeriodicTick() => triggerNow(onlyIfDue: true);
 
@@ -338,8 +419,9 @@ final class AttendanceAutoSyncDriver extends ChangeNotifier {
     bool onlyIfDue = true,
     bool refreshSnapshot = false,
     String? businessId,
-  }) {
-    if (_disposed) return Future<void>.value();
+  }) async {
+    await _settingsReady;
+    if (_disposed) return;
     final request = _PendingSyncRequest(
       onlyIfDue: onlyIfDue,
       refreshSnapshot: refreshSnapshot,
@@ -574,17 +656,33 @@ final class AttendanceAutoSyncDriver extends ChangeNotifier {
       return;
     }
 
+    final succeededAt = _clock().toUtc();
     _emit(
       _state.copyWith(
         status: AttendanceAutoSyncStatus.succeeded,
         isSyncing: false,
-        lastSuccessAt: _clock().toUtc(),
+        lastSuccessAt: succeededAt,
         lastSentCount: totalSent,
         lastReconciledCount: totalReconciled,
         unresolvedReceiptsCount: totalUnresolved,
         clearFailureReason: true,
+        clearSettingsError: true,
       ),
     );
+    final store = preferences;
+    if (store != null) {
+      try {
+        await store.saveLastSuccessAt(lease.ownerUserId, succeededAt);
+      } on Exception {
+        if (!_disposed && runGeneration == _generation && lease.isCurrent) {
+          _emit(
+            _state.copyWith(
+              settingsError: 'تمت المزامنة لكن تعذر حفظ وقتها على الجهاز.',
+            ),
+          );
+        }
+      }
+    }
   }
 
   @override

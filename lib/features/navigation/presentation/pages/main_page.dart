@@ -40,15 +40,30 @@ class _MainPageState extends ConsumerState<MainPage>
   /// Poll attendance only while the authenticated shell is in the foreground.
   Timer? _attendanceSyncTimer;
   Timer? _ordersSyncTimer;
+  Duration? _activeAttendanceSyncInterval;
+  bool _isListeningToAttendanceSyncDriver = false;
 
   void _startAttendanceSyncTimer() {
     _attendanceSyncTimer?.cancel();
     final driver = ref.read(attendanceAutoSyncDriverProvider);
+    if (!_isListeningToAttendanceSyncDriver) {
+      driver.addListener(_handleAttendanceSyncDriverChanged);
+      _isListeningToAttendanceSyncDriver = true;
+    }
+    _activeAttendanceSyncInterval = driver.syncInterval;
     _attendanceSyncTimer = Timer.periodic(driver.syncInterval, (_) {
       if (mounted) {
         unawaited(driver.onPeriodicTick());
       }
     });
+  }
+
+  void _handleAttendanceSyncDriverChanged() {
+    if (!mounted || _attendanceSyncTimer == null) return;
+    final interval = ref.read(attendanceAutoSyncDriverProvider).syncInterval;
+    if (_activeAttendanceSyncInterval != interval) {
+      _startAttendanceSyncTimer();
+    }
   }
 
   void _startOrdersSyncTimer() {
@@ -195,6 +210,11 @@ class _MainPageState extends ConsumerState<MainPage>
   void dispose() {
     _attendanceSyncTimer?.cancel();
     _ordersSyncTimer?.cancel();
+    if (_isListeningToAttendanceSyncDriver) {
+      ref
+          .read(attendanceAutoSyncDriverProvider)
+          .removeListener(_handleAttendanceSyncDriverChanged);
+    }
     WidgetsBinding.instance.removeObserver(this);
 
     super.dispose();

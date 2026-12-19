@@ -88,7 +88,7 @@ try {
 
 ## Documentation for API Endpoints
 
-All URIs are relative to *http://localhost/api/v1*
+All URIs are relative to *http://127.0.0.1:8000/api/v1*
 
 Class | Method | HTTP request | Description
 ------------ | ------------- | ------------- | -------------
@@ -102,6 +102,7 @@ Class | Method | HTTP request | Description
 [*AttendancePinApi*](doc/AttendancePinApi.md) | [**attendancePinRevoke**](doc/AttendancePinApi.md#attendancepinrevoke) | **DELETE** /businesses/{business}/attendance/memberships/{membership}/pin | 
 [*AttendancePinApi*](doc/AttendancePinApi.md) | [**attendancePinSet**](doc/AttendancePinApi.md#attendancepinset) | **PUT** /businesses/{business}/attendance/memberships/{membership}/pin | 
 [*AttendanceReadApi*](doc/AttendanceReadApi.md) | [**attendanceHistory**](doc/AttendanceReadApi.md#attendancehistory) | **GET** /businesses/{business}/attendance/history | 
+[*AttendanceReadApi*](doc/AttendanceReadApi.md) | [**attendanceRestore**](doc/AttendanceReadApi.md#attendancerestore) | **GET** /businesses/{business}/attendance/restore | 
 [*AttendanceReadApi*](doc/AttendanceReadApi.md) | [**attendanceSnapshot**](doc/AttendanceReadApi.md#attendancesnapshot) | **GET** /businesses/{business}/attendance/snapshot | 
 [*AuthApi*](doc/AuthApi.md) | [**authBusinessApprovals**](doc/AuthApi.md#authbusinessapprovals) | **GET** /auth/business-approvals | Review status for active business memberships of the authenticated user. The user account itself remains active while its business is reviewed. This endpoint never exposes reviewers, private notes, or other users&#39; data
 [*AuthApi*](doc/AuthApi.md) | [**authLogin**](doc/AuthApi.md#authlogin) | **POST** /auth/login | تسجيل الدخول
@@ -189,6 +190,12 @@ Class | Method | HTTP request | Description
  - [AttendancePinSet422ResponseAnyOf2](doc/AttendancePinSet422ResponseAnyOf2.md)
  - [AttendancePinSet503Response](doc/AttendancePinSet503Response.md)
  - [AttendancePinVersion](doc/AttendancePinVersion.md)
+ - [AttendanceRestore422Response](doc/AttendanceRestore422Response.md)
+ - [AttendanceRestore503Response](doc/AttendanceRestore503Response.md)
+ - [AttendanceRestore503ResponseAnyOf](doc/AttendanceRestore503ResponseAnyOf.md)
+ - [AttendanceRestore503ResponseAnyOf1](doc/AttendanceRestore503ResponseAnyOf1.md)
+ - [AttendanceRestoreEvent](doc/AttendanceRestoreEvent.md)
+ - [AttendanceRestorePage](doc/AttendanceRestorePage.md)
  - [AttendanceReviewRequest](doc/AttendanceReviewRequest.md)
  - [AttendanceReviewResult](doc/AttendanceReviewResult.md)
  - [AttendanceScheduleCreateRequest](doc/AttendanceScheduleCreateRequest.md)

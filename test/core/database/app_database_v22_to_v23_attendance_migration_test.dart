@@ -8,10 +8,10 @@ import 'package:talbytk/core/database/app_database.dart';
 
 void main() {
   test(
-    'v22 pending punches become locally approved without losing evidence',
+    'v22 attendance data upgrades through local approvals and restore events',
     () async {
       final directory = await Directory.systemTemp.createTemp(
-        'talbytk-v22-v23-attendance-',
+        'talbytk-v22-v24-attendance-',
       );
       addTearDown(() => directory.delete(recursive: true));
       final file = File(
@@ -93,7 +93,15 @@ void main() {
       addTearDown(upgraded.close);
       final row = await upgraded.select(upgraded.attendanceRecords).getSingle();
 
-      expect(upgraded.schemaVersion, 23);
+      expect(upgraded.schemaVersion, 25);
+      expect(
+        await upgraded.select(upgraded.attendanceRestoreEvents).get(),
+        isEmpty,
+      );
+      expect(
+        await upgraded.select(upgraded.attendanceRestoreProgressRecords).get(),
+        isEmpty,
+      );
       expect(row.checkInReportedAt?.toUtc(), checkIn);
       expect(row.checkInAt?.toUtc(), checkIn);
       expect(row.checkInReceivedAt, isNull);

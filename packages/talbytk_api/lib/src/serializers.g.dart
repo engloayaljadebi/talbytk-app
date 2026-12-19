@@ -68,6 +68,21 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(AttendancePinSet503Response.serializer)
       ..add(AttendancePinSet503ResponseMessageEnum.serializer)
       ..add(AttendancePinVersion.serializer)
+      ..add(AttendanceRestore422Response.serializer)
+      ..add(AttendanceRestore422ResponseCodeEnum.serializer)
+      ..add(AttendanceRestore422ResponseMessageEnum.serializer)
+      ..add(AttendanceRestore503Response.serializer)
+      ..add(AttendanceRestore503ResponseAnyOf.serializer)
+      ..add(AttendanceRestore503ResponseAnyOf1.serializer)
+      ..add(AttendanceRestore503ResponseAnyOf1CodeEnum.serializer)
+      ..add(AttendanceRestore503ResponseAnyOf1MessageEnum.serializer)
+      ..add(AttendanceRestore503ResponseAnyOfCodeEnum.serializer)
+      ..add(AttendanceRestore503ResponseAnyOfMessageEnum.serializer)
+      ..add(AttendanceRestoreEvent.serializer)
+      ..add(AttendanceRestoreEventOperationEnum.serializer)
+      ..add(AttendanceRestoreEventSource_Enum.serializer)
+      ..add(AttendanceRestorePage.serializer)
+      ..add(AttendanceRestorePageSchemaVersionEnum.serializer)
       ..add(AttendanceReviewRequest.serializer)
       ..add(AttendanceReviewRequestDecisionEnum.serializer)
       ..add(AttendanceReviewRequestEventEnum.serializer)
@@ -227,6 +242,14 @@ Serializers _$serializers = (Serializers().toBuilder()
           const FullType(
               BuiltList, const [const FullType(AttendanceHistoryReceipt)]),
           () => ListBuilder<AttendanceHistoryReceipt>())
+      ..addBuilderFactory(
+          const FullType(
+              BuiltList, const [const FullType(AttendanceHistoryRecord)]),
+          () => ListBuilder<AttendanceHistoryRecord>())
+      ..addBuilderFactory(
+          const FullType(
+              BuiltList, const [const FullType(AttendanceRestoreEvent)]),
+          () => ListBuilder<AttendanceRestoreEvent>())
       ..addBuilderFactory(
           const FullType(
               BuiltList, const [const FullType(AttendanceHistoryRecord)]),

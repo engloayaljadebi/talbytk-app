@@ -13,6 +13,9 @@ Name | Type | Description | Notes
 **operation** | **String** |  | 
 **acceptedVersion** | **int** |  | 
 **acceptedAt** | **String** |  | 
+**serverEventId** | **String** |  | 
+**sequence** | **int** |  | 
+**payloadSha256** | **String** |  | 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

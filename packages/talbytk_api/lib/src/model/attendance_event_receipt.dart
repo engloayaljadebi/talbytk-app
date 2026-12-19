@@ -19,6 +19,9 @@ part 'attendance_event_receipt.g.dart';
 /// * [acceptedAt] 
 /// * [serverAttendanceId] 
 /// * [replayed] 
+/// * [sequence] 
+/// * [payloadSha256] 
+/// * [serverEventId] 
 @BuiltValue()
 abstract class AttendanceEventReceipt implements Built<AttendanceEventReceipt, AttendanceEventReceiptBuilder> {
   @BuiltValueField(wireName: r'idempotency_key')
@@ -38,10 +41,19 @@ abstract class AttendanceEventReceipt implements Built<AttendanceEventReceipt, A
   String get acceptedAt;
 
   @BuiltValueField(wireName: r'server_attendance_id')
-  String get serverAttendanceId;
+  String? get serverAttendanceId;
 
   @BuiltValueField(wireName: r'replayed')
   bool get replayed;
+
+  @BuiltValueField(wireName: r'sequence')
+  int get sequence;
+
+  @BuiltValueField(wireName: r'payload_sha256')
+  String get payloadSha256;
+
+  @BuiltValueField(wireName: r'server_event_id')
+  String get serverEventId;
 
   AttendanceEventReceipt._();
 
@@ -92,14 +104,29 @@ class _$AttendanceEventReceiptSerializer implements PrimitiveSerializer<Attendan
       specifiedType: const FullType(String),
     );
     yield r'server_attendance_id';
-    yield serializers.serialize(
+    yield object.serverAttendanceId == null ? null : serializers.serialize(
       object.serverAttendanceId,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType.nullable(String),
     );
     yield r'replayed';
     yield serializers.serialize(
       object.replayed,
       specifiedType: const FullType(bool),
+    );
+    yield r'sequence';
+    yield serializers.serialize(
+      object.sequence,
+      specifiedType: const FullType(int),
+    );
+    yield r'payload_sha256';
+    yield serializers.serialize(
+      object.payloadSha256,
+      specifiedType: const FullType(String),
+    );
+    yield r'server_event_id';
+    yield serializers.serialize(
+      object.serverEventId,
+      specifiedType: const FullType(String),
     );
   }
 
@@ -162,8 +189,9 @@ class _$AttendanceEventReceiptSerializer implements PrimitiveSerializer<Attendan
         case r'server_attendance_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
           result.serverAttendanceId = valueDes;
           break;
         case r'replayed':
@@ -172,6 +200,27 @@ class _$AttendanceEventReceiptSerializer implements PrimitiveSerializer<Attendan
             specifiedType: const FullType(bool),
           ) as bool;
           result.replayed = valueDes;
+          break;
+        case r'sequence':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
+          result.sequence = valueDes;
+          break;
+        case r'payload_sha256':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.payloadSha256 = valueDes;
+          break;
+        case r'server_event_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.serverEventId = valueDes;
           break;
         default:
           unhandled.add(key);

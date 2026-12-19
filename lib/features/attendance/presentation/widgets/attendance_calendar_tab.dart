@@ -146,7 +146,9 @@ class AttendanceCalendarTab extends StatelessWidget {
                                         setSheetState(() => startsAt = picked);
                                       }
                                     },
-                              child: Text('بدء: ${_formatTimeOfDay(startsAt).substring(0, 5)}'),
+                              child: Text(
+                                'بدء: ${_formatTimeOfDay(startsAt).substring(0, 5)}',
+                              ),
                             ),
                           ),
                           const SizedBox(width: AppSpacing.sm),
@@ -164,7 +166,9 @@ class AttendanceCalendarTab extends StatelessWidget {
                                         setSheetState(() => endsAt = picked);
                                       }
                                     },
-                              child: Text('انتهاء: ${_formatTimeOfDay(endsAt).substring(0, 5)}'),
+                              child: Text(
+                                'انتهاء: ${_formatTimeOfDay(endsAt).substring(0, 5)}',
+                              ),
                             ),
                           ),
                         ],
@@ -319,7 +323,9 @@ class AttendanceCalendarTab extends StatelessWidget {
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     const SizedBox(height: AppSpacing.md),
-                    DropdownButtonFormField<AttendanceLeaveCreateRequestTypeEnum>(
+                    DropdownButtonFormField<
+                      AttendanceLeaveCreateRequestTypeEnum
+                    >(
                       initialValue: leaveType,
                       decoration: const InputDecoration(
                         labelText: 'نوع الإجازة',
@@ -531,10 +537,6 @@ class AttendanceCalendarTab extends StatelessWidget {
                           context: context,
                           employeeName: selectedMember.displayName,
                           pinStatus: pinStatus,
-                          onProvision: (pin) => controller.provisionEmployeePin(
-                            membershipId: selectedMember.membershipId,
-                            pin: pin,
-                          ),
                           onSet: (pin) => controller.setEmployeePin(
                             membershipId: selectedMember.membershipId,
                             pin: pin,

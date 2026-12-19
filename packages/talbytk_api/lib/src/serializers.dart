@@ -41,6 +41,12 @@ import 'package:talbytk_api/src/model/attendance_pin_set422_response_any_of1.dar
 import 'package:talbytk_api/src/model/attendance_pin_set422_response_any_of2.dart';
 import 'package:talbytk_api/src/model/attendance_pin_set503_response.dart';
 import 'package:talbytk_api/src/model/attendance_pin_version.dart';
+import 'package:talbytk_api/src/model/attendance_restore422_response.dart';
+import 'package:talbytk_api/src/model/attendance_restore503_response.dart';
+import 'package:talbytk_api/src/model/attendance_restore503_response_any_of.dart';
+import 'package:talbytk_api/src/model/attendance_restore503_response_any_of1.dart';
+import 'package:talbytk_api/src/model/attendance_restore_event.dart';
+import 'package:talbytk_api/src/model/attendance_restore_page.dart';
 import 'package:talbytk_api/src/model/attendance_review_request.dart';
 import 'package:talbytk_api/src/model/attendance_review_result.dart';
 import 'package:talbytk_api/src/model/attendance_schedule_create_request.dart';
@@ -189,6 +195,12 @@ part 'serializers.g.dart';
   AttendancePinSet422ResponseAnyOf2,
   AttendancePinSet503Response,
   AttendancePinVersion,
+  AttendanceRestore422Response,
+  AttendanceRestore503Response,
+  AttendanceRestore503ResponseAnyOf,
+  AttendanceRestore503ResponseAnyOf1,
+  AttendanceRestoreEvent,
+  AttendanceRestorePage,
   AttendanceReviewRequest,
   AttendanceReviewResult,
   AttendanceScheduleCreateRequest,

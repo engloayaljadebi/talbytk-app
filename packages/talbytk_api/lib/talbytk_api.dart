@@ -57,6 +57,12 @@ export 'package:talbytk_api/src/model/attendance_pin_set422_response_any_of1.dar
 export 'package:talbytk_api/src/model/attendance_pin_set422_response_any_of2.dart';
 export 'package:talbytk_api/src/model/attendance_pin_set503_response.dart';
 export 'package:talbytk_api/src/model/attendance_pin_version.dart';
+export 'package:talbytk_api/src/model/attendance_restore422_response.dart';
+export 'package:talbytk_api/src/model/attendance_restore503_response.dart';
+export 'package:talbytk_api/src/model/attendance_restore503_response_any_of.dart';
+export 'package:talbytk_api/src/model/attendance_restore503_response_any_of1.dart';
+export 'package:talbytk_api/src/model/attendance_restore_event.dart';
+export 'package:talbytk_api/src/model/attendance_restore_page.dart';
 export 'package:talbytk_api/src/model/attendance_review_request.dart';
 export 'package:talbytk_api/src/model/attendance_review_result.dart';
 export 'package:talbytk_api/src/model/attendance_schedule_create_request.dart';

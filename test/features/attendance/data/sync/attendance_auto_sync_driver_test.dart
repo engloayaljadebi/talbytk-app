@@ -5,9 +5,11 @@ import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:talbytk/core/database/app_database.dart';
 import 'package:talbytk/core/network/generated_api_client.dart';
 import 'package:talbytk/features/attendance/data/datasources/local/attendance_local_datasource.dart';
+import 'package:talbytk/features/attendance/data/datasources/local/attendance_sync_preferences.dart';
 import 'package:talbytk/features/attendance/data/sync/attendance_auto_sync_driver.dart';
 import 'package:talbytk/features/attendance/data/sync/attendance_sync_coordinator.dart';
 import 'package:talbytk/features/auth/domain/entities/auth_entity.dart';
@@ -35,6 +37,7 @@ void main() {
   late GeneratedApiClient client;
   late AttendanceSyncCoordinator coordinator;
   late AttendanceAutoSyncDriver driver;
+  late AttendanceSyncPreferences syncPreferences;
   late DateTime now;
   late AuthSessionEntity? session;
   late AccountSessionFence fence;
@@ -85,6 +88,7 @@ void main() {
   }
 
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
     db = AppDatabase.forTesting(NativeDatabase.memory());
     local = AttendanceLocalDataSource(db);
     now = DateTime.utc(2026, 12, 6, 10, 0);
@@ -156,6 +160,10 @@ void main() {
                   'idempotency_key': body['idempotency_key'],
                   'client_attendance_id': body['client_attendance_id'],
                   'server_attendance_id': serverId1,
+                  'server_event_id': '99999999-9999-4999-8999-999999999999',
+                  'sequence': 1,
+                  'payload_sha256':
+                      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
                   'operation': body['operation'],
                   'accepted_version': 1,
                   'accepted_at': '2026-12-06T10:00:01Z',
@@ -171,10 +179,12 @@ void main() {
     );
 
     coordinator = AttendanceSyncCoordinator(db, client, clock: () => now);
+    syncPreferences = AttendanceSyncPreferences.platform();
     driver = AttendanceAutoSyncDriver(
       database: db,
       sessionFence: fence,
       coordinator: coordinator,
+      preferences: syncPreferences,
       clock: () => now,
     );
   });
@@ -182,6 +192,42 @@ void main() {
   tearDown(() async {
     driver.dispose();
     await db.close();
+  });
+
+  test('updates and persists the configured sync interval', () async {
+    final observedIntervals = <Duration>[];
+    driver.addListener(() => observedIntervals.add(driver.syncInterval));
+
+    await driver.setSyncInterval(const Duration(minutes: 30));
+
+    expect(driver.syncInterval, const Duration(minutes: 30));
+    expect(
+      await syncPreferences.loadSyncInterval(),
+      const Duration(minutes: 30),
+    );
+    expect(observedIntervals, contains(const Duration(minutes: 30)));
+  });
+
+  test('persists the latest successful sync under its owning user', () async {
+    await seedMembership(
+      ownerId: ownerA,
+      businessId: businessA,
+      membershipId: memberA,
+    );
+    await seedPunch(
+      lease: fence.capture(),
+      id: localId1,
+      membershipId: memberA,
+      workDate: '2026-12-06',
+      reportedAt: DateTime.utc(2026, 12, 6, 8, 0),
+    );
+
+    await driver.triggerNow(onlyIfDue: false, businessId: businessA);
+
+    expect(driver.state.status, AttendanceAutoSyncStatus.succeeded);
+    expect(driver.state.lastSuccessAt, now);
+    expect(await syncPreferences.loadLastSuccessAt(ownerA), now);
+    expect(await syncPreferences.loadLastSuccessAt(ownerB), isNull);
   });
 
   test(

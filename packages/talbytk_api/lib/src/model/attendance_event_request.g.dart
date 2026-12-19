@@ -193,8 +193,6 @@ class _$AttendanceEventRequest extends AttendanceEventRequest {
   final String reportedAt;
   @override
   final AttendanceEventRequestSource_Enum source_;
-  @override
-  final bool requiresReview;
 
   factory _$AttendanceEventRequest(
           [void Function(AttendanceEventRequestBuilder)? updates]) =>
@@ -210,8 +208,7 @@ class _$AttendanceEventRequest extends AttendanceEventRequest {
       required this.workDate,
       required this.operation,
       required this.reportedAt,
-      required this.source_,
-      required this.requiresReview})
+      required this.source_})
       : super._();
   @override
   AttendanceEventRequest rebuild(
@@ -235,8 +232,7 @@ class _$AttendanceEventRequest extends AttendanceEventRequest {
         workDate == other.workDate &&
         operation == other.operation &&
         reportedAt == other.reportedAt &&
-        source_ == other.source_ &&
-        requiresReview == other.requiresReview;
+        source_ == other.source_;
   }
 
   @override
@@ -252,7 +248,6 @@ class _$AttendanceEventRequest extends AttendanceEventRequest {
     _$hash = $jc(_$hash, operation.hashCode);
     _$hash = $jc(_$hash, reportedAt.hashCode);
     _$hash = $jc(_$hash, source_.hashCode);
-    _$hash = $jc(_$hash, requiresReview.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -269,8 +264,7 @@ class _$AttendanceEventRequest extends AttendanceEventRequest {
           ..add('workDate', workDate)
           ..add('operation', operation)
           ..add('reportedAt', reportedAt)
-          ..add('source_', source_)
-          ..add('requiresReview', requiresReview))
+          ..add('source_', source_))
         .toString();
   }
 }
@@ -328,11 +322,6 @@ class AttendanceEventRequestBuilder
   set source_(AttendanceEventRequestSource_Enum? source_) =>
       _$this._source_ = source_;
 
-  bool? _requiresReview;
-  bool? get requiresReview => _$this._requiresReview;
-  set requiresReview(bool? requiresReview) =>
-      _$this._requiresReview = requiresReview;
-
   AttendanceEventRequestBuilder() {
     AttendanceEventRequest._defaults(this);
   }
@@ -350,7 +339,6 @@ class AttendanceEventRequestBuilder
       _operation = $v.operation;
       _reportedAt = $v.reportedAt;
       _source_ = $v.source_;
-      _requiresReview = $v.requiresReview;
       _$v = null;
     }
     return this;
@@ -398,8 +386,6 @@ class AttendanceEventRequestBuilder
               reportedAt, r'AttendanceEventRequest', 'reportedAt'),
           source_: BuiltValueNullFieldError.checkNotNull(
               source_, r'AttendanceEventRequest', 'source_'),
-          requiresReview: BuiltValueNullFieldError.checkNotNull(
-              requiresReview, r'AttendanceEventRequest', 'requiresReview'),
         );
     replace(_$result);
     return _$result;

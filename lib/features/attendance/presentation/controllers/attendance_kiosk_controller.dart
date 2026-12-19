@@ -4,13 +4,14 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:talbytk/core/database/app_database.dart';
+import 'package:talbytk/features/attendance/data/datasources/local/attendance_history_local_datasource.dart';
 import 'package:talbytk/features/attendance/data/datasources/local/attendance_local_datasource.dart';
 import 'package:talbytk/features/attendance/data/datasources/local/attendance_management_local_datasource.dart';
 import 'package:talbytk/features/attendance/data/datasources/local/attendance_snapshot_local_datasource.dart';
-import 'package:talbytk/features/attendance/data/datasources/remote/attendance_pin_remote_datasource.dart';
 import 'package:talbytk/features/attendance/data/datasources/remote/attendance_remote_datasource.dart';
 import 'package:talbytk/features/attendance/data/repositories/attendance_repository.dart';
 import 'package:talbytk/features/attendance/data/sync/attendance_auto_sync_driver.dart';
+import 'package:talbytk/features/attendance/data/sync/attendance_full_restore_coordinator.dart';
 import 'package:talbytk/features/attendance/domain/services/attendance_pin_credential_manager.dart';
 import 'package:talbytk/features/attendance/domain/services/attendance_pin_management_helper.dart';
 import 'package:talbytk/features/attendance/domain/services/attendance_work_calendar.dart';
@@ -78,6 +79,13 @@ final class AttendanceKioskState {
     this.selectedMembershipId,
     this.bannerMessage,
     this.isBannerError = false,
+    this.isRestoring = false,
+    this.restoreCanResume = false,
+    this.restoreDeferredForOutbox = false,
+    this.restorePagesImported = 0,
+    this.restoreEventsImported = 0,
+    this.restoreIssueCount = 0,
+    this.restoreErrorCount = 0,
   });
 
   final bool isLoading;
@@ -93,6 +101,13 @@ final class AttendanceKioskState {
   final String? selectedMembershipId;
   final String? bannerMessage;
   final bool isBannerError;
+  final bool isRestoring;
+  final bool restoreCanResume;
+  final bool restoreDeferredForOutbox;
+  final int restorePagesImported;
+  final int restoreEventsImported;
+  final int restoreIssueCount;
+  final int restoreErrorCount;
 
   AttendanceKioskBusinessOption? get selectedBusiness {
     if (selectedBusinessId == null) return null;
@@ -124,6 +139,13 @@ final class AttendanceKioskState {
     String? selectedMembershipId,
     String? bannerMessage,
     bool? isBannerError,
+    bool? isRestoring,
+    bool? restoreCanResume,
+    bool? restoreDeferredForOutbox,
+    int? restorePagesImported,
+    int? restoreEventsImported,
+    int? restoreIssueCount,
+    int? restoreErrorCount,
     bool clearSelectedBusiness = false,
     bool clearSelectedEmployee = false,
     bool clearLocation = false,
@@ -136,9 +158,7 @@ final class AttendanceKioskState {
       selectedBusinessId: clearSelectedBusiness
           ? null
           : (selectedBusinessId ?? this.selectedBusinessId),
-      locationName: clearLocation
-          ? null
-          : (locationName ?? this.locationName),
+      locationName: clearLocation ? null : (locationName ?? this.locationName),
       timezone: clearLocation ? null : (timezone ?? this.timezone),
       cacheExpiresAt: clearLocation
           ? null
@@ -153,6 +173,15 @@ final class AttendanceKioskState {
       isBannerError: clearBanner
           ? false
           : (isBannerError ?? this.isBannerError),
+      isRestoring: isRestoring ?? this.isRestoring,
+      restoreCanResume: restoreCanResume ?? this.restoreCanResume,
+      restoreDeferredForOutbox:
+          restoreDeferredForOutbox ?? this.restoreDeferredForOutbox,
+      restorePagesImported: restorePagesImported ?? this.restorePagesImported,
+      restoreEventsImported:
+          restoreEventsImported ?? this.restoreEventsImported,
+      restoreIssueCount: restoreIssueCount ?? this.restoreIssueCount,
+      restoreErrorCount: restoreErrorCount ?? this.restoreErrorCount,
     );
   }
 }
@@ -164,7 +193,8 @@ final class AttendanceKioskController extends ChangeNotifier {
     required this._repository,
     required AttendanceRemoteDataSource remoteDataSource,
     required AttendanceSnapshotLocalDataSource snapshotLocalDataSource,
-    required AttendancePinRemoteDataSource pinRemoteDataSource,
+    required AttendanceHistoryLocalDataSource historyLocalDataSource,
+    AttendanceFullRestoreCoordinator? fullRestoreCoordinator,
     required AttendancePinCredentialManager pinCredentialManager,
     AttendancePinManagementHelper? pinManagementHelper,
     required AttendanceAutoSyncDriver autoSyncDriver,
@@ -174,12 +204,17 @@ final class AttendanceKioskController extends ChangeNotifier {
   }) : _db = database,
        _remote = remoteDataSource,
        _snapshotLocal = snapshotLocalDataSource,
-       _pinRemote = pinRemoteDataSource,
+       _historyLocal = historyLocalDataSource,
+       _fullRestore =
+           fullRestoreCoordinator ??
+           AttendanceFullRestoreCoordinator(
+             remoteDataSource: remoteDataSource,
+             localDataSource: historyLocalDataSource,
+           ),
        _pinCredentials = pinCredentialManager,
        _pinHelper =
            pinManagementHelper ??
            AttendancePinManagementHelper(
-             pinRemoteDataSource: pinRemoteDataSource,
              pinCredentialManager: pinCredentialManager,
            ),
        _autoSync = autoSyncDriver,
@@ -200,7 +235,8 @@ final class AttendanceKioskController extends ChangeNotifier {
   final AttendanceRepository _repository;
   final AttendanceRemoteDataSource _remote;
   final AttendanceSnapshotLocalDataSource _snapshotLocal;
-  final AttendancePinRemoteDataSource _pinRemote;
+  final AttendanceHistoryLocalDataSource _historyLocal;
+  final AttendanceFullRestoreCoordinator _fullRestore;
   final AttendancePinCredentialManager _pinCredentials;
   final AttendancePinManagementHelper _pinHelper;
   final AttendanceAutoSyncDriver _autoSync;
@@ -294,10 +330,9 @@ final class AttendanceKioskController extends ChangeNotifier {
       );
     }
 
-    final cachedLocations =
-        await (_db.select(_db.businessLocationCacheRecords)
-              ..where((t) => t.ownerUserId.equals(lease.ownerUserId)))
-            .get();
+    final cachedLocations = await (_db.select(
+      _db.businessLocationCacheRecords,
+    )..where((t) => t.ownerUserId.equals(lease.ownerUserId))).get();
     lease.ensureCurrent();
 
     for (final loc in cachedLocations) {
@@ -386,17 +421,40 @@ final class AttendanceKioskController extends ChangeNotifier {
       }
       if (_disposed || opGen != _generation || !lease.isCurrent) return;
 
-      await _pinCredentials.reconcileWithSnapshot(
-        lease: lease,
-        businessId: targetBusinessId,
-        memberships: snapshot.memberships.map(
-          (m) => (
-            membershipId: m.businessMembershipId,
-            pinEnrolled: m.pinEnrolled,
-            pinVersion: m.attendancePinVersion,
+      try {
+        final restoreResult = await _fullRestore.restore(
+          lease: lease,
+          businessId: targetBusinessId,
+          manual: false,
+          onProgress: _applyRestoreProgress,
+        );
+        _applyRestoreProgress(restoreResult.progress);
+        if (restoreResult.deferredForOutbox) {
+          infoMessage =
+              'تم تأجيل استعادة السجل لوجود عمليات حضور تنتظر المزامنة.';
+        } else if (restoreResult.processed &&
+            restoreResult.progress?.status ==
+                AttendanceRestoreStatuses.completed) {
+          infoMessage =
+              'اكتملت استعادة ${restoreResult.progress!.eventsImported} حدث حضور عبر ${restoreResult.progress!.pagesImported} صفحة.';
+        }
+      } on Object {
+        final progress = await _historyLocal.fullRestoreProgress(
+          lease: lease,
+          businessId: targetBusinessId,
+        );
+        _applyRestoreProgress(progress);
+        _emit(
+          _state.copyWith(
+            isRestoring: false,
+            restoreCanResume: true,
+            restoreErrorCount: _state.restoreErrorCount + 1,
           ),
-        ),
-      );
+        );
+        infoMessage =
+            'تعذرت استعادة السجل الكامل. أعد المحاولة عند توفر الاتصال؛ البيانات المحلية محفوظة.';
+        isError = true;
+      }
       if (_disposed || opGen != _generation || !lease.isCurrent) return;
 
       await _autoSync.triggerNow(
@@ -406,7 +464,7 @@ final class AttendanceKioskController extends ChangeNotifier {
       );
       if (_disposed || opGen != _generation || !lease.isCurrent) return;
 
-      infoMessage = 'تم تحديث بيانات الكشك ومزامنة السجلات.';
+      infoMessage ??= 'تم تحديث بيانات الكشك ومزامنة السجلات.';
     } on AttendanceReadFailure catch (error) {
       if (error.statusCode == 403) {
         infoMessage = 'هذا الحساب غير مخوّل لإدارة الحضور في هذا النشاط.';
@@ -420,7 +478,8 @@ final class AttendanceKioskController extends ChangeNotifier {
       }
     } on StateError {
       if (!_disposed && opGen == _generation && lease.isCurrent) {
-        infoMessage = 'تعذر تحديث لقطة الحضور — يتم الاعتماد على النسخة المحلية.';
+        infoMessage =
+            'تعذر تحديث لقطة الحضور — يتم الاعتماد على النسخة المحلية.';
       }
     } catch (_) {
       infoMessage =
@@ -444,6 +503,28 @@ final class AttendanceKioskController extends ChangeNotifier {
         businesses: updatedBusinesses,
         bannerMessage: infoMessage,
         isBannerError: isError,
+      ),
+    );
+  }
+
+  void _applyRestoreProgress(AttendanceRestoreProgressRecord? progress) {
+    if (progress == null) return;
+    final canResume =
+        progress.status == AttendanceRestoreStatuses.inProgress ||
+        progress.status == AttendanceRestoreStatuses.pausedOutbox;
+    _emit(
+      _state.copyWith(
+        isRestoring: progress.status == AttendanceRestoreStatuses.inProgress,
+        restoreCanResume: canResume,
+        restoreDeferredForOutbox:
+            progress.status == AttendanceRestoreStatuses.pausedOutbox,
+        restorePagesImported: progress.pagesImported,
+        restoreEventsImported: progress.eventsImported,
+        restoreIssueCount:
+            progress.pendingRecords +
+            progress.collisions +
+            progress.unsupportedLegacy +
+            progress.unlinkedEvents,
       ),
     );
   }
@@ -517,9 +598,6 @@ final class AttendanceKioskController extends ChangeNotifier {
         lease: lease,
         businessId: businessId,
         membershipId: member.businessMembershipId,
-        expectedPinVersion: member.pinEnrolled && member.attendancePinVersion > 0
-            ? member.attendancePinVersion
-            : null,
       );
       lease.ensureCurrent();
 
@@ -566,6 +644,11 @@ final class AttendanceKioskController extends ChangeNotifier {
             options.any((e) => e.membershipId == previousSelected)
         ? previousSelected
         : (options.isNotEmpty ? options.first.membershipId : null);
+    final restoreProgress = await _historyLocal.fullRestoreProgress(
+      lease: lease,
+      businessId: businessId,
+    );
+    if (_disposed || opGen != _generation || !lease.isCurrent) return;
 
     _emit(
       _state.copyWith(
@@ -577,6 +660,21 @@ final class AttendanceKioskController extends ChangeNotifier {
         isManagerAuthorized: managerAuthorized,
         employees: List<AttendanceKioskEmployeeOption>.unmodifiable(options),
         selectedMembershipId: selectedMembershipId,
+        isRestoring:
+            restoreProgress?.status == AttendanceRestoreStatuses.inProgress,
+        restoreCanResume:
+            restoreProgress?.status == AttendanceRestoreStatuses.inProgress ||
+            restoreProgress?.status == AttendanceRestoreStatuses.pausedOutbox,
+        restoreDeferredForOutbox:
+            restoreProgress?.status == AttendanceRestoreStatuses.pausedOutbox,
+        restorePagesImported: restoreProgress?.pagesImported ?? 0,
+        restoreEventsImported: restoreProgress?.eventsImported ?? 0,
+        restoreIssueCount: restoreProgress == null
+            ? 0
+            : restoreProgress.pendingRecords +
+                  restoreProgress.collisions +
+                  restoreProgress.unsupportedLegacy +
+                  restoreProgress.unlinkedEvents,
       ),
     );
   }
@@ -701,11 +799,10 @@ final class AttendanceKioskController extends ChangeNotifier {
     }
 
     final lease = _sessionFence.capture();
-    await _ensurePinProvisionedIfNeeded(
+    await _ensurePinAssignedLocally(
       lease: lease,
       businessId: businessId,
       membershipId: employee.membershipId,
-      pin: pin,
     );
 
     await _repository.checkIn(
@@ -727,11 +824,10 @@ final class AttendanceKioskController extends ChangeNotifier {
     }
 
     final lease = _sessionFence.capture();
-    await _ensurePinProvisionedIfNeeded(
+    await _ensurePinAssignedLocally(
       lease: lease,
       businessId: businessId,
       membershipId: employee.membershipId,
-      pin: pin,
     );
 
     await _repository.checkOut(
@@ -745,93 +841,26 @@ final class AttendanceKioskController extends ChangeNotifier {
     await _loadLocalBusinessContext(businessId, _generation);
   }
 
-  Future<void> _ensurePinProvisionedIfNeeded({
+  Future<void> _ensurePinAssignedLocally({
     required AccountSessionLease lease,
     required String businessId,
     required String membershipId,
-    required String pin,
   }) async {
-    final cachedMember =
-        await (_db.select(_db.businessMembershipCacheRecords)..where(
-              (t) =>
-                  t.ownerUserId.equals(lease.ownerUserId) &
-                  t.businessId.equals(businessId) &
-                  t.businessMembershipId.equals(membershipId),
-            ))
-            .getSingleOrNull();
-    lease.ensureCurrent();
-
-    final expectedPinVersion =
-        cachedMember != null &&
-            cachedMember.pinEnrolled &&
-            cachedMember.attendancePinVersion > 0
-        ? cachedMember.attendancePinVersion
-        : null;
-
     final pinStatus = await _pinCredentials.inspectStatus(
       lease: lease,
       businessId: businessId,
       membershipId: membershipId,
-      expectedPinVersion: expectedPinVersion,
     );
-
-    if (pinStatus.state == AttendancePinCredentialState.active ||
-        pinStatus.state == AttendancePinCredentialState.locked) {
-      return;
+    switch (pinStatus.state) {
+      case AttendancePinCredentialState.active:
+        return;
+      case AttendancePinCredentialState.missing:
+        throw StateError('لم يعيّن المدير PIN محلياً لهذا الموظف بعد.');
+      case AttendancePinCredentialState.locked:
+        throw StateError('PIN مقفل مؤقتاً بعد محاولات خاطئة.');
+      case AttendancePinCredentialState.clockRollback:
+        throw StateError('ساعة الجهاز متراجعة؛ اضبطها قبل التحقق من PIN.');
     }
-
-    // Missing, expired, or version-mismatched local PIN verifier requires online
-    // provisioning against Laravel before local PBKDF2 verification can proceed.
-    final material = await _pinRemote.provisionPin(
-      lease: lease,
-      businessId: businessId,
-      membershipId: membershipId,
-      pin: pin,
-    );
-    await _pinCredentials.saveProvisionedMaterial(
-      lease: lease,
-      businessId: businessId,
-      membershipId: membershipId,
-      material: material,
-    );
-    await AttendanceManagementLocalDataSource(_db).updateCachedMemberPinState(
-      lease: lease,
-      businessId: businessId,
-      membershipId: membershipId,
-      pinEnrolled: true,
-      pinVersion: material.pinVersion,
-    );
-  }
-
-  Future<void> provisionSelectedEmployeePin(String pin) async {
-    final businessId = _state.selectedBusinessId;
-    final employee = _state.selectedEmployee;
-    if (businessId == null || employee == null) {
-      throw StateError('اختر النشاط والموظف أولاً.');
-    }
-
-    final lease = _sessionFence.capture();
-    final pinVersion = await _pinHelper.provisionPin(
-      lease: lease,
-      businessId: businessId,
-      membershipId: employee.membershipId,
-      pin: pin,
-    );
-    await AttendanceManagementLocalDataSource(_db).updateCachedMemberPinState(
-      lease: lease,
-      businessId: businessId,
-      membershipId: employee.membershipId,
-      pinEnrolled: true,
-      pinVersion: pinVersion,
-    );
-
-    await _loadLocalBusinessContext(businessId, _generation);
-    _emit(
-      _state.copyWith(
-        bannerMessage: 'تم تفعيل الرقم السري على هذا الجهاز بنجاح.',
-        isBannerError: false,
-      ),
-    );
   }
 
   Future<void> setSelectedEmployeePin(String pin) async {
@@ -842,27 +871,45 @@ final class AttendanceKioskController extends ChangeNotifier {
     }
 
     final lease = _sessionFence.capture();
-    final pinVersion = await _pinHelper.setAndProvisionPin(
+    await _ensureCanManagePin(lease, employee.membershipId);
+    await _pinHelper.setPin(
       lease: lease,
       businessId: businessId,
       membershipId: employee.membershipId,
       pin: pin,
     );
-    await AttendanceManagementLocalDataSource(_db).updateCachedMemberPinState(
-      lease: lease,
-      businessId: businessId,
-      membershipId: employee.membershipId,
-      pinEnrolled: true,
-      pinVersion: pinVersion,
-    );
 
     await _loadLocalBusinessContext(businessId, _generation);
     _emit(
       _state.copyWith(
-        bannerMessage: 'تم تحديث الرقم السري وتفعيله محلياً.',
+        bannerMessage: 'تم تعيين PIN محلياً. سيعمل الكشك دون إنترنت.',
         isBannerError: false,
       ),
     );
+  }
+
+  Future<void> _ensureCanManagePin(
+    AccountSessionLease lease,
+    String membershipId,
+  ) async {
+    lease.ensureCurrent();
+    AttendanceKioskEmployeeOption? target;
+    AttendanceKioskEmployeeOption? actor;
+    for (final employee in _state.employees) {
+      if (employee.membershipId == membershipId) target = employee;
+      if (employee.userId == lease.ownerUserId) actor = employee;
+    }
+    if (target == null || actor == null) {
+      throw StateError('تعذر التحقق من صلاحية إدارة PIN.');
+    }
+    final actorIsOwner = actor.roleCodes.contains('owner');
+    final actorIsManager = actor.roleCodes.contains('manager');
+    if (!actorIsOwner && !actorIsManager) {
+      throw StateError('يلزم أن يكون المستخدم مديراً لإدارة PIN.');
+    }
+    if (!actorIsOwner && target.isManagerOrOwner) {
+      throw StateError('المدير لا يستطيع تغيير PIN لمالك أو مدير آخر.');
+    }
   }
 
   Future<void> revokeSelectedEmployeePin() async {
@@ -873,17 +920,11 @@ final class AttendanceKioskController extends ChangeNotifier {
     }
 
     final lease = _sessionFence.capture();
-    final pinVersion = await _pinHelper.revokePin(
+    await _ensureCanManagePin(lease, employee.membershipId);
+    await _pinHelper.revokePin(
       lease: lease,
       businessId: businessId,
       membershipId: employee.membershipId,
-    );
-    await AttendanceManagementLocalDataSource(_db).updateCachedMemberPinState(
-      lease: lease,
-      businessId: businessId,
-      membershipId: employee.membershipId,
-      pinEnrolled: false,
-      pinVersion: pinVersion,
     );
 
     await _loadLocalBusinessContext(businessId, _generation);

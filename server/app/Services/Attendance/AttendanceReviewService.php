@@ -99,7 +99,8 @@ final class AttendanceReviewService
                 throw new DomainException('Stale attendance version.');
             }
             $p = $event.'_';
-            if ($r->{$p.'source'} !== 'kiosk' || ! $r->{$p.'reported_at'} || ! $r->{$p.'received_at'} || $r->{$p.'time_trusted'} || ! $r->timezone_at_event) {
+            if ($r->{$p.'source'} !== 'kiosk' || ! $r->{$p.'reported_at'} || ! $r->{$p.'received_at'} || ! $r->timezone_at_event
+                || ($r->{$p.'time_trusted'} && $decision !== 'correct')) {
                 throw new DomainException('No eligible offline event.');
             }
             $status = $r->{$p.'approval_status'};

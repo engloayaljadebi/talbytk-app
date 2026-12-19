@@ -74,7 +74,7 @@ final class AttendanceReceiptReconciler {
         accepted.clientAttendanceId == queued.entityId &&
         accepted.operation == (checkIn ? api.AttendanceHistoryReceiptOperationEnum.checkIn : api.AttendanceHistoryReceiptOperationEnum.checkOut) &&
         operationId == 'attendance:${queued.operation}:${queued.entityId}' &&
-        (checkIn ? accepted.acceptedVersion == 1 : accepted.acceptedVersion >= 2) &&
+        accepted.acceptedVersion >= 1 &&
         accepted.acceptedVersion <= central.version);
       final at = _instant(accepted.acceptedAt);
       _require(!at.isAfter(generated));
@@ -89,9 +89,9 @@ final class AttendanceReceiptReconciler {
         central.timezoneAtEvent == record.timezoneAtEvent && central.recordedByUserId == lease.ownerUserId &&
         (record.serverAttendanceId == null || record.serverAttendanceId == central.serverAttendanceId) &&
         reported == (checkIn ? record.checkInReportedAt : record.checkOutReportedAt)?.toUtc() &&
-        received == at && !at.isBefore(reported) &&
-        (checkIn ? central.checkInSource.name == 'kiosk' && !central.checkInTimeTrusted :
-          central.checkOutSource?.name == 'kiosk' && !central.checkOutTimeTrusted));
+        received == at &&
+        (checkIn ? central.checkInSource.name == 'kiosk' && central.checkInTimeTrusted :
+          central.checkOutSource?.name == 'kiosk' && central.checkOutTimeTrusted));
       // Reuse the tested outbox validator and atomic acknowledgment. A hold is
       // temporarily opened only within this outer transaction; any failure
       // rolls back both the status change and the receipt write.
@@ -111,6 +111,9 @@ final class AttendanceReceiptReconciler {
         ..clientAttendanceId = accepted.clientAttendanceId
         ..operation = checkIn ? api.AttendanceEventReceiptOperationEnum.checkIn : api.AttendanceEventReceiptOperationEnum.checkOut
         ..serverAttendanceId = central.serverAttendanceId
+        ..serverEventId = accepted.serverEventId
+        ..sequence = accepted.sequence
+        ..payloadSha256 = accepted.payloadSha256
         ..acceptedVersion = accepted.acceptedVersion
         ..acceptedAt = accepted.acceptedAt
         ..replayed = true);

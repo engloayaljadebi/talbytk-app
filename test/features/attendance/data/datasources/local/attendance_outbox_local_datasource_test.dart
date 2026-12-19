@@ -72,6 +72,7 @@ void main() {
   api.AttendanceEventReceipt receipt({
     bool checkout = false,
     bool replayed = false,
+    bool unlinked = false,
     String? serverId,
     int? version,
     String? time,
@@ -83,7 +84,11 @@ void main() {
       ..operation = checkout
           ? api.AttendanceEventReceiptOperationEnum.checkOut
           : api.AttendanceEventReceiptOperationEnum.checkIn
-      ..serverAttendanceId = serverId ?? server
+      ..serverAttendanceId = unlinked ? null : serverId ?? server
+      ..serverEventId = id(checkout ? 8 : 7)
+      ..sequence = checkout ? 3 : 1
+      ..payloadSha256 =
+          'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
       ..acceptedVersion = version ?? (checkout ? 3 : 1)
       ..acceptedAt =
           time ?? (checkout ? '2026-12-04T13:01:00Z' : '2026-12-04T05:01:00Z')
@@ -155,6 +160,32 @@ void main() {
     expect(saved.checkOutApprovalStatus, 'approved');
     expect(await queue(), isEmpty);
   });
+  test(
+    'unlinked checkout receipt is acknowledged without a record id',
+    () async {
+      await checkout();
+      await ack(await prepare(), r: receipt(unlinked: true));
+
+      final checkoutTicket = await prepare(key: outKey);
+      expect(checkoutTicket.expectedServerAttendanceId, isNull);
+      await ack(
+        checkoutTicket,
+        r: receipt(checkout: true, unlinked: true, version: 1),
+      );
+
+      final saved = await row();
+      expect(saved.serverAttendanceId, isNull);
+      expect(saved.checkInReceivedAt?.toUtc(), DateTime.utc(2026, 12, 4, 5, 1));
+      expect(
+        saved.checkOutReceivedAt?.toUtc(),
+        DateTime.utc(2026, 12, 4, 13, 1),
+      );
+      expect(await queue(), isEmpty);
+      final events = await db.select(db.attendanceRestoreEvents).get();
+      expect(events, hasLength(2));
+      expect(events.every((event) => event.attendanceRecordId == null), isTrue);
+    },
+  );
   test('replayed receipt can settle pending event', () async {
     await ack(await prepare(), r: receipt(replayed: true));
     expect(await queue(), isEmpty);
@@ -178,11 +209,8 @@ void main() {
     final before = await row();
     final t = await prepare();
     await expectLater(ack(t, r: receipt(key: outKey)), throwsStateError);
-    await expectLater(ack(t, r: receipt(version: 2)), throwsStateError);
-    await expectLater(
-      ack(t, r: receipt(time: '2026-12-04T04:00:00Z')),
-      throwsStateError,
-    );
+    await expectLater(ack(t, r: receipt(version: 0)), throwsStateError);
+    await expectLater(ack(t, r: receipt(time: 'invalid')), throwsStateError);
     expect(await row(), before);
     expect((await queue()).length, 1);
   });
@@ -200,6 +228,25 @@ void main() {
     expect(await row(), before);
     expect((await queue()).single.id, outKey);
   });
+  test(
+    'linked checkout cannot be acknowledged without its server record',
+    () async {
+      await checkout();
+      await ack(await prepare());
+      final before = await row();
+
+      await expectLater(
+        ack(
+          await prepare(key: outKey),
+          r: receipt(checkout: true, unlinked: true, version: 1),
+        ),
+        throwsStateError,
+      );
+
+      expect(await row(), before);
+      expect((await queue()).single.id, outKey);
+    },
+  );
   test('malformed changed payload cannot be acknowledged', () async {
     final t = await prepare();
     await (db.update(db.syncOperations)..where((r) => r.id.equals(inKey)))

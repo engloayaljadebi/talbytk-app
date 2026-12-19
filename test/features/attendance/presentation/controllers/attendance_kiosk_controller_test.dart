@@ -1,13 +1,10 @@
-import 'dart:convert';
-
-import 'package:cryptography/cryptography.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:talbytk/core/database/app_database.dart';
 import 'package:talbytk/core/network/generated_api_client.dart';
+import 'package:talbytk/features/attendance/data/datasources/local/attendance_history_local_datasource.dart';
 import 'package:talbytk/features/attendance/data/datasources/local/attendance_snapshot_local_datasource.dart';
-import 'package:talbytk/features/attendance/data/datasources/remote/attendance_pin_remote_datasource.dart';
 import 'package:talbytk/features/attendance/data/datasources/remote/attendance_remote_datasource.dart';
 import 'package:talbytk/features/attendance/data/repositories/attendance_repository.dart';
 import 'package:talbytk/features/attendance/data/sync/attendance_auto_sync_driver.dart';
@@ -43,8 +40,7 @@ void main() {
   late AuthSessionEntity? session;
   late AccountSessionFence fence;
   late bool serverOnline;
-  late int pinVersion;
-  late String currentServerPin;
+  final pinRequests = <String>[];
   late AttendanceKioskController controller;
   late AttendanceAutoSyncDriver autoSync;
 
@@ -59,12 +55,11 @@ void main() {
     );
     client.setAccessToken('kiosk-token');
     serverOnline = true;
-    pinVersion = 1;
-    currentServerPin = '4321';
 
     client.client.dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
+          if (options.path.contains('/pin')) pinRequests.add(options.path);
           if (!serverOnline) {
             handler.reject(
               DioException(
@@ -110,7 +105,7 @@ void main() {
                       'business_id': businessId,
                       'status': 'active',
                       'joined_at': '2026-01-01T00:00:00Z',
-                      'attendance_pin_version': pinVersion,
+                      'attendance_pin_version': 1,
                       'pin_enrolled': true,
                       'role_codes': ['owner'],
                     },
@@ -122,7 +117,7 @@ void main() {
                       'display_name': 'موظف الاختبار',
                       'username': 'stafftest01',
                       'joined_at': '2026-01-01T00:00:00Z',
-                      'attendance_pin_version': pinVersion,
+                      'attendance_pin_version': 1,
                       'pin_enrolled': true,
                       'role_codes': ['staff'],
                     },
@@ -145,6 +140,33 @@ void main() {
                     },
                   ],
                   'leaves': <Object>[],
+                },
+              ),
+            );
+            return;
+          }
+
+          if (options.method == 'GET' && options.path.endsWith('/restore')) {
+            handler.resolve(
+              Response<Object>(
+                requestOptions: options,
+                statusCode: 200,
+                data: {
+                  'schema_version': 1,
+                  'complete': true,
+                  'business_id': businessId,
+                  'owner_user_id': ownerId,
+                  'generated_at': now.toUtc().toIso8601String().replaceFirst(
+                    RegExp(r'\.\d+Z$'),
+                    'Z',
+                  ),
+                  'from_work_date': null,
+                  'to_work_date': null,
+                  'page_size': 100,
+                  'has_more': false,
+                  'next_cursor': null,
+                  'events': <Object>[],
+                  'records': <Object>[],
                 },
               ),
             );
@@ -175,79 +197,6 @@ void main() {
             return;
           }
 
-          if (options.method == 'POST' &&
-              options.path.endsWith('/pin/provision')) {
-            final body = Map<String, Object?>.from(options.data as Map);
-            final pin = body['pin'] as String;
-            if (pin != currentServerPin) {
-              handler.reject(
-                DioException(
-                  requestOptions: options,
-                  response: Response<Object>(
-                    requestOptions: options,
-                    statusCode: 422,
-                    data: {'message': 'Attendance PIN verification denied.'},
-                  ),
-                  type: DioExceptionType.badResponse,
-                ),
-              );
-              return;
-            }
-            final salt = List<int>.generate(32, (i) => i + 3);
-            final key = await Pbkdf2.hmacSha256(
-              iterations: attendancePinIterations,
-              bits: 256,
-            ).deriveKeyFromPassword(password: pin, nonce: salt);
-            final verifier = await key.extractBytes();
-            handler.resolve(
-              Response<Object>(
-                requestOptions: options,
-                statusCode: 200,
-                data: {
-                  'iterations': attendancePinIterations,
-                  'salt': base64Encode(salt),
-                  'verifier': base64Encode(verifier),
-                  'schema': 1,
-                  'owner_user_id': ownerId,
-                  'business_id': businessId,
-                  'membership_id': staffMembershipId,
-                  'pin_version': pinVersion,
-                  'issued_at_ms': now.millisecondsSinceEpoch,
-                  'expires_at_ms': now
-                      .add(const Duration(hours: 24))
-                      .millisecondsSinceEpoch,
-                },
-              ),
-            );
-            return;
-          }
-
-          if (options.method == 'PUT' && options.path.endsWith('/pin')) {
-            final body = Map<String, Object?>.from(options.data as Map);
-            currentServerPin = body['pin'] as String;
-            pinVersion++;
-            handler.resolve(
-              Response<Object>(
-                requestOptions: options,
-                statusCode: 200,
-                data: {'pin_version': pinVersion},
-              ),
-            );
-            return;
-          }
-
-          if (options.method == 'DELETE' && options.path.endsWith('/pin')) {
-            pinVersion++;
-            handler.resolve(
-              Response<Object>(
-                requestOptions: options,
-                statusCode: 200,
-                data: {'pin_version': pinVersion},
-              ),
-            );
-            return;
-          }
-
           if (options.method == 'POST' && options.path.endsWith('/events')) {
             final body = Map<String, Object?>.from(options.data as Map);
             final checkout = body['operation'] == 'check_out';
@@ -259,6 +208,10 @@ void main() {
                   'idempotency_key': body['idempotency_key'],
                   'client_attendance_id': body['client_attendance_id'],
                   'server_attendance_id': serverRecordId,
+                  'server_event_id': '99999999-9999-4999-8999-999999999999',
+                  'sequence': checkout ? 2 : 1,
+                  'payload_sha256':
+                      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
                   'operation': body['operation'],
                   'accepted_version': checkout ? 2 : 1,
                   'accepted_at': now
@@ -301,7 +254,10 @@ void main() {
         db,
         clock: () => now,
       ),
-      pinRemoteDataSource: AttendancePinRemoteDataSource(client),
+      historyLocalDataSource: AttendanceHistoryLocalDataSource(
+        db,
+        clock: () => now,
+      ),
       pinCredentialManager: AttendancePinCredentialManager(
         store,
         clock: () => now,
@@ -322,11 +278,12 @@ void main() {
   });
 
   test(
-    'loads snapshot, provisions PIN, punches offline check-in and check-out, and handles set/revoke',
+    'sets and verifies PIN entirely offline after loading the kiosk snapshot',
     () async {
       await controller.initialize(initialBusinessId: businessId);
 
       expect(controller.state.isManagerAuthorized, isTrue);
+      expect(controller.state.restorePagesImported, 1);
       expect(controller.state.employees, hasLength(2));
 
       controller.selectEmployee(staffMembershipId);
@@ -339,15 +296,13 @@ void main() {
         AttendancePinCredentialState.missing,
       );
 
-      // Provision online once.
-      await controller.provisionSelectedEmployeePin('4321');
+      serverOnline = false;
+      await controller.setSelectedEmployeePin('4321');
       expect(
         controller.state.selectedEmployee!.pinStatus.state,
         AttendancePinCredentialState.active,
       );
 
-      // Switch offline and punch check-in locally using PBKDF2.
-      serverOnline = false;
       await controller.checkInWithPin('4321');
       expect(
         controller.state.selectedEmployee!.kioskStatus,
@@ -358,8 +313,6 @@ void main() {
         contains('بانتظار المزامنة'),
       );
 
-      // Back online: manager changes PIN, then goes offline and punches check-out with new PIN.
-      serverOnline = true;
       await controller.setSelectedEmployeePin('9876');
       expect(
         controller.state.selectedEmployee!.pinStatus.state,
@@ -367,7 +320,6 @@ void main() {
       );
       expect(controller.state.selectedEmployee!.pinStatus.pinVersion, 2);
 
-      serverOnline = false;
       now = now.add(const Duration(minutes: 30));
       await expectLater(
         () => controller.checkOutWithPin('4321'),
@@ -379,12 +331,12 @@ void main() {
         AttendanceKioskStatus.checkedOut,
       );
 
-      serverOnline = true;
       await controller.revokeSelectedEmployeePin();
       expect(
         controller.state.selectedEmployee!.pinStatus.state,
         AttendancePinCredentialState.missing,
       );
+      expect(pinRequests, isEmpty);
     },
     timeout: const Timeout(Duration(minutes: 2)),
   );

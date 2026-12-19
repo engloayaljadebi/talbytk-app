@@ -93,7 +93,7 @@ void main() {
     expect(payload['idempotency_key'], event.id);
     expect(payload['client_attendance_id'], saved.id);
     expect(payload['reported_at'], checkIn.toIso8601String());
-    expect(payload['requires_review'], isTrue);
+    expect(payload.containsKey('requires_review'), isFalse);
     expect(payload.containsKey('pin'), isFalse);
 
     expect(await countRows('attendance_records'), 1);

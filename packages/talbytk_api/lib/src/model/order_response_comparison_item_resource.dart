@@ -14,23 +14,20 @@ part 'order_response_comparison_item_resource.g.dart';
 /// OrderResponseComparisonItemResource
 ///
 /// Properties:
-/// * [id]
-/// * [itemType]
-/// * [productId]
-/// * [productName]
-/// * [requestedQuantity]
-/// * [remainingQuantity]
-/// * [unit]
-/// * [note]
-/// * [orderUnitPrice]
-/// * [supplier]
-/// * [response]
-/// * [selection]
+/// * [id] 
+/// * [itemType] 
+/// * [productId] 
+/// * [productName] 
+/// * [requestedQuantity] 
+/// * [remainingQuantity] 
+/// * [unit] 
+/// * [note] 
+/// * [orderUnitPrice] 
+/// * [supplier] 
+/// * [response] 
+/// * [selection] 
 @BuiltValue()
-abstract class OrderResponseComparisonItemResource
-    implements
-        Built<OrderResponseComparisonItemResource,
-            OrderResponseComparisonItemResourceBuilder> {
+abstract class OrderResponseComparisonItemResource implements Built<OrderResponseComparisonItemResource, OrderResponseComparisonItemResourceBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -69,25 +66,18 @@ abstract class OrderResponseComparisonItemResource
 
   OrderResponseComparisonItemResource._();
 
-  factory OrderResponseComparisonItemResource(
-          [void updates(OrderResponseComparisonItemResourceBuilder b)]) =
-      _$OrderResponseComparisonItemResource;
+  factory OrderResponseComparisonItemResource([void updates(OrderResponseComparisonItemResourceBuilder b)]) = _$OrderResponseComparisonItemResource;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(OrderResponseComparisonItemResourceBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<OrderResponseComparisonItemResource> get serializer =>
-      _$OrderResponseComparisonItemResourceSerializer();
+  static Serializer<OrderResponseComparisonItemResource> get serializer => _$OrderResponseComparisonItemResourceSerializer();
 }
 
-class _$OrderResponseComparisonItemResourceSerializer
-    implements PrimitiveSerializer<OrderResponseComparisonItemResource> {
+class _$OrderResponseComparisonItemResourceSerializer implements PrimitiveSerializer<OrderResponseComparisonItemResource> {
   @override
-  final Iterable<Type> types = const [
-    OrderResponseComparisonItemResource,
-    _$OrderResponseComparisonItemResource
-  ];
+  final Iterable<Type> types = const [OrderResponseComparisonItemResource, _$OrderResponseComparisonItemResource];
 
   @override
   final String wireName = r'OrderResponseComparisonItemResource';
@@ -108,12 +98,10 @@ class _$OrderResponseComparisonItemResourceSerializer
       specifiedType: const FullType(String),
     );
     yield r'product_id';
-    yield object.productId == null
-        ? null
-        : serializers.serialize(
-            object.productId,
-            specifiedType: const FullType.nullable(String),
-          );
+    yield object.productId == null ? null : serializers.serialize(
+      object.productId,
+      specifiedType: const FullType.nullable(String),
+    );
     yield r'product_name';
     yield serializers.serialize(
       object.productName,
@@ -125,26 +113,20 @@ class _$OrderResponseComparisonItemResourceSerializer
       specifiedType: const FullType(int),
     );
     yield r'remaining_quantity';
-    yield object.remainingQuantity == null
-        ? null
-        : serializers.serialize(
-            object.remainingQuantity,
-            specifiedType: const FullType.nullable(int),
-          );
+    yield object.remainingQuantity == null ? null : serializers.serialize(
+      object.remainingQuantity,
+      specifiedType: const FullType.nullable(int),
+    );
     yield r'unit';
-    yield object.unit == null
-        ? null
-        : serializers.serialize(
-            object.unit,
-            specifiedType: const FullType.nullable(String),
-          );
+    yield object.unit == null ? null : serializers.serialize(
+      object.unit,
+      specifiedType: const FullType.nullable(String),
+    );
     yield r'note';
-    yield object.note == null
-        ? null
-        : serializers.serialize(
-            object.note,
-            specifiedType: const FullType.nullable(String),
-          );
+    yield object.note == null ? null : serializers.serialize(
+      object.note,
+      specifiedType: const FullType.nullable(String),
+    );
     yield r'order_unit_price';
     yield serializers.serialize(
       object.orderUnitPrice,
@@ -153,25 +135,18 @@ class _$OrderResponseComparisonItemResourceSerializer
     yield r'supplier';
     yield serializers.serialize(
       object.supplier,
-      specifiedType:
-          const FullType(OrderResponseComparisonItemResourceSupplier),
+      specifiedType: const FullType(OrderResponseComparisonItemResourceSupplier),
     );
     yield r'response';
-    yield object.response == null
-        ? null
-        : serializers.serialize(
-            object.response,
-            specifiedType:
-                const FullType.nullable(OrderRecipientItemResponseResource),
-          );
+    yield object.response == null ? null : serializers.serialize(
+      object.response,
+      specifiedType: const FullType.nullable(OrderRecipientItemResponseResource),
+    );
     yield r'selection';
-    yield object.selection == null
-        ? null
-        : serializers.serialize(
-            object.selection,
-            specifiedType: const FullType.nullable(
-                OrderResponseComparisonSelectionResource),
-          );
+    yield object.selection == null ? null : serializers.serialize(
+      object.selection,
+      specifiedType: const FullType.nullable(OrderResponseComparisonSelectionResource),
+    );
   }
 
   @override
@@ -180,9 +155,7 @@ class _$OrderResponseComparisonItemResourceSerializer
     OrderResponseComparisonItemResource object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object,
-            specifiedType: specifiedType)
-        .toList();
+    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
   }
 
   void _deserializeProperties(
@@ -267,16 +240,14 @@ class _$OrderResponseComparisonItemResourceSerializer
         case r'supplier':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType:
-                const FullType(OrderResponseComparisonItemResourceSupplier),
+            specifiedType: const FullType(OrderResponseComparisonItemResourceSupplier),
           ) as OrderResponseComparisonItemResourceSupplier;
           result.supplier.replace(valueDes);
           break;
         case r'response':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType:
-                const FullType.nullable(OrderRecipientItemResponseResource),
+            specifiedType: const FullType.nullable(OrderRecipientItemResponseResource),
           ) as OrderRecipientItemResponseResource?;
           if (valueDes == null) continue;
           result.response.replace(valueDes);
@@ -284,8 +255,7 @@ class _$OrderResponseComparisonItemResourceSerializer
         case r'selection':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-                OrderResponseComparisonSelectionResource),
+            specifiedType: const FullType.nullable(OrderResponseComparisonSelectionResource),
           ) as OrderResponseComparisonSelectionResource?;
           if (valueDes == null) continue;
           result.selection.replace(valueDes);
@@ -318,3 +288,4 @@ class _$OrderResponseComparisonItemResourceSerializer
     return result.build();
   }
 }
+

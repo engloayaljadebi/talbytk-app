@@ -4,6 +4,7 @@ import 'package:talbytk/core/network/generated_api_client.dart';
 import 'package:talbytk/features/attendance/data/datasources/remote/attendance_push_remote_datasource.dart';
 import 'package:talbytk/features/auth/domain/entities/auth_entity.dart';
 import 'package:talbytk/features/auth/domain/services/account_session_fence.dart';
+import 'package:talbytk_api/talbytk_api.dart' as api;
 
 import '../local/attendance_local_datasource_test.dart' show makeSession;
 
@@ -28,51 +29,94 @@ void main() {
   setUp(() {
     session = makeSession(owner);
     fence = AccountSessionFence(() => session);
-    client = GeneratedApiClient.create(baseUrl: 'https://attendance.invalid/api/v1');
+    client = GeneratedApiClient.create(
+      baseUrl: 'https://attendance.invalid/api/v1',
+    );
     client.setAccessToken('fictional-test-token');
     remote = AttendancePushRemoteDataSource(client);
     event = {
-      'schema_version': 1, 'idempotency_key': 'attendance:check_in:$id',
-      'client_attendance_id': id, 'business_membership_id': member,
-      'business_location_id': location, 'timezone_at_event': 'Asia/Aden',
-      'work_date': '2026-12-04', 'operation': 'check_in',
-      'reported_at': '2026-12-04T05:00:00.000Z', 'source': 'kiosk',
-      'requires_review': true,
+      'schema_version': 1,
+      'idempotency_key': 'attendance:check_in:$id',
+      'client_attendance_id': id,
+      'business_membership_id': member,
+      'business_location_id': location,
+      'timezone_at_event': 'Asia/Aden',
+      'work_date': '2026-12-04',
+      'operation': 'check_in',
+      'reported_at': '2026-12-04T05:00:00.000Z',
+      'source': 'kiosk',
     };
     receipt = {
-      'idempotency_key': 'attendance:check_in:$id', 'client_attendance_id': id,
-      'operation': 'check_in', 'server_attendance_id': server,
-      'accepted_version': 1, 'accepted_at': '2026-12-04T05:01:00Z', 'replayed': false,
+      'idempotency_key': 'attendance:check_in:$id',
+      'client_attendance_id': id,
+      'operation': 'check_in',
+      'server_attendance_id': server,
+      'server_event_id': '77777777-7777-4777-8777-777777777777',
+      'sequence': 1,
+      'payload_sha256':
+          'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      'accepted_version': 1,
+      'accepted_at': '2026-12-04T05:01:00Z',
+      'replayed': false,
     };
     hits = 0;
     status = 200;
     duringRequest = null;
-    client.client.dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
-      hits++;
-      captured = options;
-      duringRequest?.call();
-      final response = Response<Object>(requestOptions: options, statusCode: status, data: receipt);
-      if (status != 200) {
-        handler.reject(DioException(requestOptions: options, response: response, type: DioExceptionType.badResponse));
-      } else {
-        handler.resolve(response);
-      }
-    }));
+    client.client.dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          hits++;
+          captured = options;
+          duringRequest?.call();
+          final response = Response<Object>(
+            requestOptions: options,
+            statusCode: status,
+            data: receipt,
+          );
+          if (status != 200) {
+            handler.reject(
+              DioException(
+                requestOptions: options,
+                response: response,
+                type: DioExceptionType.badResponse,
+              ),
+            );
+          } else {
+            handler.resolve(response);
+          }
+        },
+      ),
+    );
   });
   tearDown(() => client.client.dio.close(force: true));
 
-  Future<Object> send({String? expected}) => remote.sendEvent(lease: fence.capture(), businessId: business, payload: event, expectedServerAttendanceId: expected);
+  Future<Object> send({String? expected}) => remote.sendEvent(
+    lease: fence.capture(),
+    businessId: business,
+    payload: event,
+    expectedServerAttendanceId: expected,
+  );
   void checkout() {
     event['operation'] = 'check_out';
     event['idempotency_key'] = 'attendance:check_out:$id';
     receipt['operation'] = 'check_out';
     receipt['idempotency_key'] = 'attendance:check_out:$id';
     receipt['accepted_version'] = 4;
+    receipt['sequence'] = 2;
   }
-  final invalidReceipt = isA<AttendancePushFailure>().having((e) => e.code, 'code', 'invalid_receipt');
+
+  final invalidReceipt = isA<AttendancePushFailure>().having(
+    (e) => e.code,
+    'code',
+    'invalid_receipt',
+  );
 
   test('check-in sends exact original envelope with shared auth', () async {
-    final result = await remote.sendEvent(lease: fence.capture(), businessId: business, payload: event);
+    final result = await remote.sendEvent(
+      lease: fence.capture(),
+      businessId: business,
+      payload: event,
+    );
     expect(result.serverAttendanceId, server);
     expect(result.acceptedVersion, 1);
     expect(captured.path, '/businesses/$business/attendance/events');
@@ -83,25 +127,66 @@ void main() {
   });
   test('checkout supports server version above two', () async {
     checkout();
-    final result = await remote.sendEvent(lease: fence.capture(), businessId: business, payload: event, expectedServerAttendanceId: server);
+    final result = await remote.sendEvent(
+      lease: fence.capture(),
+      businessId: business,
+      payload: event,
+      expectedServerAttendanceId: server,
+    );
     expect(result.acceptedVersion, 4);
     expect(captured.data, event);
   });
   test('replayed receipt preserves idempotency key and server id', () async {
     receipt['replayed'] = true;
-    final result = await remote.sendEvent(lease: fence.capture(), businessId: business, payload: event);
+    final result = await remote.sendEvent(
+      lease: fence.capture(),
+      businessId: business,
+      payload: event,
+    );
     expect(result.replayed, isTrue);
     expect(result.idempotencyKey, event['idempotency_key']);
   });
+  test(
+    'event receipt accepts an unprojected check-in and device clock skew',
+    () async {
+      receipt['server_attendance_id'] = null;
+      receipt['accepted_at'] = '2026-12-04T04:59:00Z';
+      final result = await remote.sendEvent(
+        lease: fence.capture(),
+        businessId: business,
+        payload: event,
+      );
+      expect(result.serverAttendanceId, isNull);
+    },
+  );
+  test(
+    'event receipt accepts an unlinked checkout without a record id',
+    () async {
+      checkout();
+      receipt['server_attendance_id'] = null;
+
+      final result = await remote.sendEvent(
+        lease: fence.capture(),
+        businessId: business,
+        payload: event,
+      );
+
+      expect(
+        result.operation,
+        api.AttendanceEventReceiptOperationEnum.checkOut,
+      );
+      expect(result.serverAttendanceId, isNull);
+    },
+  );
   test('unknown field including PIN rejected before dispatch', () async {
     event['pin'] = '0123';
     await expectLater(send(), throwsArgumentError);
     expect(hits, 0);
   });
-  test('false review and noninteger schema rejected', () async {
-    event['requires_review'] = false;
-    await expectLater(send(), throwsArgumentError);
+  test('legacy review field and noninteger schema rejected', () async {
     event['requires_review'] = true;
+    await expectLater(send(), throwsArgumentError);
+    event.remove('requires_review');
     event['schema_version'] = 1.0;
     await expectLater(send(), throwsArgumentError);
     expect(hits, 0);
@@ -120,7 +205,14 @@ void main() {
     expect(hits, 0);
   });
   test('invalid business identifier rejected', () async {
-    await expectLater(remote.sendEvent(lease: fence.capture(), businessId: '../wrong', payload: event), throwsArgumentError);
+    await expectLater(
+      remote.sendEvent(
+        lease: fence.capture(),
+        businessId: '../wrong',
+        payload: event,
+      ),
+      throwsArgumentError,
+    );
     expect(hits, 0);
   });
   test('missing token rejected before dispatch', () async {
@@ -131,7 +223,10 @@ void main() {
   test('stale lease rejected before dispatch', () async {
     final lease = fence.capture();
     session = makeSession(owner);
-    await expectLater(remote.sendEvent(lease: lease, businessId: business, payload: event), throwsStateError);
+    await expectLater(
+      remote.sendEvent(lease: lease, businessId: business, payload: event),
+      throwsStateError,
+    );
     expect(hits, 0);
   });
   test('session changed during request rejects receipt', () async {
@@ -157,27 +252,63 @@ void main() {
     checkout();
     await expectLater(send(expected: member), throwsA(invalidReceipt));
   });
+  test('unlinked checkout cannot replace an expected linked record', () async {
+    checkout();
+    receipt['server_attendance_id'] = null;
+    await expectLater(send(expected: server), throwsA(invalidReceipt));
+  });
   test('invalid accepted version and time rejected', () async {
-    receipt['accepted_version'] = 2;
+    receipt['accepted_version'] = 0;
     await expectLater(send(), throwsA(invalidReceipt));
     receipt['accepted_version'] = 1;
-    receipt['accepted_at'] = '2026-12-04T04:59:59Z';
+    receipt['accepted_at'] = 'invalid';
     await expectLater(send(), throwsA(invalidReceipt));
   });
   test('malformed DTO is sanitized', () async {
     receipt = {'unexpected': 'secret-test-data'};
-    await expectLater(send(), throwsA(isA<AttendancePushFailure>().having((e) => e.toString(), 'message', isNot(contains('secret-test-data')))));
+    await expectLater(
+      send(),
+      throwsA(
+        isA<AttendancePushFailure>().having(
+          (e) => e.toString(),
+          'message',
+          isNot(contains('secret-test-data')),
+        ),
+      ),
+    );
   });
   test('conflict preserves only recognized code', () async {
     status = 409;
-    receipt = {'code': 'check_in_dependency_required', 'message': 'private-test-body'};
-    await expectLater(send(), throwsA(isA<AttendancePushFailure>().having((e) => e.statusCode, 'status', 409).having((e) => e.code, 'code', 'check_in_dependency_required').having((e) => e.toString(), 'message', isNot(contains('private-test-body')))));
+    receipt = {
+      'code': 'check_in_dependency_required',
+      'message': 'private-test-body',
+    };
+    await expectLater(
+      send(),
+      throwsA(
+        isA<AttendancePushFailure>()
+            .having((e) => e.statusCode, 'status', 409)
+            .having((e) => e.code, 'code', 'check_in_dependency_required')
+            .having(
+              (e) => e.toString(),
+              'message',
+              isNot(contains('private-test-body')),
+            ),
+      ),
+    );
   });
   test('429 and 503 never accepted and unknown code discarded', () async {
     for (final value in [429, 503]) {
       status = value;
       receipt = {'code': 'unknown-private-value'};
-      await expectLater(send(), throwsA(isA<AttendancePushFailure>().having((e) => e.statusCode, 'status', value).having((e) => e.code, 'code', isNull)));
+      await expectLater(
+        send(),
+        throwsA(
+          isA<AttendancePushFailure>()
+              .having((e) => e.statusCode, 'status', value)
+              .having((e) => e.code, 'code', isNull),
+        ),
+      );
     }
   });
 }

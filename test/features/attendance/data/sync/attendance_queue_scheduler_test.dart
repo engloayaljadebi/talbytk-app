@@ -71,21 +71,27 @@ void main() {
     businessId: business,
     operationId: inKey,
   );
-  api.AttendanceEventReceipt receipt() => api.AttendanceEventReceipt(
-    (b) => b
-      ..idempotencyKey = inKey
-      ..clientAttendanceId = client
-      ..operation = api.AttendanceEventReceiptOperationEnum.checkIn
-      ..serverAttendanceId = server
-      ..acceptedVersion = 1
-      ..acceptedAt = '2026-12-04T05:01:00Z'
-      ..replayed = false,
-  );
-  Future<void> ack(AttendanceQueuedEvent ticket) => outbox.acknowledge(
-    lease: fence.capture(),
-    ticket: ticket,
-    receipt: receipt(),
-  );
+  api.AttendanceEventReceipt receipt({bool unlinked = false}) =>
+      api.AttendanceEventReceipt(
+        (b) => b
+          ..idempotencyKey = inKey
+          ..clientAttendanceId = client
+          ..operation = api.AttendanceEventReceiptOperationEnum.checkIn
+          ..serverAttendanceId = unlinked ? null : server
+          ..serverEventId = id(7)
+          ..sequence = 1
+          ..payloadSha256 =
+              'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+          ..acceptedVersion = 1
+          ..acceptedAt = '2026-12-04T05:01:00Z'
+          ..replayed = false,
+      );
+  Future<void> ack(AttendanceQueuedEvent ticket, {bool unlinked = false}) =>
+      outbox.acknowledge(
+        lease: fence.capture(),
+        ticket: ticket,
+        receipt: receipt(unlinked: unlinked),
+      );
   Future<List<SyncOperation>> queue() => db.select(db.syncOperations).get();
   Future<void> checkout() async {
     await local.persistValidatedCheckOut(
@@ -138,6 +144,14 @@ void main() {
     await checkout();
     expect((await due()).single.operationId, inKey);
     await ack(await prepare());
+    expect((await due()).single.operationId, outKey);
+  });
+  test('unlinked accepted check-in makes its checkout eligible', () async {
+    await checkout();
+    expect((await due()).single.operationId, inKey);
+
+    await ack(await prepare(), unlinked: true);
+
     expect((await due()).single.operationId, outKey);
   });
   test('retry persists original envelope and exponential deadline', () async {

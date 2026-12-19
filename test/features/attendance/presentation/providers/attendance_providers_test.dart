@@ -7,6 +7,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:talbytk/core/database/app_database.dart';
 import 'package:talbytk/core/database/database_provider.dart';
 import 'package:talbytk/core/network/generated_api_client.dart';
@@ -215,6 +216,7 @@ void main() {
   }
 
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
     db = AppDatabase.forTesting(NativeDatabase.memory());
     client = GeneratedApiClient.create(
       baseUrl: 'https://attendance.invalid/api/v1',
@@ -263,6 +265,10 @@ void main() {
                   'idempotency_key': body['idempotency_key'],
                   'client_attendance_id': body['client_attendance_id'],
                   'server_attendance_id': serverAttendanceId,
+                  'server_event_id': '99999999-9999-4999-8999-999999999999',
+                  'sequence': 1,
+                  'payload_sha256':
+                      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
                   'operation': body['operation'],
                   'accepted_version': 1,
                   'replayed': false,

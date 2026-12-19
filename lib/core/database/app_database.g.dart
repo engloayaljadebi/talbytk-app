@@ -13566,6 +13566,1853 @@ class OrderRecipientRecordsCompanion
   }
 }
 
+class $AttendanceRestoreEventsTable extends AttendanceRestoreEvents
+    with TableInfo<$AttendanceRestoreEventsTable, AttendanceRestoreEvent> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AttendanceRestoreEventsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _ownerUserIdMeta = const VerificationMeta(
+    'ownerUserId',
+  );
+  @override
+  late final GeneratedColumn<String> ownerUserId = GeneratedColumn<String>(
+    'owner_user_id',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 36,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _businessIdMeta = const VerificationMeta(
+    'businessId',
+  );
+  @override
+  late final GeneratedColumn<String> businessId = GeneratedColumn<String>(
+    'business_id',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 36,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _serverEventIdMeta = const VerificationMeta(
+    'serverEventId',
+  );
+  @override
+  late final GeneratedColumn<String> serverEventId = GeneratedColumn<String>(
+    'server_event_id',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 36,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sequenceMeta = const VerificationMeta(
+    'sequence',
+  );
+  @override
+  late final GeneratedColumn<int> sequence = GeneratedColumn<int>(
+    'sequence',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _idempotencyKeyMeta = const VerificationMeta(
+    'idempotencyKey',
+  );
+  @override
+  late final GeneratedColumn<String> idempotencyKey = GeneratedColumn<String>(
+    'idempotency_key',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 100,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _clientAttendanceIdMeta =
+      const VerificationMeta('clientAttendanceId');
+  @override
+  late final GeneratedColumn<String> clientAttendanceId =
+      GeneratedColumn<String>(
+        'client_attendance_id',
+        aliasedName,
+        false,
+        additionalChecks: GeneratedColumn.checkTextLength(
+          minTextLength: 1,
+          maxTextLength: 36,
+        ),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _businessMembershipIdMeta =
+      const VerificationMeta('businessMembershipId');
+  @override
+  late final GeneratedColumn<String> businessMembershipId =
+      GeneratedColumn<String>(
+        'business_membership_id',
+        aliasedName,
+        false,
+        additionalChecks: GeneratedColumn.checkTextLength(
+          minTextLength: 1,
+          maxTextLength: 36,
+        ),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _businessLocationIdMeta =
+      const VerificationMeta('businessLocationId');
+  @override
+  late final GeneratedColumn<String> businessLocationId =
+      GeneratedColumn<String>(
+        'business_location_id',
+        aliasedName,
+        false,
+        additionalChecks: GeneratedColumn.checkTextLength(
+          minTextLength: 1,
+          maxTextLength: 36,
+        ),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _timezoneAtEventMeta = const VerificationMeta(
+    'timezoneAtEvent',
+  );
+  @override
+  late final GeneratedColumn<String> timezoneAtEvent = GeneratedColumn<String>(
+    'timezone_at_event',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 64,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _workDateMeta = const VerificationMeta(
+    'workDate',
+  );
+  @override
+  late final GeneratedColumn<String> workDate = GeneratedColumn<String>(
+    'work_date',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 10,
+      maxTextLength: 10,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _operationMeta = const VerificationMeta(
+    'operation',
+  );
+  @override
+  late final GeneratedColumn<String> operation = GeneratedColumn<String>(
+    'operation',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 16,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _reportedAtMeta = const VerificationMeta(
+    'reportedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> reportedAt = GeneratedColumn<DateTime>(
+    'reported_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+    'source',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 20,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _payloadSha256Meta = const VerificationMeta(
+    'payloadSha256',
+  );
+  @override
+  late final GeneratedColumn<String> payloadSha256 = GeneratedColumn<String>(
+    'payload_sha256',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 64,
+      maxTextLength: 64,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _acceptedVersionMeta = const VerificationMeta(
+    'acceptedVersion',
+  );
+  @override
+  late final GeneratedColumn<int> acceptedVersion = GeneratedColumn<int>(
+    'accepted_version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _acceptedAtMeta = const VerificationMeta(
+    'acceptedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> acceptedAt = GeneratedColumn<DateTime>(
+    'accepted_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _serverAttendanceIdAtAcceptMeta =
+      const VerificationMeta('serverAttendanceIdAtAccept');
+  @override
+  late final GeneratedColumn<String> serverAttendanceIdAtAccept =
+      GeneratedColumn<String>(
+        'server_attendance_id_at_accept',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _attendanceRecordIdMeta =
+      const VerificationMeta('attendanceRecordId');
+  @override
+  late final GeneratedColumn<String> attendanceRecordId =
+      GeneratedColumn<String>(
+        'attendance_record_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    ownerUserId,
+    businessId,
+    serverEventId,
+    sequence,
+    idempotencyKey,
+    clientAttendanceId,
+    businessMembershipId,
+    businessLocationId,
+    timezoneAtEvent,
+    workDate,
+    operation,
+    reportedAt,
+    source,
+    payloadSha256,
+    acceptedVersion,
+    acceptedAt,
+    serverAttendanceIdAtAccept,
+    attendanceRecordId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'attendance_restore_events';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AttendanceRestoreEvent> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('owner_user_id')) {
+      context.handle(
+        _ownerUserIdMeta,
+        ownerUserId.isAcceptableOrUnknown(
+          data['owner_user_id']!,
+          _ownerUserIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_ownerUserIdMeta);
+    }
+    if (data.containsKey('business_id')) {
+      context.handle(
+        _businessIdMeta,
+        businessId.isAcceptableOrUnknown(data['business_id']!, _businessIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_businessIdMeta);
+    }
+    if (data.containsKey('server_event_id')) {
+      context.handle(
+        _serverEventIdMeta,
+        serverEventId.isAcceptableOrUnknown(
+          data['server_event_id']!,
+          _serverEventIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_serverEventIdMeta);
+    }
+    if (data.containsKey('sequence')) {
+      context.handle(
+        _sequenceMeta,
+        sequence.isAcceptableOrUnknown(data['sequence']!, _sequenceMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sequenceMeta);
+    }
+    if (data.containsKey('idempotency_key')) {
+      context.handle(
+        _idempotencyKeyMeta,
+        idempotencyKey.isAcceptableOrUnknown(
+          data['idempotency_key']!,
+          _idempotencyKeyMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_idempotencyKeyMeta);
+    }
+    if (data.containsKey('client_attendance_id')) {
+      context.handle(
+        _clientAttendanceIdMeta,
+        clientAttendanceId.isAcceptableOrUnknown(
+          data['client_attendance_id']!,
+          _clientAttendanceIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_clientAttendanceIdMeta);
+    }
+    if (data.containsKey('business_membership_id')) {
+      context.handle(
+        _businessMembershipIdMeta,
+        businessMembershipId.isAcceptableOrUnknown(
+          data['business_membership_id']!,
+          _businessMembershipIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_businessMembershipIdMeta);
+    }
+    if (data.containsKey('business_location_id')) {
+      context.handle(
+        _businessLocationIdMeta,
+        businessLocationId.isAcceptableOrUnknown(
+          data['business_location_id']!,
+          _businessLocationIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_businessLocationIdMeta);
+    }
+    if (data.containsKey('timezone_at_event')) {
+      context.handle(
+        _timezoneAtEventMeta,
+        timezoneAtEvent.isAcceptableOrUnknown(
+          data['timezone_at_event']!,
+          _timezoneAtEventMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_timezoneAtEventMeta);
+    }
+    if (data.containsKey('work_date')) {
+      context.handle(
+        _workDateMeta,
+        workDate.isAcceptableOrUnknown(data['work_date']!, _workDateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_workDateMeta);
+    }
+    if (data.containsKey('operation')) {
+      context.handle(
+        _operationMeta,
+        operation.isAcceptableOrUnknown(data['operation']!, _operationMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_operationMeta);
+    }
+    if (data.containsKey('reported_at')) {
+      context.handle(
+        _reportedAtMeta,
+        reportedAt.isAcceptableOrUnknown(data['reported_at']!, _reportedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_reportedAtMeta);
+    }
+    if (data.containsKey('source')) {
+      context.handle(
+        _sourceMeta,
+        source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceMeta);
+    }
+    if (data.containsKey('payload_sha256')) {
+      context.handle(
+        _payloadSha256Meta,
+        payloadSha256.isAcceptableOrUnknown(
+          data['payload_sha256']!,
+          _payloadSha256Meta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_payloadSha256Meta);
+    }
+    if (data.containsKey('accepted_version')) {
+      context.handle(
+        _acceptedVersionMeta,
+        acceptedVersion.isAcceptableOrUnknown(
+          data['accepted_version']!,
+          _acceptedVersionMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_acceptedVersionMeta);
+    }
+    if (data.containsKey('accepted_at')) {
+      context.handle(
+        _acceptedAtMeta,
+        acceptedAt.isAcceptableOrUnknown(data['accepted_at']!, _acceptedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_acceptedAtMeta);
+    }
+    if (data.containsKey('server_attendance_id_at_accept')) {
+      context.handle(
+        _serverAttendanceIdAtAcceptMeta,
+        serverAttendanceIdAtAccept.isAcceptableOrUnknown(
+          data['server_attendance_id_at_accept']!,
+          _serverAttendanceIdAtAcceptMeta,
+        ),
+      );
+    }
+    if (data.containsKey('attendance_record_id')) {
+      context.handle(
+        _attendanceRecordIdMeta,
+        attendanceRecordId.isAcceptableOrUnknown(
+          data['attendance_record_id']!,
+          _attendanceRecordIdMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {ownerUserId, serverEventId};
+  @override
+  AttendanceRestoreEvent map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AttendanceRestoreEvent(
+      ownerUserId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}owner_user_id'],
+      )!,
+      businessId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}business_id'],
+      )!,
+      serverEventId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}server_event_id'],
+      )!,
+      sequence: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sequence'],
+      )!,
+      idempotencyKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}idempotency_key'],
+      )!,
+      clientAttendanceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}client_attendance_id'],
+      )!,
+      businessMembershipId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}business_membership_id'],
+      )!,
+      businessLocationId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}business_location_id'],
+      )!,
+      timezoneAtEvent: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}timezone_at_event'],
+      )!,
+      workDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}work_date'],
+      )!,
+      operation: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}operation'],
+      )!,
+      reportedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}reported_at'],
+      )!,
+      source: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source'],
+      )!,
+      payloadSha256: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload_sha256'],
+      )!,
+      acceptedVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}accepted_version'],
+      )!,
+      acceptedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}accepted_at'],
+      )!,
+      serverAttendanceIdAtAccept: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}server_attendance_id_at_accept'],
+      ),
+      attendanceRecordId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}attendance_record_id'],
+      ),
+    );
+  }
+
+  @override
+  $AttendanceRestoreEventsTable createAlias(String alias) {
+    return $AttendanceRestoreEventsTable(attachedDatabase, alias);
+  }
+}
+
+class AttendanceRestoreEvent extends DataClass
+    implements Insertable<AttendanceRestoreEvent> {
+  final String ownerUserId;
+  final String businessId;
+  final String serverEventId;
+  final int sequence;
+  final String idempotencyKey;
+  final String clientAttendanceId;
+  final String businessMembershipId;
+  final String businessLocationId;
+  final String timezoneAtEvent;
+  final String workDate;
+  final String operation;
+  final DateTime reportedAt;
+  final String source;
+  final String payloadSha256;
+  final int acceptedVersion;
+  final DateTime acceptedAt;
+  final String? serverAttendanceIdAtAccept;
+  final String? attendanceRecordId;
+  const AttendanceRestoreEvent({
+    required this.ownerUserId,
+    required this.businessId,
+    required this.serverEventId,
+    required this.sequence,
+    required this.idempotencyKey,
+    required this.clientAttendanceId,
+    required this.businessMembershipId,
+    required this.businessLocationId,
+    required this.timezoneAtEvent,
+    required this.workDate,
+    required this.operation,
+    required this.reportedAt,
+    required this.source,
+    required this.payloadSha256,
+    required this.acceptedVersion,
+    required this.acceptedAt,
+    this.serverAttendanceIdAtAccept,
+    this.attendanceRecordId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['owner_user_id'] = Variable<String>(ownerUserId);
+    map['business_id'] = Variable<String>(businessId);
+    map['server_event_id'] = Variable<String>(serverEventId);
+    map['sequence'] = Variable<int>(sequence);
+    map['idempotency_key'] = Variable<String>(idempotencyKey);
+    map['client_attendance_id'] = Variable<String>(clientAttendanceId);
+    map['business_membership_id'] = Variable<String>(businessMembershipId);
+    map['business_location_id'] = Variable<String>(businessLocationId);
+    map['timezone_at_event'] = Variable<String>(timezoneAtEvent);
+    map['work_date'] = Variable<String>(workDate);
+    map['operation'] = Variable<String>(operation);
+    map['reported_at'] = Variable<DateTime>(reportedAt);
+    map['source'] = Variable<String>(source);
+    map['payload_sha256'] = Variable<String>(payloadSha256);
+    map['accepted_version'] = Variable<int>(acceptedVersion);
+    map['accepted_at'] = Variable<DateTime>(acceptedAt);
+    if (!nullToAbsent || serverAttendanceIdAtAccept != null) {
+      map['server_attendance_id_at_accept'] = Variable<String>(
+        serverAttendanceIdAtAccept,
+      );
+    }
+    if (!nullToAbsent || attendanceRecordId != null) {
+      map['attendance_record_id'] = Variable<String>(attendanceRecordId);
+    }
+    return map;
+  }
+
+  AttendanceRestoreEventsCompanion toCompanion(bool nullToAbsent) {
+    return AttendanceRestoreEventsCompanion(
+      ownerUserId: Value(ownerUserId),
+      businessId: Value(businessId),
+      serverEventId: Value(serverEventId),
+      sequence: Value(sequence),
+      idempotencyKey: Value(idempotencyKey),
+      clientAttendanceId: Value(clientAttendanceId),
+      businessMembershipId: Value(businessMembershipId),
+      businessLocationId: Value(businessLocationId),
+      timezoneAtEvent: Value(timezoneAtEvent),
+      workDate: Value(workDate),
+      operation: Value(operation),
+      reportedAt: Value(reportedAt),
+      source: Value(source),
+      payloadSha256: Value(payloadSha256),
+      acceptedVersion: Value(acceptedVersion),
+      acceptedAt: Value(acceptedAt),
+      serverAttendanceIdAtAccept:
+          serverAttendanceIdAtAccept == null && nullToAbsent
+          ? const Value.absent()
+          : Value(serverAttendanceIdAtAccept),
+      attendanceRecordId: attendanceRecordId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(attendanceRecordId),
+    );
+  }
+
+  factory AttendanceRestoreEvent.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AttendanceRestoreEvent(
+      ownerUserId: serializer.fromJson<String>(json['ownerUserId']),
+      businessId: serializer.fromJson<String>(json['businessId']),
+      serverEventId: serializer.fromJson<String>(json['serverEventId']),
+      sequence: serializer.fromJson<int>(json['sequence']),
+      idempotencyKey: serializer.fromJson<String>(json['idempotencyKey']),
+      clientAttendanceId: serializer.fromJson<String>(
+        json['clientAttendanceId'],
+      ),
+      businessMembershipId: serializer.fromJson<String>(
+        json['businessMembershipId'],
+      ),
+      businessLocationId: serializer.fromJson<String>(
+        json['businessLocationId'],
+      ),
+      timezoneAtEvent: serializer.fromJson<String>(json['timezoneAtEvent']),
+      workDate: serializer.fromJson<String>(json['workDate']),
+      operation: serializer.fromJson<String>(json['operation']),
+      reportedAt: serializer.fromJson<DateTime>(json['reportedAt']),
+      source: serializer.fromJson<String>(json['source']),
+      payloadSha256: serializer.fromJson<String>(json['payloadSha256']),
+      acceptedVersion: serializer.fromJson<int>(json['acceptedVersion']),
+      acceptedAt: serializer.fromJson<DateTime>(json['acceptedAt']),
+      serverAttendanceIdAtAccept: serializer.fromJson<String?>(
+        json['serverAttendanceIdAtAccept'],
+      ),
+      attendanceRecordId: serializer.fromJson<String?>(
+        json['attendanceRecordId'],
+      ),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'ownerUserId': serializer.toJson<String>(ownerUserId),
+      'businessId': serializer.toJson<String>(businessId),
+      'serverEventId': serializer.toJson<String>(serverEventId),
+      'sequence': serializer.toJson<int>(sequence),
+      'idempotencyKey': serializer.toJson<String>(idempotencyKey),
+      'clientAttendanceId': serializer.toJson<String>(clientAttendanceId),
+      'businessMembershipId': serializer.toJson<String>(businessMembershipId),
+      'businessLocationId': serializer.toJson<String>(businessLocationId),
+      'timezoneAtEvent': serializer.toJson<String>(timezoneAtEvent),
+      'workDate': serializer.toJson<String>(workDate),
+      'operation': serializer.toJson<String>(operation),
+      'reportedAt': serializer.toJson<DateTime>(reportedAt),
+      'source': serializer.toJson<String>(source),
+      'payloadSha256': serializer.toJson<String>(payloadSha256),
+      'acceptedVersion': serializer.toJson<int>(acceptedVersion),
+      'acceptedAt': serializer.toJson<DateTime>(acceptedAt),
+      'serverAttendanceIdAtAccept': serializer.toJson<String?>(
+        serverAttendanceIdAtAccept,
+      ),
+      'attendanceRecordId': serializer.toJson<String?>(attendanceRecordId),
+    };
+  }
+
+  AttendanceRestoreEvent copyWith({
+    String? ownerUserId,
+    String? businessId,
+    String? serverEventId,
+    int? sequence,
+    String? idempotencyKey,
+    String? clientAttendanceId,
+    String? businessMembershipId,
+    String? businessLocationId,
+    String? timezoneAtEvent,
+    String? workDate,
+    String? operation,
+    DateTime? reportedAt,
+    String? source,
+    String? payloadSha256,
+    int? acceptedVersion,
+    DateTime? acceptedAt,
+    Value<String?> serverAttendanceIdAtAccept = const Value.absent(),
+    Value<String?> attendanceRecordId = const Value.absent(),
+  }) => AttendanceRestoreEvent(
+    ownerUserId: ownerUserId ?? this.ownerUserId,
+    businessId: businessId ?? this.businessId,
+    serverEventId: serverEventId ?? this.serverEventId,
+    sequence: sequence ?? this.sequence,
+    idempotencyKey: idempotencyKey ?? this.idempotencyKey,
+    clientAttendanceId: clientAttendanceId ?? this.clientAttendanceId,
+    businessMembershipId: businessMembershipId ?? this.businessMembershipId,
+    businessLocationId: businessLocationId ?? this.businessLocationId,
+    timezoneAtEvent: timezoneAtEvent ?? this.timezoneAtEvent,
+    workDate: workDate ?? this.workDate,
+    operation: operation ?? this.operation,
+    reportedAt: reportedAt ?? this.reportedAt,
+    source: source ?? this.source,
+    payloadSha256: payloadSha256 ?? this.payloadSha256,
+    acceptedVersion: acceptedVersion ?? this.acceptedVersion,
+    acceptedAt: acceptedAt ?? this.acceptedAt,
+    serverAttendanceIdAtAccept: serverAttendanceIdAtAccept.present
+        ? serverAttendanceIdAtAccept.value
+        : this.serverAttendanceIdAtAccept,
+    attendanceRecordId: attendanceRecordId.present
+        ? attendanceRecordId.value
+        : this.attendanceRecordId,
+  );
+  AttendanceRestoreEvent copyWithCompanion(
+    AttendanceRestoreEventsCompanion data,
+  ) {
+    return AttendanceRestoreEvent(
+      ownerUserId: data.ownerUserId.present
+          ? data.ownerUserId.value
+          : this.ownerUserId,
+      businessId: data.businessId.present
+          ? data.businessId.value
+          : this.businessId,
+      serverEventId: data.serverEventId.present
+          ? data.serverEventId.value
+          : this.serverEventId,
+      sequence: data.sequence.present ? data.sequence.value : this.sequence,
+      idempotencyKey: data.idempotencyKey.present
+          ? data.idempotencyKey.value
+          : this.idempotencyKey,
+      clientAttendanceId: data.clientAttendanceId.present
+          ? data.clientAttendanceId.value
+          : this.clientAttendanceId,
+      businessMembershipId: data.businessMembershipId.present
+          ? data.businessMembershipId.value
+          : this.businessMembershipId,
+      businessLocationId: data.businessLocationId.present
+          ? data.businessLocationId.value
+          : this.businessLocationId,
+      timezoneAtEvent: data.timezoneAtEvent.present
+          ? data.timezoneAtEvent.value
+          : this.timezoneAtEvent,
+      workDate: data.workDate.present ? data.workDate.value : this.workDate,
+      operation: data.operation.present ? data.operation.value : this.operation,
+      reportedAt: data.reportedAt.present
+          ? data.reportedAt.value
+          : this.reportedAt,
+      source: data.source.present ? data.source.value : this.source,
+      payloadSha256: data.payloadSha256.present
+          ? data.payloadSha256.value
+          : this.payloadSha256,
+      acceptedVersion: data.acceptedVersion.present
+          ? data.acceptedVersion.value
+          : this.acceptedVersion,
+      acceptedAt: data.acceptedAt.present
+          ? data.acceptedAt.value
+          : this.acceptedAt,
+      serverAttendanceIdAtAccept: data.serverAttendanceIdAtAccept.present
+          ? data.serverAttendanceIdAtAccept.value
+          : this.serverAttendanceIdAtAccept,
+      attendanceRecordId: data.attendanceRecordId.present
+          ? data.attendanceRecordId.value
+          : this.attendanceRecordId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AttendanceRestoreEvent(')
+          ..write('ownerUserId: $ownerUserId, ')
+          ..write('businessId: $businessId, ')
+          ..write('serverEventId: $serverEventId, ')
+          ..write('sequence: $sequence, ')
+          ..write('idempotencyKey: $idempotencyKey, ')
+          ..write('clientAttendanceId: $clientAttendanceId, ')
+          ..write('businessMembershipId: $businessMembershipId, ')
+          ..write('businessLocationId: $businessLocationId, ')
+          ..write('timezoneAtEvent: $timezoneAtEvent, ')
+          ..write('workDate: $workDate, ')
+          ..write('operation: $operation, ')
+          ..write('reportedAt: $reportedAt, ')
+          ..write('source: $source, ')
+          ..write('payloadSha256: $payloadSha256, ')
+          ..write('acceptedVersion: $acceptedVersion, ')
+          ..write('acceptedAt: $acceptedAt, ')
+          ..write('serverAttendanceIdAtAccept: $serverAttendanceIdAtAccept, ')
+          ..write('attendanceRecordId: $attendanceRecordId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    ownerUserId,
+    businessId,
+    serverEventId,
+    sequence,
+    idempotencyKey,
+    clientAttendanceId,
+    businessMembershipId,
+    businessLocationId,
+    timezoneAtEvent,
+    workDate,
+    operation,
+    reportedAt,
+    source,
+    payloadSha256,
+    acceptedVersion,
+    acceptedAt,
+    serverAttendanceIdAtAccept,
+    attendanceRecordId,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AttendanceRestoreEvent &&
+          other.ownerUserId == this.ownerUserId &&
+          other.businessId == this.businessId &&
+          other.serverEventId == this.serverEventId &&
+          other.sequence == this.sequence &&
+          other.idempotencyKey == this.idempotencyKey &&
+          other.clientAttendanceId == this.clientAttendanceId &&
+          other.businessMembershipId == this.businessMembershipId &&
+          other.businessLocationId == this.businessLocationId &&
+          other.timezoneAtEvent == this.timezoneAtEvent &&
+          other.workDate == this.workDate &&
+          other.operation == this.operation &&
+          other.reportedAt == this.reportedAt &&
+          other.source == this.source &&
+          other.payloadSha256 == this.payloadSha256 &&
+          other.acceptedVersion == this.acceptedVersion &&
+          other.acceptedAt == this.acceptedAt &&
+          other.serverAttendanceIdAtAccept == this.serverAttendanceIdAtAccept &&
+          other.attendanceRecordId == this.attendanceRecordId);
+}
+
+class AttendanceRestoreEventsCompanion
+    extends UpdateCompanion<AttendanceRestoreEvent> {
+  final Value<String> ownerUserId;
+  final Value<String> businessId;
+  final Value<String> serverEventId;
+  final Value<int> sequence;
+  final Value<String> idempotencyKey;
+  final Value<String> clientAttendanceId;
+  final Value<String> businessMembershipId;
+  final Value<String> businessLocationId;
+  final Value<String> timezoneAtEvent;
+  final Value<String> workDate;
+  final Value<String> operation;
+  final Value<DateTime> reportedAt;
+  final Value<String> source;
+  final Value<String> payloadSha256;
+  final Value<int> acceptedVersion;
+  final Value<DateTime> acceptedAt;
+  final Value<String?> serverAttendanceIdAtAccept;
+  final Value<String?> attendanceRecordId;
+  final Value<int> rowid;
+  const AttendanceRestoreEventsCompanion({
+    this.ownerUserId = const Value.absent(),
+    this.businessId = const Value.absent(),
+    this.serverEventId = const Value.absent(),
+    this.sequence = const Value.absent(),
+    this.idempotencyKey = const Value.absent(),
+    this.clientAttendanceId = const Value.absent(),
+    this.businessMembershipId = const Value.absent(),
+    this.businessLocationId = const Value.absent(),
+    this.timezoneAtEvent = const Value.absent(),
+    this.workDate = const Value.absent(),
+    this.operation = const Value.absent(),
+    this.reportedAt = const Value.absent(),
+    this.source = const Value.absent(),
+    this.payloadSha256 = const Value.absent(),
+    this.acceptedVersion = const Value.absent(),
+    this.acceptedAt = const Value.absent(),
+    this.serverAttendanceIdAtAccept = const Value.absent(),
+    this.attendanceRecordId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AttendanceRestoreEventsCompanion.insert({
+    required String ownerUserId,
+    required String businessId,
+    required String serverEventId,
+    required int sequence,
+    required String idempotencyKey,
+    required String clientAttendanceId,
+    required String businessMembershipId,
+    required String businessLocationId,
+    required String timezoneAtEvent,
+    required String workDate,
+    required String operation,
+    required DateTime reportedAt,
+    required String source,
+    required String payloadSha256,
+    required int acceptedVersion,
+    required DateTime acceptedAt,
+    this.serverAttendanceIdAtAccept = const Value.absent(),
+    this.attendanceRecordId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : ownerUserId = Value(ownerUserId),
+       businessId = Value(businessId),
+       serverEventId = Value(serverEventId),
+       sequence = Value(sequence),
+       idempotencyKey = Value(idempotencyKey),
+       clientAttendanceId = Value(clientAttendanceId),
+       businessMembershipId = Value(businessMembershipId),
+       businessLocationId = Value(businessLocationId),
+       timezoneAtEvent = Value(timezoneAtEvent),
+       workDate = Value(workDate),
+       operation = Value(operation),
+       reportedAt = Value(reportedAt),
+       source = Value(source),
+       payloadSha256 = Value(payloadSha256),
+       acceptedVersion = Value(acceptedVersion),
+       acceptedAt = Value(acceptedAt);
+  static Insertable<AttendanceRestoreEvent> custom({
+    Expression<String>? ownerUserId,
+    Expression<String>? businessId,
+    Expression<String>? serverEventId,
+    Expression<int>? sequence,
+    Expression<String>? idempotencyKey,
+    Expression<String>? clientAttendanceId,
+    Expression<String>? businessMembershipId,
+    Expression<String>? businessLocationId,
+    Expression<String>? timezoneAtEvent,
+    Expression<String>? workDate,
+    Expression<String>? operation,
+    Expression<DateTime>? reportedAt,
+    Expression<String>? source,
+    Expression<String>? payloadSha256,
+    Expression<int>? acceptedVersion,
+    Expression<DateTime>? acceptedAt,
+    Expression<String>? serverAttendanceIdAtAccept,
+    Expression<String>? attendanceRecordId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (ownerUserId != null) 'owner_user_id': ownerUserId,
+      if (businessId != null) 'business_id': businessId,
+      if (serverEventId != null) 'server_event_id': serverEventId,
+      if (sequence != null) 'sequence': sequence,
+      if (idempotencyKey != null) 'idempotency_key': idempotencyKey,
+      if (clientAttendanceId != null)
+        'client_attendance_id': clientAttendanceId,
+      if (businessMembershipId != null)
+        'business_membership_id': businessMembershipId,
+      if (businessLocationId != null)
+        'business_location_id': businessLocationId,
+      if (timezoneAtEvent != null) 'timezone_at_event': timezoneAtEvent,
+      if (workDate != null) 'work_date': workDate,
+      if (operation != null) 'operation': operation,
+      if (reportedAt != null) 'reported_at': reportedAt,
+      if (source != null) 'source': source,
+      if (payloadSha256 != null) 'payload_sha256': payloadSha256,
+      if (acceptedVersion != null) 'accepted_version': acceptedVersion,
+      if (acceptedAt != null) 'accepted_at': acceptedAt,
+      if (serverAttendanceIdAtAccept != null)
+        'server_attendance_id_at_accept': serverAttendanceIdAtAccept,
+      if (attendanceRecordId != null)
+        'attendance_record_id': attendanceRecordId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AttendanceRestoreEventsCompanion copyWith({
+    Value<String>? ownerUserId,
+    Value<String>? businessId,
+    Value<String>? serverEventId,
+    Value<int>? sequence,
+    Value<String>? idempotencyKey,
+    Value<String>? clientAttendanceId,
+    Value<String>? businessMembershipId,
+    Value<String>? businessLocationId,
+    Value<String>? timezoneAtEvent,
+    Value<String>? workDate,
+    Value<String>? operation,
+    Value<DateTime>? reportedAt,
+    Value<String>? source,
+    Value<String>? payloadSha256,
+    Value<int>? acceptedVersion,
+    Value<DateTime>? acceptedAt,
+    Value<String?>? serverAttendanceIdAtAccept,
+    Value<String?>? attendanceRecordId,
+    Value<int>? rowid,
+  }) {
+    return AttendanceRestoreEventsCompanion(
+      ownerUserId: ownerUserId ?? this.ownerUserId,
+      businessId: businessId ?? this.businessId,
+      serverEventId: serverEventId ?? this.serverEventId,
+      sequence: sequence ?? this.sequence,
+      idempotencyKey: idempotencyKey ?? this.idempotencyKey,
+      clientAttendanceId: clientAttendanceId ?? this.clientAttendanceId,
+      businessMembershipId: businessMembershipId ?? this.businessMembershipId,
+      businessLocationId: businessLocationId ?? this.businessLocationId,
+      timezoneAtEvent: timezoneAtEvent ?? this.timezoneAtEvent,
+      workDate: workDate ?? this.workDate,
+      operation: operation ?? this.operation,
+      reportedAt: reportedAt ?? this.reportedAt,
+      source: source ?? this.source,
+      payloadSha256: payloadSha256 ?? this.payloadSha256,
+      acceptedVersion: acceptedVersion ?? this.acceptedVersion,
+      acceptedAt: acceptedAt ?? this.acceptedAt,
+      serverAttendanceIdAtAccept:
+          serverAttendanceIdAtAccept ?? this.serverAttendanceIdAtAccept,
+      attendanceRecordId: attendanceRecordId ?? this.attendanceRecordId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (ownerUserId.present) {
+      map['owner_user_id'] = Variable<String>(ownerUserId.value);
+    }
+    if (businessId.present) {
+      map['business_id'] = Variable<String>(businessId.value);
+    }
+    if (serverEventId.present) {
+      map['server_event_id'] = Variable<String>(serverEventId.value);
+    }
+    if (sequence.present) {
+      map['sequence'] = Variable<int>(sequence.value);
+    }
+    if (idempotencyKey.present) {
+      map['idempotency_key'] = Variable<String>(idempotencyKey.value);
+    }
+    if (clientAttendanceId.present) {
+      map['client_attendance_id'] = Variable<String>(clientAttendanceId.value);
+    }
+    if (businessMembershipId.present) {
+      map['business_membership_id'] = Variable<String>(
+        businessMembershipId.value,
+      );
+    }
+    if (businessLocationId.present) {
+      map['business_location_id'] = Variable<String>(businessLocationId.value);
+    }
+    if (timezoneAtEvent.present) {
+      map['timezone_at_event'] = Variable<String>(timezoneAtEvent.value);
+    }
+    if (workDate.present) {
+      map['work_date'] = Variable<String>(workDate.value);
+    }
+    if (operation.present) {
+      map['operation'] = Variable<String>(operation.value);
+    }
+    if (reportedAt.present) {
+      map['reported_at'] = Variable<DateTime>(reportedAt.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (payloadSha256.present) {
+      map['payload_sha256'] = Variable<String>(payloadSha256.value);
+    }
+    if (acceptedVersion.present) {
+      map['accepted_version'] = Variable<int>(acceptedVersion.value);
+    }
+    if (acceptedAt.present) {
+      map['accepted_at'] = Variable<DateTime>(acceptedAt.value);
+    }
+    if (serverAttendanceIdAtAccept.present) {
+      map['server_attendance_id_at_accept'] = Variable<String>(
+        serverAttendanceIdAtAccept.value,
+      );
+    }
+    if (attendanceRecordId.present) {
+      map['attendance_record_id'] = Variable<String>(attendanceRecordId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AttendanceRestoreEventsCompanion(')
+          ..write('ownerUserId: $ownerUserId, ')
+          ..write('businessId: $businessId, ')
+          ..write('serverEventId: $serverEventId, ')
+          ..write('sequence: $sequence, ')
+          ..write('idempotencyKey: $idempotencyKey, ')
+          ..write('clientAttendanceId: $clientAttendanceId, ')
+          ..write('businessMembershipId: $businessMembershipId, ')
+          ..write('businessLocationId: $businessLocationId, ')
+          ..write('timezoneAtEvent: $timezoneAtEvent, ')
+          ..write('workDate: $workDate, ')
+          ..write('operation: $operation, ')
+          ..write('reportedAt: $reportedAt, ')
+          ..write('source: $source, ')
+          ..write('payloadSha256: $payloadSha256, ')
+          ..write('acceptedVersion: $acceptedVersion, ')
+          ..write('acceptedAt: $acceptedAt, ')
+          ..write('serverAttendanceIdAtAccept: $serverAttendanceIdAtAccept, ')
+          ..write('attendanceRecordId: $attendanceRecordId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $AttendanceRestoreProgressRecordsTable
+    extends AttendanceRestoreProgressRecords
+    with
+        TableInfo<
+          $AttendanceRestoreProgressRecordsTable,
+          AttendanceRestoreProgressRecord
+        > {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AttendanceRestoreProgressRecordsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _ownerUserIdMeta = const VerificationMeta(
+    'ownerUserId',
+  );
+  @override
+  late final GeneratedColumn<String> ownerUserId = GeneratedColumn<String>(
+    'owner_user_id',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 36,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _businessIdMeta = const VerificationMeta(
+    'businessId',
+  );
+  @override
+  late final GeneratedColumn<String> businessId = GeneratedColumn<String>(
+    'business_id',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 36,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 24,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nextCursorMeta = const VerificationMeta(
+    'nextCursor',
+  );
+  @override
+  late final GeneratedColumn<String> nextCursor = GeneratedColumn<String>(
+    'next_cursor',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _pagesImportedMeta = const VerificationMeta(
+    'pagesImported',
+  );
+  @override
+  late final GeneratedColumn<int> pagesImported = GeneratedColumn<int>(
+    'pages_imported',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _eventsImportedMeta = const VerificationMeta(
+    'eventsImported',
+  );
+  @override
+  late final GeneratedColumn<int> eventsImported = GeneratedColumn<int>(
+    'events_imported',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _pendingRecordsMeta = const VerificationMeta(
+    'pendingRecords',
+  );
+  @override
+  late final GeneratedColumn<int> pendingRecords = GeneratedColumn<int>(
+    'pending_records',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _collisionsMeta = const VerificationMeta(
+    'collisions',
+  );
+  @override
+  late final GeneratedColumn<int> collisions = GeneratedColumn<int>(
+    'collisions',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _unsupportedLegacyMeta = const VerificationMeta(
+    'unsupportedLegacy',
+  );
+  @override
+  late final GeneratedColumn<int> unsupportedLegacy = GeneratedColumn<int>(
+    'unsupported_legacy',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _unlinkedEventsMeta = const VerificationMeta(
+    'unlinkedEvents',
+  );
+  @override
+  late final GeneratedColumn<int> unlinkedEvents = GeneratedColumn<int>(
+    'unlinked_events',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    ownerUserId,
+    businessId,
+    status,
+    nextCursor,
+    pagesImported,
+    eventsImported,
+    pendingRecords,
+    collisions,
+    unsupportedLegacy,
+    unlinkedEvents,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'attendance_restore_progress_records';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AttendanceRestoreProgressRecord> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('owner_user_id')) {
+      context.handle(
+        _ownerUserIdMeta,
+        ownerUserId.isAcceptableOrUnknown(
+          data['owner_user_id']!,
+          _ownerUserIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_ownerUserIdMeta);
+    }
+    if (data.containsKey('business_id')) {
+      context.handle(
+        _businessIdMeta,
+        businessId.isAcceptableOrUnknown(data['business_id']!, _businessIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_businessIdMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_statusMeta);
+    }
+    if (data.containsKey('next_cursor')) {
+      context.handle(
+        _nextCursorMeta,
+        nextCursor.isAcceptableOrUnknown(data['next_cursor']!, _nextCursorMeta),
+      );
+    }
+    if (data.containsKey('pages_imported')) {
+      context.handle(
+        _pagesImportedMeta,
+        pagesImported.isAcceptableOrUnknown(
+          data['pages_imported']!,
+          _pagesImportedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('events_imported')) {
+      context.handle(
+        _eventsImportedMeta,
+        eventsImported.isAcceptableOrUnknown(
+          data['events_imported']!,
+          _eventsImportedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('pending_records')) {
+      context.handle(
+        _pendingRecordsMeta,
+        pendingRecords.isAcceptableOrUnknown(
+          data['pending_records']!,
+          _pendingRecordsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('collisions')) {
+      context.handle(
+        _collisionsMeta,
+        collisions.isAcceptableOrUnknown(data['collisions']!, _collisionsMeta),
+      );
+    }
+    if (data.containsKey('unsupported_legacy')) {
+      context.handle(
+        _unsupportedLegacyMeta,
+        unsupportedLegacy.isAcceptableOrUnknown(
+          data['unsupported_legacy']!,
+          _unsupportedLegacyMeta,
+        ),
+      );
+    }
+    if (data.containsKey('unlinked_events')) {
+      context.handle(
+        _unlinkedEventsMeta,
+        unlinkedEvents.isAcceptableOrUnknown(
+          data['unlinked_events']!,
+          _unlinkedEventsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {ownerUserId, businessId};
+  @override
+  AttendanceRestoreProgressRecord map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AttendanceRestoreProgressRecord(
+      ownerUserId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}owner_user_id'],
+      )!,
+      businessId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}business_id'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      nextCursor: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}next_cursor'],
+      ),
+      pagesImported: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}pages_imported'],
+      )!,
+      eventsImported: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}events_imported'],
+      )!,
+      pendingRecords: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}pending_records'],
+      )!,
+      collisions: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}collisions'],
+      )!,
+      unsupportedLegacy: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}unsupported_legacy'],
+      )!,
+      unlinkedEvents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}unlinked_events'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $AttendanceRestoreProgressRecordsTable createAlias(String alias) {
+    return $AttendanceRestoreProgressRecordsTable(attachedDatabase, alias);
+  }
+}
+
+class AttendanceRestoreProgressRecord extends DataClass
+    implements Insertable<AttendanceRestoreProgressRecord> {
+  final String ownerUserId;
+  final String businessId;
+  final String status;
+  final String? nextCursor;
+  final int pagesImported;
+  final int eventsImported;
+  final int pendingRecords;
+  final int collisions;
+  final int unsupportedLegacy;
+  final int unlinkedEvents;
+  final DateTime updatedAt;
+  const AttendanceRestoreProgressRecord({
+    required this.ownerUserId,
+    required this.businessId,
+    required this.status,
+    this.nextCursor,
+    required this.pagesImported,
+    required this.eventsImported,
+    required this.pendingRecords,
+    required this.collisions,
+    required this.unsupportedLegacy,
+    required this.unlinkedEvents,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['owner_user_id'] = Variable<String>(ownerUserId);
+    map['business_id'] = Variable<String>(businessId);
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || nextCursor != null) {
+      map['next_cursor'] = Variable<String>(nextCursor);
+    }
+    map['pages_imported'] = Variable<int>(pagesImported);
+    map['events_imported'] = Variable<int>(eventsImported);
+    map['pending_records'] = Variable<int>(pendingRecords);
+    map['collisions'] = Variable<int>(collisions);
+    map['unsupported_legacy'] = Variable<int>(unsupportedLegacy);
+    map['unlinked_events'] = Variable<int>(unlinkedEvents);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  AttendanceRestoreProgressRecordsCompanion toCompanion(bool nullToAbsent) {
+    return AttendanceRestoreProgressRecordsCompanion(
+      ownerUserId: Value(ownerUserId),
+      businessId: Value(businessId),
+      status: Value(status),
+      nextCursor: nextCursor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(nextCursor),
+      pagesImported: Value(pagesImported),
+      eventsImported: Value(eventsImported),
+      pendingRecords: Value(pendingRecords),
+      collisions: Value(collisions),
+      unsupportedLegacy: Value(unsupportedLegacy),
+      unlinkedEvents: Value(unlinkedEvents),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory AttendanceRestoreProgressRecord.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AttendanceRestoreProgressRecord(
+      ownerUserId: serializer.fromJson<String>(json['ownerUserId']),
+      businessId: serializer.fromJson<String>(json['businessId']),
+      status: serializer.fromJson<String>(json['status']),
+      nextCursor: serializer.fromJson<String?>(json['nextCursor']),
+      pagesImported: serializer.fromJson<int>(json['pagesImported']),
+      eventsImported: serializer.fromJson<int>(json['eventsImported']),
+      pendingRecords: serializer.fromJson<int>(json['pendingRecords']),
+      collisions: serializer.fromJson<int>(json['collisions']),
+      unsupportedLegacy: serializer.fromJson<int>(json['unsupportedLegacy']),
+      unlinkedEvents: serializer.fromJson<int>(json['unlinkedEvents']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'ownerUserId': serializer.toJson<String>(ownerUserId),
+      'businessId': serializer.toJson<String>(businessId),
+      'status': serializer.toJson<String>(status),
+      'nextCursor': serializer.toJson<String?>(nextCursor),
+      'pagesImported': serializer.toJson<int>(pagesImported),
+      'eventsImported': serializer.toJson<int>(eventsImported),
+      'pendingRecords': serializer.toJson<int>(pendingRecords),
+      'collisions': serializer.toJson<int>(collisions),
+      'unsupportedLegacy': serializer.toJson<int>(unsupportedLegacy),
+      'unlinkedEvents': serializer.toJson<int>(unlinkedEvents),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  AttendanceRestoreProgressRecord copyWith({
+    String? ownerUserId,
+    String? businessId,
+    String? status,
+    Value<String?> nextCursor = const Value.absent(),
+    int? pagesImported,
+    int? eventsImported,
+    int? pendingRecords,
+    int? collisions,
+    int? unsupportedLegacy,
+    int? unlinkedEvents,
+    DateTime? updatedAt,
+  }) => AttendanceRestoreProgressRecord(
+    ownerUserId: ownerUserId ?? this.ownerUserId,
+    businessId: businessId ?? this.businessId,
+    status: status ?? this.status,
+    nextCursor: nextCursor.present ? nextCursor.value : this.nextCursor,
+    pagesImported: pagesImported ?? this.pagesImported,
+    eventsImported: eventsImported ?? this.eventsImported,
+    pendingRecords: pendingRecords ?? this.pendingRecords,
+    collisions: collisions ?? this.collisions,
+    unsupportedLegacy: unsupportedLegacy ?? this.unsupportedLegacy,
+    unlinkedEvents: unlinkedEvents ?? this.unlinkedEvents,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  AttendanceRestoreProgressRecord copyWithCompanion(
+    AttendanceRestoreProgressRecordsCompanion data,
+  ) {
+    return AttendanceRestoreProgressRecord(
+      ownerUserId: data.ownerUserId.present
+          ? data.ownerUserId.value
+          : this.ownerUserId,
+      businessId: data.businessId.present
+          ? data.businessId.value
+          : this.businessId,
+      status: data.status.present ? data.status.value : this.status,
+      nextCursor: data.nextCursor.present
+          ? data.nextCursor.value
+          : this.nextCursor,
+      pagesImported: data.pagesImported.present
+          ? data.pagesImported.value
+          : this.pagesImported,
+      eventsImported: data.eventsImported.present
+          ? data.eventsImported.value
+          : this.eventsImported,
+      pendingRecords: data.pendingRecords.present
+          ? data.pendingRecords.value
+          : this.pendingRecords,
+      collisions: data.collisions.present
+          ? data.collisions.value
+          : this.collisions,
+      unsupportedLegacy: data.unsupportedLegacy.present
+          ? data.unsupportedLegacy.value
+          : this.unsupportedLegacy,
+      unlinkedEvents: data.unlinkedEvents.present
+          ? data.unlinkedEvents.value
+          : this.unlinkedEvents,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AttendanceRestoreProgressRecord(')
+          ..write('ownerUserId: $ownerUserId, ')
+          ..write('businessId: $businessId, ')
+          ..write('status: $status, ')
+          ..write('nextCursor: $nextCursor, ')
+          ..write('pagesImported: $pagesImported, ')
+          ..write('eventsImported: $eventsImported, ')
+          ..write('pendingRecords: $pendingRecords, ')
+          ..write('collisions: $collisions, ')
+          ..write('unsupportedLegacy: $unsupportedLegacy, ')
+          ..write('unlinkedEvents: $unlinkedEvents, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    ownerUserId,
+    businessId,
+    status,
+    nextCursor,
+    pagesImported,
+    eventsImported,
+    pendingRecords,
+    collisions,
+    unsupportedLegacy,
+    unlinkedEvents,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AttendanceRestoreProgressRecord &&
+          other.ownerUserId == this.ownerUserId &&
+          other.businessId == this.businessId &&
+          other.status == this.status &&
+          other.nextCursor == this.nextCursor &&
+          other.pagesImported == this.pagesImported &&
+          other.eventsImported == this.eventsImported &&
+          other.pendingRecords == this.pendingRecords &&
+          other.collisions == this.collisions &&
+          other.unsupportedLegacy == this.unsupportedLegacy &&
+          other.unlinkedEvents == this.unlinkedEvents &&
+          other.updatedAt == this.updatedAt);
+}
+
+class AttendanceRestoreProgressRecordsCompanion
+    extends UpdateCompanion<AttendanceRestoreProgressRecord> {
+  final Value<String> ownerUserId;
+  final Value<String> businessId;
+  final Value<String> status;
+  final Value<String?> nextCursor;
+  final Value<int> pagesImported;
+  final Value<int> eventsImported;
+  final Value<int> pendingRecords;
+  final Value<int> collisions;
+  final Value<int> unsupportedLegacy;
+  final Value<int> unlinkedEvents;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const AttendanceRestoreProgressRecordsCompanion({
+    this.ownerUserId = const Value.absent(),
+    this.businessId = const Value.absent(),
+    this.status = const Value.absent(),
+    this.nextCursor = const Value.absent(),
+    this.pagesImported = const Value.absent(),
+    this.eventsImported = const Value.absent(),
+    this.pendingRecords = const Value.absent(),
+    this.collisions = const Value.absent(),
+    this.unsupportedLegacy = const Value.absent(),
+    this.unlinkedEvents = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AttendanceRestoreProgressRecordsCompanion.insert({
+    required String ownerUserId,
+    required String businessId,
+    required String status,
+    this.nextCursor = const Value.absent(),
+    this.pagesImported = const Value.absent(),
+    this.eventsImported = const Value.absent(),
+    this.pendingRecords = const Value.absent(),
+    this.collisions = const Value.absent(),
+    this.unsupportedLegacy = const Value.absent(),
+    this.unlinkedEvents = const Value.absent(),
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : ownerUserId = Value(ownerUserId),
+       businessId = Value(businessId),
+       status = Value(status),
+       updatedAt = Value(updatedAt);
+  static Insertable<AttendanceRestoreProgressRecord> custom({
+    Expression<String>? ownerUserId,
+    Expression<String>? businessId,
+    Expression<String>? status,
+    Expression<String>? nextCursor,
+    Expression<int>? pagesImported,
+    Expression<int>? eventsImported,
+    Expression<int>? pendingRecords,
+    Expression<int>? collisions,
+    Expression<int>? unsupportedLegacy,
+    Expression<int>? unlinkedEvents,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (ownerUserId != null) 'owner_user_id': ownerUserId,
+      if (businessId != null) 'business_id': businessId,
+      if (status != null) 'status': status,
+      if (nextCursor != null) 'next_cursor': nextCursor,
+      if (pagesImported != null) 'pages_imported': pagesImported,
+      if (eventsImported != null) 'events_imported': eventsImported,
+      if (pendingRecords != null) 'pending_records': pendingRecords,
+      if (collisions != null) 'collisions': collisions,
+      if (unsupportedLegacy != null) 'unsupported_legacy': unsupportedLegacy,
+      if (unlinkedEvents != null) 'unlinked_events': unlinkedEvents,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AttendanceRestoreProgressRecordsCompanion copyWith({
+    Value<String>? ownerUserId,
+    Value<String>? businessId,
+    Value<String>? status,
+    Value<String?>? nextCursor,
+    Value<int>? pagesImported,
+    Value<int>? eventsImported,
+    Value<int>? pendingRecords,
+    Value<int>? collisions,
+    Value<int>? unsupportedLegacy,
+    Value<int>? unlinkedEvents,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return AttendanceRestoreProgressRecordsCompanion(
+      ownerUserId: ownerUserId ?? this.ownerUserId,
+      businessId: businessId ?? this.businessId,
+      status: status ?? this.status,
+      nextCursor: nextCursor ?? this.nextCursor,
+      pagesImported: pagesImported ?? this.pagesImported,
+      eventsImported: eventsImported ?? this.eventsImported,
+      pendingRecords: pendingRecords ?? this.pendingRecords,
+      collisions: collisions ?? this.collisions,
+      unsupportedLegacy: unsupportedLegacy ?? this.unsupportedLegacy,
+      unlinkedEvents: unlinkedEvents ?? this.unlinkedEvents,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (ownerUserId.present) {
+      map['owner_user_id'] = Variable<String>(ownerUserId.value);
+    }
+    if (businessId.present) {
+      map['business_id'] = Variable<String>(businessId.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (nextCursor.present) {
+      map['next_cursor'] = Variable<String>(nextCursor.value);
+    }
+    if (pagesImported.present) {
+      map['pages_imported'] = Variable<int>(pagesImported.value);
+    }
+    if (eventsImported.present) {
+      map['events_imported'] = Variable<int>(eventsImported.value);
+    }
+    if (pendingRecords.present) {
+      map['pending_records'] = Variable<int>(pendingRecords.value);
+    }
+    if (collisions.present) {
+      map['collisions'] = Variable<int>(collisions.value);
+    }
+    if (unsupportedLegacy.present) {
+      map['unsupported_legacy'] = Variable<int>(unsupportedLegacy.value);
+    }
+    if (unlinkedEvents.present) {
+      map['unlinked_events'] = Variable<int>(unlinkedEvents.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AttendanceRestoreProgressRecordsCompanion(')
+          ..write('ownerUserId: $ownerUserId, ')
+          ..write('businessId: $businessId, ')
+          ..write('status: $status, ')
+          ..write('nextCursor: $nextCursor, ')
+          ..write('pagesImported: $pagesImported, ')
+          ..write('eventsImported: $eventsImported, ')
+          ..write('pendingRecords: $pendingRecords, ')
+          ..write('collisions: $collisions, ')
+          ..write('unsupportedLegacy: $unsupportedLegacy, ')
+          ..write('unlinkedEvents: $unlinkedEvents, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -13599,6 +15446,12 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $BusinessLocationCacheRecordsTable(this);
   late final $OrderRecipientRecordsTable orderRecipientRecords =
       $OrderRecipientRecordsTable(this);
+  late final $AttendanceRestoreEventsTable attendanceRestoreEvents =
+      $AttendanceRestoreEventsTable(this);
+  late final $AttendanceRestoreProgressRecordsTable
+  attendanceRestoreProgressRecords = $AttendanceRestoreProgressRecordsTable(
+    this,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -13620,6 +15473,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     businessMembershipCacheRecords,
     businessLocationCacheRecords,
     orderRecipientRecords,
+    attendanceRestoreEvents,
+    attendanceRestoreProgressRecords,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -20661,6 +22516,853 @@ typedef $$OrderRecipientRecordsTableProcessedTableManager =
       OrderRecipientRecord,
       PrefetchHooks Function()
     >;
+typedef $$AttendanceRestoreEventsTableCreateCompanionBuilder =
+    AttendanceRestoreEventsCompanion Function({
+      required String ownerUserId,
+      required String businessId,
+      required String serverEventId,
+      required int sequence,
+      required String idempotencyKey,
+      required String clientAttendanceId,
+      required String businessMembershipId,
+      required String businessLocationId,
+      required String timezoneAtEvent,
+      required String workDate,
+      required String operation,
+      required DateTime reportedAt,
+      required String source,
+      required String payloadSha256,
+      required int acceptedVersion,
+      required DateTime acceptedAt,
+      Value<String?> serverAttendanceIdAtAccept,
+      Value<String?> attendanceRecordId,
+      Value<int> rowid,
+    });
+typedef $$AttendanceRestoreEventsTableUpdateCompanionBuilder =
+    AttendanceRestoreEventsCompanion Function({
+      Value<String> ownerUserId,
+      Value<String> businessId,
+      Value<String> serverEventId,
+      Value<int> sequence,
+      Value<String> idempotencyKey,
+      Value<String> clientAttendanceId,
+      Value<String> businessMembershipId,
+      Value<String> businessLocationId,
+      Value<String> timezoneAtEvent,
+      Value<String> workDate,
+      Value<String> operation,
+      Value<DateTime> reportedAt,
+      Value<String> source,
+      Value<String> payloadSha256,
+      Value<int> acceptedVersion,
+      Value<DateTime> acceptedAt,
+      Value<String?> serverAttendanceIdAtAccept,
+      Value<String?> attendanceRecordId,
+      Value<int> rowid,
+    });
+
+class $$AttendanceRestoreEventsTableFilterComposer
+    extends Composer<_$AppDatabase, $AttendanceRestoreEventsTable> {
+  $$AttendanceRestoreEventsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get ownerUserId => $composableBuilder(
+    column: $table.ownerUserId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get businessId => $composableBuilder(
+    column: $table.businessId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get serverEventId => $composableBuilder(
+    column: $table.serverEventId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sequence => $composableBuilder(
+    column: $table.sequence,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get idempotencyKey => $composableBuilder(
+    column: $table.idempotencyKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get clientAttendanceId => $composableBuilder(
+    column: $table.clientAttendanceId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get businessMembershipId => $composableBuilder(
+    column: $table.businessMembershipId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get businessLocationId => $composableBuilder(
+    column: $table.businessLocationId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get timezoneAtEvent => $composableBuilder(
+    column: $table.timezoneAtEvent,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get workDate => $composableBuilder(
+    column: $table.workDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get operation => $composableBuilder(
+    column: $table.operation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get reportedAt => $composableBuilder(
+    column: $table.reportedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payloadSha256 => $composableBuilder(
+    column: $table.payloadSha256,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get acceptedVersion => $composableBuilder(
+    column: $table.acceptedVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get acceptedAt => $composableBuilder(
+    column: $table.acceptedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get serverAttendanceIdAtAccept => $composableBuilder(
+    column: $table.serverAttendanceIdAtAccept,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get attendanceRecordId => $composableBuilder(
+    column: $table.attendanceRecordId,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$AttendanceRestoreEventsTableOrderingComposer
+    extends Composer<_$AppDatabase, $AttendanceRestoreEventsTable> {
+  $$AttendanceRestoreEventsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get ownerUserId => $composableBuilder(
+    column: $table.ownerUserId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get businessId => $composableBuilder(
+    column: $table.businessId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get serverEventId => $composableBuilder(
+    column: $table.serverEventId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sequence => $composableBuilder(
+    column: $table.sequence,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get idempotencyKey => $composableBuilder(
+    column: $table.idempotencyKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get clientAttendanceId => $composableBuilder(
+    column: $table.clientAttendanceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get businessMembershipId => $composableBuilder(
+    column: $table.businessMembershipId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get businessLocationId => $composableBuilder(
+    column: $table.businessLocationId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get timezoneAtEvent => $composableBuilder(
+    column: $table.timezoneAtEvent,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get workDate => $composableBuilder(
+    column: $table.workDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get operation => $composableBuilder(
+    column: $table.operation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get reportedAt => $composableBuilder(
+    column: $table.reportedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payloadSha256 => $composableBuilder(
+    column: $table.payloadSha256,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get acceptedVersion => $composableBuilder(
+    column: $table.acceptedVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get acceptedAt => $composableBuilder(
+    column: $table.acceptedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get serverAttendanceIdAtAccept => $composableBuilder(
+    column: $table.serverAttendanceIdAtAccept,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get attendanceRecordId => $composableBuilder(
+    column: $table.attendanceRecordId,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AttendanceRestoreEventsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AttendanceRestoreEventsTable> {
+  $$AttendanceRestoreEventsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get ownerUserId => $composableBuilder(
+    column: $table.ownerUserId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get businessId => $composableBuilder(
+    column: $table.businessId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get serverEventId => $composableBuilder(
+    column: $table.serverEventId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get sequence =>
+      $composableBuilder(column: $table.sequence, builder: (column) => column);
+
+  GeneratedColumn<String> get idempotencyKey => $composableBuilder(
+    column: $table.idempotencyKey,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get clientAttendanceId => $composableBuilder(
+    column: $table.clientAttendanceId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get businessMembershipId => $composableBuilder(
+    column: $table.businessMembershipId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get businessLocationId => $composableBuilder(
+    column: $table.businessLocationId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get timezoneAtEvent => $composableBuilder(
+    column: $table.timezoneAtEvent,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get workDate =>
+      $composableBuilder(column: $table.workDate, builder: (column) => column);
+
+  GeneratedColumn<String> get operation =>
+      $composableBuilder(column: $table.operation, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get reportedAt => $composableBuilder(
+    column: $table.reportedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<String> get payloadSha256 => $composableBuilder(
+    column: $table.payloadSha256,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get acceptedVersion => $composableBuilder(
+    column: $table.acceptedVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get acceptedAt => $composableBuilder(
+    column: $table.acceptedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get serverAttendanceIdAtAccept => $composableBuilder(
+    column: $table.serverAttendanceIdAtAccept,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get attendanceRecordId => $composableBuilder(
+    column: $table.attendanceRecordId,
+    builder: (column) => column,
+  );
+}
+
+class $$AttendanceRestoreEventsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AttendanceRestoreEventsTable,
+          AttendanceRestoreEvent,
+          $$AttendanceRestoreEventsTableFilterComposer,
+          $$AttendanceRestoreEventsTableOrderingComposer,
+          $$AttendanceRestoreEventsTableAnnotationComposer,
+          $$AttendanceRestoreEventsTableCreateCompanionBuilder,
+          $$AttendanceRestoreEventsTableUpdateCompanionBuilder,
+          (
+            AttendanceRestoreEvent,
+            BaseReferences<
+              _$AppDatabase,
+              $AttendanceRestoreEventsTable,
+              AttendanceRestoreEvent
+            >,
+          ),
+          AttendanceRestoreEvent,
+          PrefetchHooks Function()
+        > {
+  $$AttendanceRestoreEventsTableTableManager(
+    _$AppDatabase db,
+    $AttendanceRestoreEventsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AttendanceRestoreEventsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$AttendanceRestoreEventsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$AttendanceRestoreEventsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> ownerUserId = const Value.absent(),
+                Value<String> businessId = const Value.absent(),
+                Value<String> serverEventId = const Value.absent(),
+                Value<int> sequence = const Value.absent(),
+                Value<String> idempotencyKey = const Value.absent(),
+                Value<String> clientAttendanceId = const Value.absent(),
+                Value<String> businessMembershipId = const Value.absent(),
+                Value<String> businessLocationId = const Value.absent(),
+                Value<String> timezoneAtEvent = const Value.absent(),
+                Value<String> workDate = const Value.absent(),
+                Value<String> operation = const Value.absent(),
+                Value<DateTime> reportedAt = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<String> payloadSha256 = const Value.absent(),
+                Value<int> acceptedVersion = const Value.absent(),
+                Value<DateTime> acceptedAt = const Value.absent(),
+                Value<String?> serverAttendanceIdAtAccept =
+                    const Value.absent(),
+                Value<String?> attendanceRecordId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AttendanceRestoreEventsCompanion(
+                ownerUserId: ownerUserId,
+                businessId: businessId,
+                serverEventId: serverEventId,
+                sequence: sequence,
+                idempotencyKey: idempotencyKey,
+                clientAttendanceId: clientAttendanceId,
+                businessMembershipId: businessMembershipId,
+                businessLocationId: businessLocationId,
+                timezoneAtEvent: timezoneAtEvent,
+                workDate: workDate,
+                operation: operation,
+                reportedAt: reportedAt,
+                source: source,
+                payloadSha256: payloadSha256,
+                acceptedVersion: acceptedVersion,
+                acceptedAt: acceptedAt,
+                serverAttendanceIdAtAccept: serverAttendanceIdAtAccept,
+                attendanceRecordId: attendanceRecordId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String ownerUserId,
+                required String businessId,
+                required String serverEventId,
+                required int sequence,
+                required String idempotencyKey,
+                required String clientAttendanceId,
+                required String businessMembershipId,
+                required String businessLocationId,
+                required String timezoneAtEvent,
+                required String workDate,
+                required String operation,
+                required DateTime reportedAt,
+                required String source,
+                required String payloadSha256,
+                required int acceptedVersion,
+                required DateTime acceptedAt,
+                Value<String?> serverAttendanceIdAtAccept =
+                    const Value.absent(),
+                Value<String?> attendanceRecordId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AttendanceRestoreEventsCompanion.insert(
+                ownerUserId: ownerUserId,
+                businessId: businessId,
+                serverEventId: serverEventId,
+                sequence: sequence,
+                idempotencyKey: idempotencyKey,
+                clientAttendanceId: clientAttendanceId,
+                businessMembershipId: businessMembershipId,
+                businessLocationId: businessLocationId,
+                timezoneAtEvent: timezoneAtEvent,
+                workDate: workDate,
+                operation: operation,
+                reportedAt: reportedAt,
+                source: source,
+                payloadSha256: payloadSha256,
+                acceptedVersion: acceptedVersion,
+                acceptedAt: acceptedAt,
+                serverAttendanceIdAtAccept: serverAttendanceIdAtAccept,
+                attendanceRecordId: attendanceRecordId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$AttendanceRestoreEventsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AttendanceRestoreEventsTable,
+      AttendanceRestoreEvent,
+      $$AttendanceRestoreEventsTableFilterComposer,
+      $$AttendanceRestoreEventsTableOrderingComposer,
+      $$AttendanceRestoreEventsTableAnnotationComposer,
+      $$AttendanceRestoreEventsTableCreateCompanionBuilder,
+      $$AttendanceRestoreEventsTableUpdateCompanionBuilder,
+      (
+        AttendanceRestoreEvent,
+        BaseReferences<
+          _$AppDatabase,
+          $AttendanceRestoreEventsTable,
+          AttendanceRestoreEvent
+        >,
+      ),
+      AttendanceRestoreEvent,
+      PrefetchHooks Function()
+    >;
+typedef $$AttendanceRestoreProgressRecordsTableCreateCompanionBuilder =
+    AttendanceRestoreProgressRecordsCompanion Function({
+      required String ownerUserId,
+      required String businessId,
+      required String status,
+      Value<String?> nextCursor,
+      Value<int> pagesImported,
+      Value<int> eventsImported,
+      Value<int> pendingRecords,
+      Value<int> collisions,
+      Value<int> unsupportedLegacy,
+      Value<int> unlinkedEvents,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$AttendanceRestoreProgressRecordsTableUpdateCompanionBuilder =
+    AttendanceRestoreProgressRecordsCompanion Function({
+      Value<String> ownerUserId,
+      Value<String> businessId,
+      Value<String> status,
+      Value<String?> nextCursor,
+      Value<int> pagesImported,
+      Value<int> eventsImported,
+      Value<int> pendingRecords,
+      Value<int> collisions,
+      Value<int> unsupportedLegacy,
+      Value<int> unlinkedEvents,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$AttendanceRestoreProgressRecordsTableFilterComposer
+    extends Composer<_$AppDatabase, $AttendanceRestoreProgressRecordsTable> {
+  $$AttendanceRestoreProgressRecordsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get ownerUserId => $composableBuilder(
+    column: $table.ownerUserId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get businessId => $composableBuilder(
+    column: $table.businessId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nextCursor => $composableBuilder(
+    column: $table.nextCursor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get pagesImported => $composableBuilder(
+    column: $table.pagesImported,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get eventsImported => $composableBuilder(
+    column: $table.eventsImported,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get pendingRecords => $composableBuilder(
+    column: $table.pendingRecords,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get collisions => $composableBuilder(
+    column: $table.collisions,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get unsupportedLegacy => $composableBuilder(
+    column: $table.unsupportedLegacy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get unlinkedEvents => $composableBuilder(
+    column: $table.unlinkedEvents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$AttendanceRestoreProgressRecordsTableOrderingComposer
+    extends Composer<_$AppDatabase, $AttendanceRestoreProgressRecordsTable> {
+  $$AttendanceRestoreProgressRecordsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get ownerUserId => $composableBuilder(
+    column: $table.ownerUserId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get businessId => $composableBuilder(
+    column: $table.businessId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nextCursor => $composableBuilder(
+    column: $table.nextCursor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get pagesImported => $composableBuilder(
+    column: $table.pagesImported,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get eventsImported => $composableBuilder(
+    column: $table.eventsImported,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get pendingRecords => $composableBuilder(
+    column: $table.pendingRecords,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get collisions => $composableBuilder(
+    column: $table.collisions,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get unsupportedLegacy => $composableBuilder(
+    column: $table.unsupportedLegacy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get unlinkedEvents => $composableBuilder(
+    column: $table.unlinkedEvents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AttendanceRestoreProgressRecordsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AttendanceRestoreProgressRecordsTable> {
+  $$AttendanceRestoreProgressRecordsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get ownerUserId => $composableBuilder(
+    column: $table.ownerUserId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get businessId => $composableBuilder(
+    column: $table.businessId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get nextCursor => $composableBuilder(
+    column: $table.nextCursor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get pagesImported => $composableBuilder(
+    column: $table.pagesImported,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get eventsImported => $composableBuilder(
+    column: $table.eventsImported,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get pendingRecords => $composableBuilder(
+    column: $table.pendingRecords,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get collisions => $composableBuilder(
+    column: $table.collisions,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get unsupportedLegacy => $composableBuilder(
+    column: $table.unsupportedLegacy,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get unlinkedEvents => $composableBuilder(
+    column: $table.unlinkedEvents,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$AttendanceRestoreProgressRecordsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AttendanceRestoreProgressRecordsTable,
+          AttendanceRestoreProgressRecord,
+          $$AttendanceRestoreProgressRecordsTableFilterComposer,
+          $$AttendanceRestoreProgressRecordsTableOrderingComposer,
+          $$AttendanceRestoreProgressRecordsTableAnnotationComposer,
+          $$AttendanceRestoreProgressRecordsTableCreateCompanionBuilder,
+          $$AttendanceRestoreProgressRecordsTableUpdateCompanionBuilder,
+          (
+            AttendanceRestoreProgressRecord,
+            BaseReferences<
+              _$AppDatabase,
+              $AttendanceRestoreProgressRecordsTable,
+              AttendanceRestoreProgressRecord
+            >,
+          ),
+          AttendanceRestoreProgressRecord,
+          PrefetchHooks Function()
+        > {
+  $$AttendanceRestoreProgressRecordsTableTableManager(
+    _$AppDatabase db,
+    $AttendanceRestoreProgressRecordsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AttendanceRestoreProgressRecordsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$AttendanceRestoreProgressRecordsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$AttendanceRestoreProgressRecordsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> ownerUserId = const Value.absent(),
+                Value<String> businessId = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> nextCursor = const Value.absent(),
+                Value<int> pagesImported = const Value.absent(),
+                Value<int> eventsImported = const Value.absent(),
+                Value<int> pendingRecords = const Value.absent(),
+                Value<int> collisions = const Value.absent(),
+                Value<int> unsupportedLegacy = const Value.absent(),
+                Value<int> unlinkedEvents = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AttendanceRestoreProgressRecordsCompanion(
+                ownerUserId: ownerUserId,
+                businessId: businessId,
+                status: status,
+                nextCursor: nextCursor,
+                pagesImported: pagesImported,
+                eventsImported: eventsImported,
+                pendingRecords: pendingRecords,
+                collisions: collisions,
+                unsupportedLegacy: unsupportedLegacy,
+                unlinkedEvents: unlinkedEvents,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String ownerUserId,
+                required String businessId,
+                required String status,
+                Value<String?> nextCursor = const Value.absent(),
+                Value<int> pagesImported = const Value.absent(),
+                Value<int> eventsImported = const Value.absent(),
+                Value<int> pendingRecords = const Value.absent(),
+                Value<int> collisions = const Value.absent(),
+                Value<int> unsupportedLegacy = const Value.absent(),
+                Value<int> unlinkedEvents = const Value.absent(),
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => AttendanceRestoreProgressRecordsCompanion.insert(
+                ownerUserId: ownerUserId,
+                businessId: businessId,
+                status: status,
+                nextCursor: nextCursor,
+                pagesImported: pagesImported,
+                eventsImported: eventsImported,
+                pendingRecords: pendingRecords,
+                collisions: collisions,
+                unsupportedLegacy: unsupportedLegacy,
+                unlinkedEvents: unlinkedEvents,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$AttendanceRestoreProgressRecordsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AttendanceRestoreProgressRecordsTable,
+      AttendanceRestoreProgressRecord,
+      $$AttendanceRestoreProgressRecordsTableFilterComposer,
+      $$AttendanceRestoreProgressRecordsTableOrderingComposer,
+      $$AttendanceRestoreProgressRecordsTableAnnotationComposer,
+      $$AttendanceRestoreProgressRecordsTableCreateCompanionBuilder,
+      $$AttendanceRestoreProgressRecordsTableUpdateCompanionBuilder,
+      (
+        AttendanceRestoreProgressRecord,
+        BaseReferences<
+          _$AppDatabase,
+          $AttendanceRestoreProgressRecordsTable,
+          AttendanceRestoreProgressRecord
+        >,
+      ),
+      AttendanceRestoreProgressRecord,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -20720,4 +23422,15 @@ class $AppDatabaseManager {
       );
   $$OrderRecipientRecordsTableTableManager get orderRecipientRecords =>
       $$OrderRecipientRecordsTableTableManager(_db, _db.orderRecipientRecords);
+  $$AttendanceRestoreEventsTableTableManager get attendanceRestoreEvents =>
+      $$AttendanceRestoreEventsTableTableManager(
+        _db,
+        _db.attendanceRestoreEvents,
+      );
+  $$AttendanceRestoreProgressRecordsTableTableManager
+  get attendanceRestoreProgressRecords =>
+      $$AttendanceRestoreProgressRecordsTableTableManager(
+        _db,
+        _db.attendanceRestoreProgressRecords,
+      );
 }

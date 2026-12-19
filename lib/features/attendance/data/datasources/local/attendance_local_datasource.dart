@@ -300,9 +300,6 @@ final class AttendanceLocalDataSource {
       'operation': operation,
       'reported_at': reportedAt.toUtc().toIso8601String(),
       'source': 'kiosk',
-      // The current server event API still requires review on its side.
-      // Local approval is independent until the server moves to backup-only.
-      'requires_review': true,
     });
 
     // Plain insert prevents replacing an existing queued event.

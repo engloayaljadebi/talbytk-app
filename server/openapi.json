@@ -2207,6 +2207,193 @@
                 }
             }
         },
+        "/businesses/{business}/attendance/restore": {
+            "get": {
+                "operationId": "attendance.restore",
+                "description": "Restore ordered attendance backup events and their current records. Cursor is signed, business-scoped, and bound to the optional inclusive date range.",
+                "tags": [
+                    "AttendanceRead"
+                ],
+                "parameters": [
+                    {
+                        "name": "business",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "from_work_date",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                        }
+                    },
+                    {
+                        "name": "to_work_date",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                        }
+                    },
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 2048
+                        }
+                    }
+                ],
+                "responses": {
+                    "503": {
+                        "description": "Attendance operation response.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "code": {
+                                                    "type": "string",
+                                                    "const": "attendance_unavailable"
+                                                },
+                                                "message": {
+                                                    "type": "string",
+                                                    "const": "Attendance restore unavailable."
+                                                }
+                                            },
+                                            "required": [
+                                                "code",
+                                                "message"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "code": {
+                                                    "type": "string",
+                                                    "const": "attendance_disabled"
+                                                },
+                                                "message": {
+                                                    "type": "string",
+                                                    "const": "Attendance restore unavailable."
+                                                }
+                                            },
+                                            "required": [
+                                                "code",
+                                                "message"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Cache-Control": {
+                                "schema": {
+                                    "type": "string",
+                                    "const": "no-store, private"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Attendance operation response.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "code": {
+                                            "type": "string",
+                                            "const": "invalid_attendance_request"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Invalid attendance restore parameters."
+                                        }
+                                    },
+                                    "required": [
+                                        "code",
+                                        "message"
+                                    ]
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Cache-Control": {
+                                "schema": {
+                                    "type": "string",
+                                    "const": "no-store, private"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Attendance operation response.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "code": {
+                                            "type": "string",
+                                            "const": "attendance_forbidden"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Attendance access denied."
+                                        }
+                                    },
+                                    "required": [
+                                        "code",
+                                        "message"
+                                    ]
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Cache-Control": {
+                                "schema": {
+                                    "type": "string",
+                                    "const": "no-store, private"
+                                }
+                            }
+                        }
+                    },
+                    "200": {
+                        "description": "Successful attendance operation.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AttendanceRestorePage"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Cache-Control": {
+                                "schema": {
+                                    "type": "string",
+                                    "const": "no-store, private"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "429": {
+                        "description": "Too many requests. Retry after the rate limit allows."
+                    }
+                }
+            }
+        },
         "/auth/registration-categories": {
             "get": {
                 "operationId": "auth.registrationCategories",
@@ -5992,11 +6179,27 @@
                         "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
                     },
                     "server_attendance_id": {
-                        "type": "string",
+                        "type": [
+                            "string",
+                            "null"
+                        ],
                         "format": "uuid"
                     },
                     "replayed": {
                         "type": "boolean"
+                    },
+                    "sequence": {
+                        "type": "integer",
+                        "format": "int64",
+                        "minimum": 1
+                    },
+                    "payload_sha256": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                    },
+                    "server_event_id": {
+                        "type": "string",
+                        "format": "uuid"
                     }
                 },
                 "required": [
@@ -6006,7 +6209,10 @@
                     "accepted_version",
                     "accepted_at",
                     "server_attendance_id",
-                    "replayed"
+                    "replayed",
+                    "server_event_id",
+                    "sequence",
+                    "payload_sha256"
                 ]
             },
             "AttendanceEventRequest": {
@@ -6057,10 +6263,6 @@
                         "enum": [
                             "kiosk"
                         ]
-                    },
-                    "requires_review": {
-                        "type": "boolean",
-                        "description": "Must be true; false is not accepted by the attendance protocol."
                     }
                 },
                 "required": [
@@ -6073,8 +6275,7 @@
                     "work_date",
                     "operation",
                     "reported_at",
-                    "source",
-                    "requires_review"
+                    "source"
                 ],
                 "additionalProperties": false
             },
@@ -6160,6 +6361,19 @@
                     "accepted_at": {
                         "type": "string",
                         "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+                    },
+                    "server_event_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "sequence": {
+                        "type": "integer",
+                        "format": "int64",
+                        "minimum": 1
+                    },
+                    "payload_sha256": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
                     }
                 },
                 "required": [
@@ -6167,7 +6381,10 @@
                     "client_attendance_id",
                     "operation",
                     "accepted_version",
-                    "accepted_at"
+                    "accepted_at",
+                    "server_event_id",
+                    "sequence",
+                    "payload_sha256"
                 ]
             },
             "AttendanceHistoryRecord": {
@@ -6551,6 +6768,183 @@
                 },
                 "required": [
                     "pin_version"
+                ]
+            },
+            "AttendanceRestoreEvent": {
+                "type": "object",
+                "properties": {
+                    "sequence": {
+                        "type": "integer",
+                        "format": "int64",
+                        "minimum": 1
+                    },
+                    "server_event_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "idempotency_key": {
+                        "type": "string"
+                    },
+                    "client_attendance_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "business_membership_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "business_location_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "timezone_at_event": {
+                        "type": "string"
+                    },
+                    "work_date": {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    },
+                    "operation": {
+                        "type": "string",
+                        "enum": [
+                            "check_in",
+                            "check_out"
+                        ]
+                    },
+                    "reported_at": {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+                    },
+                    "source": {
+                        "type": "string",
+                        "enum": [
+                            "kiosk"
+                        ]
+                    },
+                    "payload_sha256": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                    },
+                    "accepted_version": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "accepted_at": {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+                    },
+                    "server_attendance_id_at_accept": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "uuid"
+                    },
+                    "attendance_record_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "uuid"
+                    }
+                },
+                "required": [
+                    "sequence",
+                    "server_event_id",
+                    "idempotency_key",
+                    "client_attendance_id",
+                    "business_membership_id",
+                    "business_location_id",
+                    "timezone_at_event",
+                    "work_date",
+                    "operation",
+                    "reported_at",
+                    "source",
+                    "payload_sha256",
+                    "accepted_version",
+                    "accepted_at",
+                    "server_attendance_id_at_accept",
+                    "attendance_record_id"
+                ]
+            },
+            "AttendanceRestorePage": {
+                "type": "object",
+                "properties": {
+                    "schema_version": {
+                        "type": "integer",
+                        "enum": [
+                            1
+                        ]
+                    },
+                    "complete": {
+                        "type": "boolean"
+                    },
+                    "business_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "owner_user_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "generated_at": {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+                    },
+                    "from_work_date": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    },
+                    "to_work_date": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    },
+                    "page_size": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100
+                    },
+                    "has_more": {
+                        "type": "boolean"
+                    },
+                    "next_cursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "events": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AttendanceRestoreEvent"
+                        }
+                    },
+                    "records": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AttendanceHistoryRecord"
+                        }
+                    }
+                },
+                "required": [
+                    "schema_version",
+                    "complete",
+                    "business_id",
+                    "owner_user_id",
+                    "generated_at",
+                    "from_work_date",
+                    "to_work_date",
+                    "page_size",
+                    "has_more",
+                    "next_cursor",
+                    "events",
+                    "records"
                 ]
             },
             "AttendanceReviewRequest": {
@@ -8477,6 +8871,12 @@
                     "requested_quantity": {
                         "type": "integer"
                     },
+                    "remaining_quantity": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
                     "unit": {
                         "type": [
                             "string",
@@ -8540,6 +8940,7 @@
                     "product_id",
                     "product_name",
                     "requested_quantity",
+                    "remaining_quantity",
                     "unit",
                     "note",
                     "order_unit_price",
