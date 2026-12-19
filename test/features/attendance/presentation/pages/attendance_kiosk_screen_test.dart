@@ -202,7 +202,10 @@ void main() {
             generatedApiClientProvider.overrideWithValue(client),
             secureKeyValueStoreProvider.overrideWithValue(store),
             authProvider.overrideWith((ref) => authController),
-            businessControllerProvider.overrideWith((ref) => businessController),
+            businessControllerProvider.overrideWith((ref) {
+              ref.keepAlive();
+              return businessController;
+            }),
           ],
           child: MaterialApp(
             home: AttendanceKioskScreen(initialBusinessId: businessId),
