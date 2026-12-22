@@ -88,7 +88,7 @@ try {
 
 ## Documentation for API Endpoints
 
-All URIs are relative to *http://localhost/api/v1*
+All URIs are relative to *http://127.0.0.1:8000/api/v1*
 
 Class | Method | HTTP request | Description
 ------------ | ------------- | ------------- | -------------
@@ -134,6 +134,7 @@ Class | Method | HTTP request | Description
 [*BusinessLocationApi*](doc/BusinessLocationApi.md) | [**businessLocationShow**](doc/BusinessLocationApi.md#businesslocationshow) | **GET** /businesses/{business}/locations/{location} | عرض موقع واحد تابع للنشاط
 [*BusinessLocationApi*](doc/BusinessLocationApi.md) | [**businessLocationStore**](doc/BusinessLocationApi.md#businesslocationstore) | **POST** /businesses/{business}/locations | إنشاء موقع جديد
 [*BusinessLocationApi*](doc/BusinessLocationApi.md) | [**businessLocationUpdate**](doc/BusinessLocationApi.md#businesslocationupdate) | **PATCH** /businesses/{business}/locations/{location} | تعديل موقع موجود
+[*GeocodingApi*](doc/GeocodingApi.md) | [**geocodingReverse**](doc/GeocodingApi.md#geocodingreverse) | **GET** /geocoding/reverse | استخراج العنوان من الإحداثيات (Reverse Geocoding)
 [*NotificationApi*](doc/NotificationApi.md) | [**notificationIndex**](doc/NotificationApi.md#notificationindex) | **GET** /notifications | 
 [*NotificationApi*](doc/NotificationApi.md) | [**notificationMarkAllRead**](doc/NotificationApi.md#notificationmarkallread) | **POST** /notifications/read-all | 
 [*NotificationApi*](doc/NotificationApi.md) | [**notificationMarkRead**](doc/NotificationApi.md#notificationmarkread) | **PATCH** /notifications/{notification}/read | Mark one notification owned by the authenticated user as read
@@ -247,6 +248,10 @@ Class | Method | HTTP request | Description
  - [CreateOrderRequest](doc/CreateOrderRequest.md)
  - [CreateOrderRequestItemsInner](doc/CreateOrderRequestItemsInner.md)
  - [FulfillmentStatus](doc/FulfillmentStatus.md)
+ - [GeocodingReverse200Response](doc/GeocodingReverse200Response.md)
+ - [GeocodingReverse200ResponseData](doc/GeocodingReverse200ResponseData.md)
+ - [GeocodingReverse429Response](doc/GeocodingReverse429Response.md)
+ - [GeocodingReverse503Response](doc/GeocodingReverse503Response.md)
  - [InlineObject](doc/InlineObject.md)
  - [LoginRequest](doc/LoginRequest.md)
  - [NotificationIndex200Response](doc/NotificationIndex200Response.md)

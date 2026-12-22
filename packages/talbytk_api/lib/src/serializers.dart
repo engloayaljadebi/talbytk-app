@@ -98,6 +98,10 @@ import 'package:talbytk_api/src/model/create_business_request_location.dart';
 import 'package:talbytk_api/src/model/create_order_request.dart';
 import 'package:talbytk_api/src/model/create_order_request_items_inner.dart';
 import 'package:talbytk_api/src/model/fulfillment_status.dart';
+import 'package:talbytk_api/src/model/geocoding_reverse200_response.dart';
+import 'package:talbytk_api/src/model/geocoding_reverse200_response_data.dart';
+import 'package:talbytk_api/src/model/geocoding_reverse429_response.dart';
+import 'package:talbytk_api/src/model/geocoding_reverse503_response.dart';
 import 'package:talbytk_api/src/model/inline_object.dart';
 import 'package:talbytk_api/src/model/login_request.dart';
 import 'package:talbytk_api/src/model/notification_index200_response.dart';
@@ -252,6 +256,10 @@ part 'serializers.g.dart';
   CreateOrderRequest,
   CreateOrderRequestItemsInner,
   FulfillmentStatus,
+  GeocodingReverse200Response,
+  GeocodingReverse200ResponseData,
+  GeocodingReverse429Response,
+  GeocodingReverse503Response,
   InlineObject,
   LoginRequest,
   NotificationIndex200Response,

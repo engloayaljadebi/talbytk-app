@@ -949,6 +949,20 @@ class AuthApiTest extends TestCase
         $this->assertDatabaseMissing('users', ['username' => $payload['username']]);
     }
 
+    public function test_registration_rejects_address_notes_over_500_characters(): void
+    {
+        $payload = $this->registrationPayload([
+            'username' => 'longnotesuser',
+            'address_notes' => str_repeat('م', 501),
+        ]);
+
+        $this->postJson('/api/v1/auth/register', $payload)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['address_notes']);
+
+        $this->assertDatabaseMissing('users', ['username' => 'longnotesuser']);
+    }
+
     public function test_full_registration_rolls_back_when_owner_role_is_missing(): void
     {
         $this->seed(BusinessRoleSeeder::class);
