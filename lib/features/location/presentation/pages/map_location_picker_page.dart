@@ -41,13 +41,15 @@ final class _MapLocationPickerPageState
     );
     _controller.addListener(_onControllerChanged);
 
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      await _controller.initialize(
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _controller.initialize(
         hasInitialSelection: widget.initialLocation != null,
+        onCameraMoveRequested: (lat, lng) {
+          if (mounted) {
+            _mapController.move(LatLng(lat, lng), 15.5);
+          }
+        },
       );
-      if (mounted) {
-        _moveMapToControllerCenter();
-      }
     });
   }
 
@@ -57,18 +59,14 @@ final class _MapLocationPickerPageState
     }
   }
 
-  void _moveMapToControllerCenter() {
-    _mapController.move(
-      LatLng(_controller.centerLatitude, _controller.centerLongitude),
-      15.5,
-    );
-  }
-
   Future<void> _onMyLocationPressed() async {
-    final moved = await _controller.moveToCurrentLocation();
-    if (mounted && moved) {
-      _moveMapToControllerCenter();
-    }
+    await _controller.moveToCurrentLocation(
+      onCameraMoveRequested: (lat, lng) {
+        if (mounted) {
+          _mapController.move(LatLng(lat, lng), 15.5);
+        }
+      },
+    );
   }
 
   void _onConfirmPressed() {
@@ -110,13 +108,15 @@ final class _MapLocationPickerPageState
               initialZoom: 14.5,
               minZoom: 5,
               maxZoom: 19,
-              onMapEvent: (event) {
-                if (event is MapEventMoveStart) {
-                  _controller.onCameraMoveStarted();
-                } else if (event is MapEventMoveEnd) {
-                  final center = event.camera.center;
-                  _controller.onCameraIdle(center.latitude, center.longitude);
+              onPositionChanged: (camera, hasGesture) {
+                if (!hasGesture) {
+                  return;
                 }
+                final center = camera.center;
+                _controller.onPositionChanged(
+                  center.latitude,
+                  center.longitude,
+                );
               },
             ),
             children: [
@@ -250,7 +250,7 @@ final class _MapLocationPickerPageState
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        if (_controller.isResolving)
+                        if (_controller.isResolving || _controller.isDebouncing)
                           const Row(
                             children: [
                               SizedBox(

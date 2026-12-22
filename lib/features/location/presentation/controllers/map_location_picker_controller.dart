@@ -26,22 +26,27 @@ final class MapLocationPickerController extends ChangeNotifier {
   double _centerLongitude;
   SelectedLocation? _resolvedLocation;
   bool _isResolving = false;
+  bool _isDebouncing = false;
   bool _isLocating = false;
   bool _disposed = false;
   String? _errorMessage;
   GeocodingFailureKind? _errorKind;
   String? _noticeMessage;
   int _requestSequence = 0;
+  int _userGestureSequence = 0;
   Timer? _debounceTimer;
 
   double get centerLatitude => _centerLatitude;
   double get centerLongitude => _centerLongitude;
   SelectedLocation? get resolvedLocation => _resolvedLocation;
   bool get isResolving => _isResolving;
+  bool get isDebouncing => _isDebouncing;
   bool get isLocating => _isLocating;
   String? get errorMessage => _errorMessage;
   GeocodingFailureKind? get errorKind => _errorKind;
   String? get noticeMessage => _noticeMessage;
+
+  bool get isBusy => _isDebouncing || _isResolving || _isLocating;
 
   bool get canRetry =>
       _errorKind == GeocodingFailureKind.busy ||
@@ -59,7 +64,10 @@ final class MapLocationPickerController extends ChangeNotifier {
 
   bool get isOutsideYemen => currentSelection.isOutsideYemen;
 
-  bool get canConfirm => !isOutsideYemen;
+  /// Confirm is disabled while debouncing, resolving address, locating via GPS,
+  /// or when definitely outside Yemen. It stays enabled after a geocoding
+  /// failure (inside Yemen) so the user can fall back to manual selection.
+  bool get canConfirm => !isBusy && !isOutsideYemen;
 
   void _safeNotify() {
     if (!_disposed) {
@@ -67,29 +75,40 @@ final class MapLocationPickerController extends ChangeNotifier {
     }
   }
 
-  Future<void> initialize({required bool hasInitialSelection}) async {
+  Future<void> initialize({
+    required bool hasInitialSelection,
+    void Function(double latitude, double longitude)? onCameraMoveRequested,
+  }) async {
     if (hasInitialSelection) {
       await _performReverseGeocode(_centerLatitude, _centerLongitude);
       return;
     }
 
-    final located = await moveToCurrentLocation(silentIfUnavailable: false);
-    if (!located) {
+    final gestureAtStart = _userGestureSequence;
+    final located = await moveToCurrentLocation(
+      silentIfUnavailable: false,
+      onCameraMoveRequested: onCameraMoveRequested,
+    );
+    if (!located && !_disposed && gestureAtStart == _userGestureSequence) {
       // Fallback to Sana'a and still try to resolve address for default pin.
+      onCameraMoveRequested?.call(_centerLatitude, _centerLongitude);
       await _performReverseGeocode(_centerLatitude, _centerLongitude);
     }
   }
 
-  void onCameraMoveStarted() {
-    _debounceTimer?.cancel();
-    _noticeMessage = null;
-  }
-
-  void onCameraIdle(double latitude, double longitude) {
+  /// Called on every user-initiated position change (drag, fling, double-tap,
+  /// mouse wheel). Immediately invalidates any in-flight response and restarts
+  /// the debounce timer.
+  void onPositionChanged(double latitude, double longitude) {
+    _userGestureSequence++;
+    _requestSequence++;
     _centerLatitude = latitude;
     _centerLongitude = longitude;
+    _noticeMessage = null;
     _errorMessage = null;
     _errorKind = null;
+    _isResolving = false;
+    _isDebouncing = true;
     // Reset resolved address when moving so stale country_code is never reused.
     _resolvedLocation = SelectedLocation(
       latitude: latitude,
@@ -99,19 +118,29 @@ final class MapLocationPickerController extends ChangeNotifier {
 
     _debounceTimer?.cancel();
     _debounceTimer = Timer(debounceDuration, () {
+      if (_disposed) {
+        return;
+      }
+      _isDebouncing = false;
       _performReverseGeocode(latitude, longitude);
     });
   }
 
   Future<void> retryReverseGeocode() {
+    _debounceTimer?.cancel();
+    _isDebouncing = false;
     return _performReverseGeocode(_centerLatitude, _centerLongitude);
   }
 
-  Future<bool> moveToCurrentLocation({bool silentIfUnavailable = false}) async {
+  Future<bool> moveToCurrentLocation({
+    bool silentIfUnavailable = false,
+    void Function(double latitude, double longitude)? onCameraMoveRequested,
+  }) async {
     if (_isLocating) {
       return false;
     }
 
+    final gestureAtStart = _userGestureSequence;
     _isLocating = true;
     _noticeMessage = null;
     _safeNotify();
@@ -123,14 +152,27 @@ final class MapLocationPickerController extends ChangeNotifier {
       return false;
     }
 
+    // If the user moved the map while awaiting GPS, keep the user's position.
+    if (gestureAtStart != _userGestureSequence) {
+      _safeNotify();
+      return false;
+    }
+
     if (result.hasPosition) {
+      _debounceTimer?.cancel();
+      _isDebouncing = false;
+      _requestSequence++;
       _centerLatitude = result.latitude!;
       _centerLongitude = result.longitude!;
       _resolvedLocation = SelectedLocation(
         latitude: _centerLatitude,
         longitude: _centerLongitude,
       );
+      _errorMessage = null;
+      _errorKind = null;
       _noticeMessage = null;
+      // Move the map immediately without waiting for reverse geocoding.
+      onCameraMoveRequested?.call(_centerLatitude, _centerLongitude);
       _safeNotify();
       await _performReverseGeocode(_centerLatitude, _centerLongitude);
       return true;
