@@ -361,8 +361,3 @@ lib/src/model/user_resource_contacts_inner.dart
 lib/src/serializers.dart
 lib/talbytk_api.dart
 pubspec.yaml
-test/geocoding_api_test.dart
-test/geocoding_reverse200_response_data_test.dart
-test/geocoding_reverse200_response_test.dart
-test/geocoding_reverse429_response_test.dart
-test/geocoding_reverse503_response_test.dart
