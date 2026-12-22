@@ -122,6 +122,8 @@ final class GeneratedApiClient {
 
   BusinessContactApi get businessContacts => client.getBusinessContactApi();
 
+  GeocodingApi get geocoding => client.getGeocodingApi();
+
   ProductApi get products => client.getProductApi();
 
   NotificationApi get notifications => client.getNotificationApi();
