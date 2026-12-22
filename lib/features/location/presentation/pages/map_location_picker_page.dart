@@ -25,13 +25,16 @@ final class MapLocationPickerPage extends ConsumerStatefulWidget {
 }
 
 final class _MapLocationPickerPageState
-    extends ConsumerState<MapLocationPickerPage> {
+    extends ConsumerState<MapLocationPickerPage>
+    with WidgetsBindingObserver {
   late final MapController _mapController;
   late final MapLocationPickerController _controller;
+  bool _awaitingSettingsReturn = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _mapController = MapController();
     _controller = MapLocationPickerController(
       reverseGeocodeUseCase: ref.read(reverseGeocodeUseCaseProvider),
@@ -41,8 +44,8 @@ final class _MapLocationPickerPageState
     );
     _controller.addListener(_onControllerChanged);
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _controller.initialize(
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _controller.initialize(
         hasInitialSelection: widget.initialLocation != null,
         onCameraMoveRequested: (lat, lng) {
           if (mounted) {
@@ -50,7 +53,23 @@ final class _MapLocationPickerPageState
           }
         },
       );
+      if (!mounted || widget.initialLocation != null) {
+        return;
+      }
+      if (_controller.needsEnableLocationService) {
+        await _promptEnableLocationService();
+      } else if (_controller.needsOpenAppSettings) {
+        await _promptOpenAppSettings();
+      }
     });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _awaitingSettingsReturn) {
+      _awaitingSettingsReturn = false;
+      _onMyLocationPressed(showDialogIfOff: false);
+    }
   }
 
   void _onControllerChanged() {
@@ -59,7 +78,7 @@ final class _MapLocationPickerPageState
     }
   }
 
-  Future<void> _onMyLocationPressed() async {
+  Future<void> _onMyLocationPressed({bool showDialogIfOff = true}) async {
     await _controller.moveToCurrentLocation(
       onCameraMoveRequested: (lat, lng) {
         if (mounted) {
@@ -67,6 +86,68 @@ final class _MapLocationPickerPageState
         }
       },
     );
+    if (!mounted || !showDialogIfOff) {
+      return;
+    }
+    if (_controller.needsEnableLocationService) {
+      await _promptEnableLocationService();
+    } else if (_controller.needsOpenAppSettings) {
+      await _promptOpenAppSettings();
+    }
+  }
+
+  Future<void> _promptEnableLocationService() async {
+    final shouldOpen = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('تشغيل خدمة الموقع'),
+        content: const Text(
+          'خدمة الموقع (GPS) مغلقة حالياً. شغّلها لتحديد موقع نشاطك تلقائياً، أو واصل التحريك يدوياً على الخريطة.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('لاحقاً'),
+          ),
+          FilledButton(
+            key: const ValueKey('location-dialog-enable-gps'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('تشغيل الموقع'),
+          ),
+        ],
+      ),
+    );
+    if (shouldOpen == true && mounted) {
+      _awaitingSettingsReturn = true;
+      await _controller.openLocationSettings();
+    }
+  }
+
+  Future<void> _promptOpenAppSettings() async {
+    final shouldOpen = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('إذن الموقع مطلوب'),
+        content: const Text(
+          'تم رفض إذن الموقع بشكل دائم. افتح إعدادات التطبيق لتفعيل الإذن، أو واصل التحريك يدوياً على الخريطة.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('لاحقاً'),
+          ),
+          FilledButton(
+            key: const ValueKey('location-dialog-open-settings'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('فتح الإعدادات'),
+          ),
+        ],
+      ),
+    );
+    if (shouldOpen == true && mounted) {
+      _awaitingSettingsReturn = true;
+      await _controller.openAppSettings();
+    }
   }
 
   void _onConfirmPressed() {
@@ -78,6 +159,7 @@ final class _MapLocationPickerPageState
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _controller.removeListener(_onControllerChanged);
     _controller.dispose();
     _mapController.dispose();
@@ -211,6 +293,24 @@ final class _MapLocationPickerPageState
                               ?.copyWith(color: colors.onSecondaryContainer),
                         ),
                       ),
+                      if (_controller.needsEnableLocationService)
+                        TextButton(
+                          key: const ValueKey('location-banner-enable-gps'),
+                          onPressed: () async {
+                            _awaitingSettingsReturn = true;
+                            await _controller.openLocationSettings();
+                          },
+                          child: const Text('تشغيل'),
+                        )
+                      else if (_controller.needsOpenAppSettings)
+                        TextButton(
+                          key: const ValueKey('location-banner-open-settings'),
+                          onPressed: () async {
+                            _awaitingSettingsReturn = true;
+                            await _controller.openAppSettings();
+                          },
+                          child: const Text('الإعدادات'),
+                        ),
                     ],
                   ),
                 ),

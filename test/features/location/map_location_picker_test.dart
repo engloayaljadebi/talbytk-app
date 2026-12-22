@@ -353,6 +353,12 @@ final class _FakeDeviceLocationService implements DeviceLocationService {
 
   @override
   Future<DeviceLocationResult> getCurrentLocation() async => _result;
+
+  @override
+  Future<bool> openLocationSettings() async => true;
+
+  @override
+  Future<bool> openAppSettings() async => true;
 }
 
 final class _AsyncDeviceLocationService implements DeviceLocationService {
@@ -362,4 +368,10 @@ final class _AsyncDeviceLocationService implements DeviceLocationService {
 
   @override
   Future<DeviceLocationResult> getCurrentLocation() => _handler();
+
+  @override
+  Future<bool> openLocationSettings() async => true;
+
+  @override
+  Future<bool> openAppSettings() async => true;
 }
