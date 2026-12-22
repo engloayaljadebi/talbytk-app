@@ -32,12 +32,17 @@ class ReverseGeocodingTest extends TestCase
         Http::fake([
             'https://nominatim.example.test/reverse*' => Http::response([
                 'address' => [
-                    'country_code' => 'ye',
-                    'state' => 'محافظة أمانة العاصمة',
-                    'city' => 'صنعاء',
-                    'suburb' => 'حدة',
                     'road' => 'شارع حدة',
                     'house_number' => '12',
+                    'neighbourhood' => 'حي حدة',
+                    'suburb' => 'حدة',
+                    'city_district' => 'منطقة حدة',
+                    'city' => 'صنعاء',
+                    'county' => 'مديرية السبعين',
+                    'state' => 'محافظة أمانة العاصمة',
+                    'ISO3166-2-lvl4' => 'YE-SA',
+                    'country' => 'اليمن',
+                    'country_code' => 'ye',
                 ],
             ], 200),
         ]);
@@ -51,7 +56,7 @@ class ReverseGeocodingTest extends TestCase
                     'country_code' => 'YE',
                     'administrative_area' => 'أمانة العاصمة',
                     'locality' => 'صنعاء',
-                    'district' => 'حدة',
+                    'district' => 'مديرية السبعين',
                     'street_address' => 'شارع حدة 12',
                 ],
             ]);
@@ -199,5 +204,58 @@ class ReverseGeocodingTest extends TestCase
         $this->assertNull(GovernorateNormalizer::normalize('محافظة'));
         $this->assertNull(GovernorateNormalizer::normalize('مكة المكرمة'));
         $this->assertNull(GovernorateNormalizer::normalize('الرياض'));
+    }
+
+    public function test_district_prefers_county_and_state_district_and_ignores_neighborhood_only(): void
+    {
+        Http::fake([
+            'https://nominatim.example.test/reverse*' => Http::sequence()
+                ->push([
+                    'address' => [
+                        'country_code' => 'ye',
+                        'state' => 'محافظة إب',
+                        'state_district' => 'مديرية المشنة',
+                        'suburb' => 'حي المشنة',
+                    ],
+                ], 200)
+                ->push([
+                    'address' => [
+                        'country_code' => 'ye',
+                        'state' => 'محافظة عدن',
+                        'city' => 'عدن',
+                        'suburb' => 'كريتر',
+                        'neighbourhood' => 'حارة القطيع',
+                        'city_district' => 'منطقة صيرة',
+                    ],
+                ], 200),
+        ]);
+
+        // Rural/district-only: state_district populates district and falls back into locality.
+        $this->getJson('/api/v1/geocoding/reverse?lat=13.9667&lng=44.1833')
+            ->assertOk()
+            ->assertExactJson([
+                'data' => [
+                    'country_code' => 'YE',
+                    'administrative_area' => 'إب',
+                    'locality' => 'مديرية المشنة',
+                    'district' => 'مديرية المشنة',
+                    'street_address' => null,
+                ],
+            ]);
+
+        Cache::forget('geocoding:nominatim:last_request_at');
+
+        // Neighborhood fields without county/state_district/district must leave district null.
+        $this->getJson('/api/v1/geocoding/reverse?lat=12.7855&lng=45.0187')
+            ->assertOk()
+            ->assertExactJson([
+                'data' => [
+                    'country_code' => 'YE',
+                    'administrative_area' => 'عدن',
+                    'locality' => 'عدن',
+                    'district' => null,
+                    'street_address' => null,
+                ],
+            ]);
     }
 }

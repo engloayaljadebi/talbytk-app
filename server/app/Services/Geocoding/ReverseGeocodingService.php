@@ -182,12 +182,9 @@ class ReverseGeocodingService
         $administrativeArea = GovernorateNormalizer::normalize($rawAdministrativeArea);
 
         $district = $this->firstString($address, [
-            'city_district',
-            'suburb',
-            'neighbourhood',
-            'quarter',
-            'district',
             'county',
+            'state_district',
+            'district',
         ]);
 
         $locality = $this->firstString($address, [
