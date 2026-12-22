@@ -323,11 +323,8 @@ final class _MapLocationPickerPageState
                             key: const ValueKey('location-picker-outside-yemen'),
                             style: Theme.of(context)
                                 .textTheme
-                                .bodySmall
-                                ?.copyWith(
-                                  color: colors.error,
-                                  fontWeight: FontWeight.w600,
-                                ),
+                                .labelMedium
+                                ?.copyWith(color: colors.error),
                           ),
                         ],
                         const SizedBox(height: AppSpacing.md),
