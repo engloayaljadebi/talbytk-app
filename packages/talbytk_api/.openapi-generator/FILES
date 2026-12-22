@@ -94,6 +94,11 @@ doc/CreateBusinessRequestLocation.md
 doc/CreateOrderRequest.md
 doc/CreateOrderRequestItemsInner.md
 doc/FulfillmentStatus.md
+doc/GeocodingApi.md
+doc/GeocodingReverse200Response.md
+doc/GeocodingReverse200ResponseData.md
+doc/GeocodingReverse429Response.md
+doc/GeocodingReverse503Response.md
 doc/InlineObject.md
 doc/LoginRequest.md
 doc/NotificationApi.md
@@ -180,6 +185,7 @@ lib/src/api/business_api.dart
 lib/src/api/business_contact_api.dart
 lib/src/api/business_employee_api.dart
 lib/src/api/business_location_api.dart
+lib/src/api/geocoding_api.dart
 lib/src/api/notification_api.dart
 lib/src/api/order_api.dart
 lib/src/api/order_response_comparison_api.dart
@@ -282,6 +288,10 @@ lib/src/model/create_order_request.dart
 lib/src/model/create_order_request_items_inner.dart
 lib/src/model/date.dart
 lib/src/model/fulfillment_status.dart
+lib/src/model/geocoding_reverse200_response.dart
+lib/src/model/geocoding_reverse200_response_data.dart
+lib/src/model/geocoding_reverse429_response.dart
+lib/src/model/geocoding_reverse503_response.dart
 lib/src/model/inline_object.dart
 lib/src/model/login_request.dart
 lib/src/model/notification_index200_response.dart

@@ -25,6 +25,7 @@ use App\Http\Controllers\Api\V1\Business\BusinessEmployeeController;
 use App\Http\Controllers\Api\V1\Business\BusinessLocationController;
 use App\Http\Controllers\Api\V1\Business\SupplierDiscoveryController;
 use App\Http\Controllers\Api\V1\Follow\SupplierFollowController;
+use App\Http\Controllers\Api\V1\Geocoding\GeocodingController;
 use App\Http\Controllers\Api\V1\Notification\NotificationController;
 use App\Http\Controllers\Api\V1\Order\OrderController;
 use App\Http\Controllers\Api\V1\Order\OrderResponseComparisonController;
@@ -36,6 +37,15 @@ use App\Http\Controllers\Api\V1\Product\ProductController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function (): void {
+    /*
+    |--------------------------------------------------------------------------
+    | Public Geocoding
+    |--------------------------------------------------------------------------
+    */
+
+    Route::get('/geocoding/reverse', [GeocodingController::class, 'reverse'])
+        ->middleware('throttle:30,1');
+
     /*
     |--------------------------------------------------------------------------
     | Authentication

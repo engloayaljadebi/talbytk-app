@@ -38,6 +38,20 @@ services:
         value: "true"
       - key: CACHE_STORE
         value: database
+      - key: GEOCODING_NOMINATIM_URL
+        value: https://nominatim.openstreetmap.org/reverse
+      - key: GEOCODING_CONTACT_EMAIL
+        sync: false
+      - key: GEOCODING_USER_AGENT
+        sync: false
+      - key: GEOCODING_TIMEOUT_SECONDS
+        value: "5"
+      - key: GEOCODING_CACHE_TTL_SECONDS
+        value: "2592000"
+      - key: GEOCODING_RATE_LIMIT_SECONDS
+        value: "1"
+      - key: GEOCODING_RATE_LIMIT_LOCK_WAIT_SECONDS
+        value: "2"
       - key: QUEUE_CONNECTION
         value: sync
       - key: SUPABASE_STORAGE

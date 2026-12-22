@@ -18,6 +18,7 @@ import 'package:talbytk_api/src/api/business_api.dart';
 import 'package:talbytk_api/src/api/business_contact_api.dart';
 import 'package:talbytk_api/src/api/business_employee_api.dart';
 import 'package:talbytk_api/src/api/business_location_api.dart';
+import 'package:talbytk_api/src/api/geocoding_api.dart';
 import 'package:talbytk_api/src/api/notification_api.dart';
 import 'package:talbytk_api/src/api/order_api.dart';
 import 'package:talbytk_api/src/api/order_response_comparison_api.dart';
@@ -175,6 +176,12 @@ class TalbytkApi {
   /// by doing that all interceptors will not be executed
   BusinessLocationApi getBusinessLocationApi() {
     return BusinessLocationApi(dio, serializers);
+  }
+
+  /// Get GeocodingApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  GeocodingApi getGeocodingApi() {
+    return GeocodingApi(dio, serializers);
   }
 
   /// Get NotificationApi instance, base route and serializer can be overridden by a given but be careful,

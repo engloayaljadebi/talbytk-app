@@ -10,6 +10,9 @@ import 'package:go_router/go_router.dart';
 import 'package:talbytk/core/router/route_names.dart';
 import 'package:talbytk/core/widgets/app_card.dart';
 import 'package:talbytk/core/widgets/app_text_field.dart';
+import 'package:talbytk/features/location/domain/entities/selected_location.dart';
+import 'package:talbytk/features/location/domain/entities/yemen_governorates.dart';
+import 'package:talbytk/features/location/presentation/pages/map_location_picker_page.dart';
 
 import '../providers/auth_providers.dart';
 import '../widgets/auth_surface.dart';
@@ -40,10 +43,13 @@ final class _RegisterPageState extends ConsumerState<RegisterPage> {
   final _password = TextEditingController();
   final _confirmation = TextEditingController();
   final _businessName = TextEditingController();
-  final _locationName = TextEditingController();
-  final _administrativeArea = TextEditingController();
   final _locality = TextEditingController();
+  final _addressNotes = TextEditingController();
   final _scrollController = ScrollController();
+
+  SelectedLocation? _selectedLocation;
+  String? _manualAdministrativeArea;
+  bool _locationSelectionError = false;
 
   _AccountKind _kind = _AccountKind.shop;
   String _contactType = 'phone';
@@ -84,9 +90,8 @@ final class _RegisterPageState extends ConsumerState<RegisterPage> {
       _password,
       _confirmation,
       _businessName,
-      _locationName,
-      _administrativeArea,
       _locality,
+      _addressNotes,
     ]) {
       controller.dispose();
     }
@@ -165,8 +170,14 @@ final class _RegisterPageState extends ConsumerState<RegisterPage> {
     const business = <String>{'name', 'category_id'};
     const location = <String>{
       'location_name',
+      'latitude',
+      'longitude',
+      'country_code',
       'administrative_area',
       'locality',
+      'district',
+      'street_address',
+      'address_notes',
     };
     final keys = errors.keys.toSet();
     if (keys.contains('account_type')) {
@@ -520,34 +531,276 @@ final class _RegisterPageState extends ConsumerState<RegisterPage> {
     ],
   );
 
+  String? _trimmedOrNull(String? value, {required int maxLength}) {
+    final trimmed = value?.trim() ?? '';
+    if (trimmed.isEmpty) {
+      return null;
+    }
+    return trimmed.length <= maxLength
+        ? trimmed
+        : trimmed.substring(0, maxLength);
+  }
+
+  String? get _resolvedAdministrativeArea {
+    final fromMap = _selectedLocation?.administrativeArea?.trim() ?? '';
+    if (fromMap.isNotEmpty) {
+      return fromMap;
+    }
+    final manual = _manualAdministrativeArea?.trim() ?? '';
+    return manual.isNotEmpty ? manual : null;
+  }
+
+  String? get _resolvedLocality {
+    final fromMap = _trimmedOrNull(
+      _selectedLocation?.locality ?? _selectedLocation?.district,
+      maxLength: 160,
+    );
+    if (fromMap != null) {
+      return fromMap;
+    }
+    return _trimmedOrNull(_locality.text, maxLength: 160);
+  }
+
+  bool get _needsManualGovernorate =>
+      _selectedLocation != null &&
+      (_selectedLocation!.administrativeArea?.trim().isEmpty ?? true);
+
+  bool get _needsManualLocality =>
+      _selectedLocation != null &&
+      _trimmedOrNull(
+            _selectedLocation!.locality ?? _selectedLocation!.district,
+            maxLength: 160,
+          ) ==
+          null;
+
+  Future<void> _openLocationPicker() async {
+    final result = await Navigator.of(context).push<SelectedLocation>(
+      MaterialPageRoute(
+        builder: (_) =>
+            MapLocationPickerPage(initialLocation: _selectedLocation),
+      ),
+    );
+    if (!mounted || result == null) {
+      return;
+    }
+    setState(() {
+      _selectedLocation = result;
+      _locationSelectionError = false;
+      // Clear previous manual values whenever the user changes the location.
+      _manualAdministrativeArea = null;
+      _locality.clear();
+      _editedServerFields.addAll(const <String>[
+        'latitude',
+        'longitude',
+        'country_code',
+        'administrative_area',
+        'locality',
+        'district',
+        'street_address',
+      ]);
+    });
+  }
+
+  List<String> _locationSummaryErrors() {
+    const fields = <String>[
+      'location_name',
+      'country_code',
+      'latitude',
+      'longitude',
+      'district',
+      'street_address',
+    ];
+    final messages = <String>[];
+    for (final field in fields) {
+      final err = _serverError(field);
+      if (err != null && err.trim().isNotEmpty) {
+        messages.add(err.trim());
+      }
+    }
+    if (!_needsManualGovernorate) {
+      final govErr = _serverError('administrative_area');
+      if (govErr != null && govErr.trim().isNotEmpty) {
+        messages.add(govErr.trim());
+      }
+    }
+    if (!_needsManualLocality) {
+      final locErr = _serverError('locality');
+      if (locErr != null && locErr.trim().isNotEmpty) {
+        messages.add(locErr.trim());
+      }
+    }
+    return messages;
+  }
+
   Widget _locationFields(bool busy) {
+    final selected = _selectedLocation;
+    final colors = Theme.of(context).colorScheme;
+    final serverMessages = _locationSummaryErrors();
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _heading(
           'الموقع الرئيسي للنشاط',
-          note: 'أدخل اسم الموقع والمحافظة والمدينة.',
+          note: 'حدد موقع نشاطك على الخريطة ليتم استخراج العنوان تلقائياً.',
         ),
+        if (selected == null) ...[
+          OutlinedButton.icon(
+            key: const ValueKey('register-pick-location'),
+            onPressed: busy ? null : _openLocationPicker,
+            icon: const Icon(Icons.map_outlined),
+            label: const Text('حدد موقع نشاطك على الخريطة'),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(48),
+            ),
+          ),
+          if (_locationSelectionError) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              'يجب تحديد موقع النشاط على الخريطة قبل المتابعة.',
+              key: const ValueKey('register-location-required-error'),
+              style: TextStyle(color: colors.error),
+            ),
+          ],
+        ] else ...[
+          AppCard(
+            key: const ValueKey('register-location-card'),
+            color: colors.primaryContainer.withValues(alpha: 0.35),
+            shadows: const [],
+            padding: const EdgeInsets.all(AppSpacing.mdPlus),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.location_on_outlined, color: colors.primary),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _resolvedAdministrativeArea != null ||
+                                    _resolvedLocality != null
+                                ? [
+                                    ?_resolvedAdministrativeArea,
+                                    if (_resolvedLocality != null &&
+                                        _resolvedLocality !=
+                                            _resolvedAdministrativeArea)
+                                      _resolvedLocality!,
+                                    if (_trimmedOrNull(
+                                              selected.district,
+                                              maxLength: 160,
+                                            ) !=
+                                            null &&
+                                        selected.district!.trim() !=
+                                            _resolvedLocality)
+                                      selected.district!.trim(),
+                                    if (_trimmedOrNull(
+                                          selected.streetAddress,
+                                          maxLength: 300,
+                                        ) !=
+                                        null)
+                                      selected.streetAddress!.trim(),
+                                  ].join(' - ')
+                                : selected.formattedSummary,
+                            key: const ValueKey('register-location-summary'),
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${selected.latitude.toStringAsFixed(5)}, ${selected.longitude.toStringAsFixed(5)}',
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: colors.onSurfaceVariant),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: TextButton.icon(
+                    key: const ValueKey('register-change-location'),
+                    onPressed: busy ? null : _openLocationPicker,
+                    icon: const Icon(Icons.edit_location_alt_outlined),
+                    label: const Text('تغيير'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.mdPlus),
+          if (_needsManualGovernorate) ...[
+            DropdownButtonFormField<String>(
+              key: ValueKey(
+                'register-administrative_area-${_manualAdministrativeArea ?? 'empty'}',
+              ),
+              initialValue: _manualAdministrativeArea,
+              isExpanded: true,
+              decoration: InputDecoration(
+                labelText: 'المحافظة (مطلوب)',
+                errorText: _serverError('administrative_area'),
+              ),
+              items: [
+                for (final governorate in kYemenGovernorates)
+                  DropdownMenuItem(
+                    value: governorate,
+                    child: Text(governorate, overflow: TextOverflow.ellipsis),
+                  ),
+              ],
+              onChanged: busy
+                  ? null
+                  : (v) => setState(() {
+                      _manualAdministrativeArea = v;
+                      _editedServerFields.add('administrative_area');
+                    }),
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? 'اختر المحافظة'
+                  : _serverError('administrative_area'),
+            ),
+            const SizedBox(height: AppSpacing.mdPlus),
+          ],
+          if (_needsManualLocality)
+            _field(
+              keyName: 'locality',
+              label: 'المدينة / المديرية (مطلوب)',
+              controller: _locality,
+              enabled: !busy,
+              formatters: [LengthLimitingTextInputFormatter(160)],
+              validator: (v) => _required(v, min: 2, max: 160),
+            ),
+        ],
+        if (serverMessages.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.sm),
+          for (final message in serverMessages)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Text(
+                message,
+                key: const ValueKey('register-location-server-error'),
+                style: TextStyle(color: colors.error),
+              ),
+            ),
+        ],
+        const SizedBox(height: AppSpacing.md),
         _field(
-          keyName: 'location_name',
-          label: 'اسم الموقع',
-          controller: _locationName,
+          keyName: 'address_notes',
+          label: 'علامة مميزة (اختياري)',
+          controller: _addressNotes,
           enabled: !busy,
-          validator: (v) => _required(v, min: 2, max: 160),
-        ),
-        _field(
-          keyName: 'administrative_area',
-          label: 'المحافظة / المنطقة الإدارية',
-          controller: _administrativeArea,
-          enabled: !busy,
-          validator: (v) => _required(v, min: 2, max: 160),
-        ),
-        _field(
-          keyName: 'locality',
-          label: 'المدينة / المديرية',
-          controller: _locality,
-          enabled: !busy,
-          validator: (v) => _required(v, min: 2, max: 160),
+          maxLines: 2,
+          hint: 'مثال: بجانب جامع الصالح أو مقابل الصيدلية',
+          formatters: [LengthLimitingTextInputFormatter(500)],
+          validator: (v) {
+            final text = (v ?? '').trim();
+            if (text.length > 500) {
+              return 'العلامة المميزة لا تزيد عن 500 حرف';
+            }
+            return null;
+          },
         ),
       ],
     );
@@ -585,9 +838,19 @@ final class _RegisterPageState extends ConsumerState<RegisterPage> {
         const SizedBox(height: 16),
         _reviewItem('النشاط', _businessName.text.trim()),
         _reviewItem('الفئة', _categoryName()),
-        _reviewItem('اسم الموقع', _locationName.text.trim()),
-        _reviewItem('المحافظة', _administrativeArea.text.trim()),
-        _reviewItem('المدينة', _locality.text.trim()),
+        _reviewItem('المحافظة', _resolvedAdministrativeArea ?? ''),
+        _reviewItem('المدينة', _resolvedLocality ?? ''),
+        if (_trimmedOrNull(_selectedLocation?.district, maxLength: 160) != null)
+          _reviewItem('المديرية', _selectedLocation!.district!.trim()),
+        _reviewItem(
+          'الشارع',
+          _trimmedOrNull(_selectedLocation?.streetAddress, maxLength: 300) ??
+              '',
+        ),
+        _reviewItem(
+          'علامة مميزة',
+          _trimmedOrNull(_addressNotes.text, maxLength: 500) ?? '',
+        ),
         const SizedBox(height: 12),
         const Text(
           'سيُنشأ طلب اعتماد للنشاط، وتبقى صلاحياته التجارية بانتظار قرار الإدارة.',
@@ -635,6 +898,15 @@ final class _RegisterPageState extends ConsumerState<RegisterPage> {
       );
       return;
     }
+    if (_step == _Step.location && _selectedLocation == null) {
+      setState(() => _locationSelectionError = true);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('حدد موقع نشاطك على الخريطة قبل المتابعة.'),
+        ),
+      );
+      return;
+    }
     if (_index + 1 < _steps.length) {
       _goToStep(_index + 1);
     }
@@ -653,6 +925,16 @@ final class _RegisterPageState extends ConsumerState<RegisterPage> {
   }
 
   Map<String, Object?> _payload() {
+    final selected = _selectedLocation;
+    final latitude = selected?.latitude;
+    final longitude = selected?.longitude;
+    final district = _trimmedOrNull(selected?.district, maxLength: 160);
+    final streetAddress = _trimmedOrNull(
+      selected?.streetAddress,
+      maxLength: 300,
+    );
+    final addressNotes = _trimmedOrNull(_addressNotes.text, maxLength: 500);
+
     return {
       'username': _username.text.trim(),
       'display_name': _displayName.text.trim(),
@@ -664,9 +946,15 @@ final class _RegisterPageState extends ConsumerState<RegisterPage> {
       'account_type': _kind == _AccountKind.shop ? 'shop' : 'supplier',
       'name': _businessName.text.trim(),
       'category_id': _categoryId,
-      'location_name': _locationName.text.trim(),
-      'administrative_area': _administrativeArea.text.trim(),
-      'locality': _locality.text.trim(),
+      'location_name': 'الفرع الرئيسي',
+      'country_code': 'YE',
+      'administrative_area': _resolvedAdministrativeArea ?? '',
+      'locality': _resolvedLocality ?? '',
+      'latitude': ?latitude,
+      'longitude': ?longitude,
+      'district': ?district,
+      'street_address': ?streetAddress,
+      'address_notes': ?addressNotes,
     };
   }
 

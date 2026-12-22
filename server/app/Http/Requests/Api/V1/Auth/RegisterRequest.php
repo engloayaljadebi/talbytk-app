@@ -172,7 +172,7 @@ class RegisterRequest extends FormRequest
             ],
             'district' => ['nullable', 'string', 'max:160'],
             'street_address' => ['nullable', 'string', 'max:300'],
-            'address_notes' => ['nullable', 'string', 'max:2000'],
+            'address_notes' => ['nullable', 'string', 'max:500'],
             'latitude' => [
                 'nullable', 'numeric', 'between:-90,90',
                 'required_with:longitude',

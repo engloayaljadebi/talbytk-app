@@ -68,5 +68,7 @@
 		</array>
 		<key>UIStatusBarHidden</key>
 		<false/>
+		<key>NSLocationWhenInUseUsageDescription</key>
+		<string>نحتاج إلى موقعك الحالي لتحديد موقع نشاطك التجاري بدقة على الخريطة.</string>
 	</dict>
 </plist>
