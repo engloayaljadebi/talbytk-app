@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_widgets.dart';
+import '../../../location/presentation/pages/business_location_page.dart';
 import '../../../products/presentation/pages/add_product_page.dart';
 import '../../../products/presentation/pages/my_products_page.dart';
 import '../../domain/entities/business_entity.dart';
@@ -75,6 +76,31 @@ final class _BusinessWorkspacePageState extends State<BusinessWorkspacePage> {
                     if (updated != null && mounted) {
                       _replaceBusiness(updated);
                     }
+                  },
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                ListTile(
+                  key: ValueKey<String>(
+                    'manage-business-location-${business.id}',
+                  ),
+                  leading: const Icon(Icons.location_on_outlined),
+                  title: const Text('موقع النشاط'),
+                  subtitle: const Text(
+                    'عرض وتعديل ومشاركة الموقع على الخريطة',
+                  ),
+                  trailing: const Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    size: 16,
+                  ),
+                  onTap: () async {
+                    await Navigator.of(context).push<Object?>(
+                      MaterialPageRoute<Object?>(
+                        builder: (_) => BusinessLocationPage(
+                          businessId: business.id,
+                          businessName: business.name,
+                        ),
+                      ),
+                    );
                   },
                 ),
                 const SizedBox(height: AppSpacing.xs),
