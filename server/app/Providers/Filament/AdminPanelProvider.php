@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Pages\Auth\AdminLogin;
+use App\Filament\Pages\ReferenceDataPage;
 use App\Filament\Resources\AuditLogs\AuditLogResource;
 use App\Filament\Resources\BusinessCategories\BusinessCategoryResource;
 use App\Filament\Resources\Businesses\BusinessResource;
@@ -60,6 +61,7 @@ class AdminPanelProvider extends PanelProvider
             ->login(AdminLogin::class)
             ->pages([
                 Dashboard::class,
+                ReferenceDataPage::class,
             ])
             ->resources([
                 UserResource::class,
