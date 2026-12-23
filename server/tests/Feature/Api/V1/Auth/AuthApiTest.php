@@ -742,7 +742,7 @@ class AuthApiTest extends TestCase
             ->assertJsonValidationErrors(['username']);
     }
 
-    public function test_mobile_full_registration_creates_business_with_approved_capabilities(): void
+    public function test_mobile_full_registration_creates_business_with_pending_approvals(): void
     {
         $this->seed(BusinessRoleSeeder::class);
         $this->seed(BusinessCapabilitySeeder::class);
@@ -823,22 +823,22 @@ class AuthApiTest extends TestCase
             $this->assertDatabaseHas('verifications', [
                 'business_id' => $business->id,
                 'verification_type_code' => 'supplier_approval',
-                'status' => 'approved',
+                'status' => 'pending',
             ]);
 
             $this->assertDatabaseHas('verifications', [
                 'business_id' => $business->id,
                 'verification_type_code' => 'shop_approval',
-                'status' => 'approved',
+                'status' => 'pending',
             ]);
 
-            $this->assertDatabaseHas('business_capability_assignments', [
+            $this->assertDatabaseMissing('business_capability_assignments', [
                 'business_id' => $business->id,
                 'capability_code' => 'supplier',
                 'disabled_at' => null,
             ]);
 
-            $this->assertDatabaseHas('business_capability_assignments', [
+            $this->assertDatabaseMissing('business_capability_assignments', [
                 'business_id' => $business->id,
                 'capability_code' => 'shop',
                 'disabled_at' => null,

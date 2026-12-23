@@ -21,6 +21,8 @@ final class BusinessCategoryPanelTest extends TestCase
     {
         parent::setUp();
 
+        $this->seed(\Database\Seeders\PlatformRbacSeeder::class);
+
         if (
             DB::connection()->getDatabaseName() !== 'talbytk_testing'
             || DB::selectOne('SELECT current_database() AS db')->db

@@ -10,6 +10,7 @@ use App\Services\Business\BusinessOnboardingService;
 use App\Services\Platform\AdminSupplierCreationService;
 use Database\Seeders\BusinessCapabilitySeeder;
 use Database\Seeders\BusinessRoleSeeder;
+use Database\Seeders\PlatformRbacSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -26,6 +27,8 @@ final class AdminSupplierCreationIntegrationTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->seed(PlatformRbacSeeder::class);
 
         $database = DB::selectOne(
             'SELECT current_database() AS name'
@@ -52,7 +55,7 @@ final class AdminSupplierCreationIntegrationTest extends TestCase
         $this->testCategoryId = $category->id;
     }
 
-    public function test_admin_creates_auto_approved_supplier(): void
+    public function test_admin_creates_pending_supplier_without_enabled_capabilities(): void
     {
         $admin = $this->admin();
 
@@ -72,23 +75,23 @@ final class AdminSupplierCreationIntegrationTest extends TestCase
         $this->assertDatabaseHas('verifications', [
             'business_id' => $business->id,
             'verification_type_code' => 'supplier_approval',
-            'status' => 'approved',
+            'status' => 'pending',
         ]);
 
         $this->assertDatabaseHas('verifications', [
             'business_id' => $business->id,
             'verification_type_code' => 'shop_approval',
-            'status' => 'approved',
+            'status' => 'pending',
         ]);
 
-        $this->assertTrue(
+        $this->assertFalse(
             $business->capabilities()
                 ->where('business_capabilities.code', 'supplier')
                 ->wherePivotNull('disabled_at')
                 ->exists()
         );
 
-        $this->assertTrue(
+        $this->assertFalse(
             $business->capabilities()
                 ->where('business_capabilities.code', 'shop')
                 ->wherePivotNull('disabled_at')

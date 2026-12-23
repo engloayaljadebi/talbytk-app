@@ -173,9 +173,9 @@ class BusinessOnboardingApiTest extends TestCase
         ]);
 
         /*
-         * قدرات النشاط واعتماداته التلقائية.
+         * طلبات اعتماد النشاط (يدوي — لا تُفعّل القدرات قبل الموافقة).
          */
-        $this->assertDatabaseHas(
+        $this->assertDatabaseMissing(
             'business_capability_assignments',
             [
                 'business_id' => $business->id,
@@ -187,17 +187,17 @@ class BusinessOnboardingApiTest extends TestCase
             'business_id' => $business->id,
             'verification_type_code' => 'supplier_approval',
             'requested_by_user_id' => $user->id,
-            'status' => 'approved',
+            'status' => 'pending',
         ]);
 
         $this->assertDatabaseHas('verifications', [
             'business_id' => $business->id,
             'verification_type_code' => 'shop_approval',
             'requested_by_user_id' => $user->id,
-            'status' => 'approved',
+            'status' => 'pending',
         ]);
 
-        $this->assertDatabaseHas(
+        $this->assertDatabaseMissing(
             'business_capability_assignments',
             [
                 'business_id' => $business->id,

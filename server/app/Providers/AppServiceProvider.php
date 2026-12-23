@@ -5,16 +5,49 @@ namespace App\Providers;
 use App\Models\User;
 use App\OpenApi\ApplyAttendanceContracts;
 use App\OpenApi\ApplyCommercialInputBounds;
+use App\Services\Platform\PlatformPermissionResolver;
 use Aws\CommandInterface;
 use Aws\Middleware;
 use Dedoc\Scramble\Scramble;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
+    /**
+     * Maps legacy camelCase Gate names to canonical snake_case permission codes
+     * stored in `platform_permissions`.
+     *
+     * @var array<string, string>
+     */
+    public const PLATFORM_ABILITY_MAP = [
+        'accessPlatformPanel' => 'access_platform_panel',
+        'viewUsers' => 'view_users',
+        'manageUsers' => 'manage_users',
+        'suspendUsers' => 'suspend_users',
+        'viewBusinesses' => 'view_businesses',
+        'manageBusinesses' => 'manage_businesses',
+        'manageBusinessLocations' => 'manage_business_locations',
+        'manageBusinessMemberships' => 'manage_business_memberships',
+        'manageBusinessCategories' => 'manage_business_categories',
+        'viewVerifications' => 'view_verifications',
+        'reviewSupplierApprovals' => 'review_supplier_approvals',
+        'reviewShopApprovals' => 'review_shop_approvals',
+        'revokeSupplierApprovals' => 'revoke_supplier_approvals',
+        'revokeShopApprovals' => 'revoke_shop_approvals',
+        'viewProducts' => 'view_products',
+        'moderateProducts' => 'moderate_products',
+        'viewOrders' => 'view_orders',
+        'manageOrderDisputes' => 'manage_order_disputes',
+        'viewReports' => 'view_reports',
+        'viewPrivateDocuments' => 'view_private_documents',
+        'viewAuditLogs' => 'view_audit_logs',
+        'managePlatformAdmins' => 'manage_platform_admins',
+        'managePlatformSettings' => 'manage_platform_settings',
+        'manageProductCatalogSchema' => 'manage_product_catalog_schema',
+    ];
+
     /**
      * Register any application services.
      */
@@ -44,27 +77,14 @@ class AppServiceProvider extends ServiceProvider
             return $disk;
         });
 
-        $platformAdminAbility = static function (User $user): bool {
-            // Always check the current user status in the database.
-            $isActive = User::query()
-                ->whereKey($user->getKey())
-                ->where('status', 'active')
-                ->exists();
+        $resolver = app(PlatformPermissionResolver::class);
 
-            if (! $isActive) {
-                return false;
-            }
+        foreach (self::PLATFORM_ABILITY_MAP as $gateName => $permissionCode) {
+            $check = static fn (User $user): bool => $resolver->hasPermission($user, $permissionCode);
 
-            return DB::table('platform_role_assignments')
-                ->where('user_id', $user->getKey())
-                ->where('role_code', 'platform_admin')
-                ->whereNull('revoked_at')
-                ->exists();
-        };
-
-        Gate::define('reviewSupplierApprovals', $platformAdminAbility);
-        Gate::define('manageUsers', $platformAdminAbility);
-        Gate::define('manageBusinessCategories', $platformAdminAbility);
+            Gate::define($gateName, $check);
+            Gate::define($permissionCode, $check);
+        }
 
         Scramble::afterOpenApiGenerated(
             new ApplyCommercialInputBounds,

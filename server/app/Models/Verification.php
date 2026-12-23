@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'verification_type_code',
@@ -94,6 +95,14 @@ class Verification extends Model
             User::class,
             'reviewed_by_user_id',
         );
+    }
+
+    /**
+     * سجل انتقالات وحالات هذا الاعتماد.
+     */
+    public function events(): HasMany
+    {
+        return $this->hasMany(VerificationEvent::class);
     }
 
     /**

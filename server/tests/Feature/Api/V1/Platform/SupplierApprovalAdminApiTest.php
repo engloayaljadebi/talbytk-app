@@ -6,6 +6,7 @@ use App\Models\Business;
 use App\Models\User;
 use App\Models\Verification;
 use Database\Seeders\BusinessCapabilitySeeder;
+use Database\Seeders\PlatformRbacSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
@@ -21,7 +22,10 @@ final class SupplierApprovalAdminApiTest extends TestCase
     {
         parent::setUp();
 
-        $this->seed(BusinessCapabilitySeeder::class);
+        $this->seed([
+            BusinessCapabilitySeeder::class,
+            PlatformRbacSeeder::class,
+        ]);
     }
 
     public function test_guest_cannot_read_supplier_approval_queue(): void

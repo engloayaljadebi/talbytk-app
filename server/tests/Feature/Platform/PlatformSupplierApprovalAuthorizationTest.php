@@ -22,6 +22,8 @@ class PlatformSupplierApprovalAuthorizationTest extends TestCase
     {
         parent::setUp();
 
+        $this->seed(\Database\Seeders\PlatformRbacSeeder::class);
+
         $this->seed(BusinessCapabilitySeeder::class);
         $this->seed(BusinessRoleSeeder::class);
     }

@@ -27,6 +27,8 @@ class DatabaseSeeder extends Seeder
             BusinessRoleSeeder::class,
             BusinessCapabilitySeeder::class,
             BusinessCategorySeeder::class,
+            PlatformRbacSeeder::class,
+            PlatformSettingsSeeder::class,
         ]);
     }
 }

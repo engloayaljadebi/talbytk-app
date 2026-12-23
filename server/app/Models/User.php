@@ -133,10 +133,7 @@ class User extends Authenticatable implements FilamentUser, HasName
     public function canAccessPanel(Panel $panel): bool
     {
         return $panel->getId() === 'admin'
-            && (
-                Gate::forUser($this)->allows('reviewSupplierApprovals')
-                || Gate::forUser($this)->allows('manageUsers')
-            );
+            && Gate::forUser($this)->allows('access_platform_panel');
     }
 
     public function getFilamentName(): string

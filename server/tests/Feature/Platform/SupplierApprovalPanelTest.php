@@ -24,6 +24,8 @@ class SupplierApprovalPanelTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->seed(\Database\Seeders\PlatformRbacSeeder::class);
         Filament::setCurrentPanel(Filament::getPanel('admin'));
         $this->seed(BusinessCapabilitySeeder::class);
     }

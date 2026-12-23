@@ -24,6 +24,8 @@ final class AdminUserUpdateTest extends TestCase
     {
         parent::setUp();
 
+        $this->seed(\Database\Seeders\PlatformRbacSeeder::class);
+
         $database = DB::selectOne(
             'SELECT current_database() AS name'
         )->name;

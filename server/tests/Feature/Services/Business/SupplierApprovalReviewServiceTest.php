@@ -3,13 +3,14 @@
 namespace Tests\Feature\Services\Business;
 
 use App\Models\Business;
+use App\Models\PlatformRoleAssignment;
 use App\Models\User;
 use App\Models\Verification;
 use App\Services\Business\SupplierApprovalReviewService;
 use Database\Seeders\BusinessCapabilitySeeder;
+use Database\Seeders\PlatformRbacSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Gate;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Tests\TestCase;
 
@@ -23,18 +24,20 @@ class SupplierApprovalReviewServiceTest extends TestCase
     {
         parent::setUp();
 
-        $this->seed(BusinessCapabilitySeeder::class);
+        $this->seed([
+            BusinessCapabilitySeeder::class,
+            PlatformRbacSeeder::class,
+        ]);
 
         $this->reviewer = User::factory()->create([
             'status' => 'active',
         ]);
 
-        // Test-only authorization fixture.
-        // Production administrator assignment must be independent.
-        Gate::define(
-            'reviewSupplierApprovals',
-            fn (User $user): bool => $user->is($this->reviewer),
-        );
+        PlatformRoleAssignment::query()->create([
+            'user_id' => $this->reviewer->id,
+            'role_code' => 'platform_admin',
+            'granted_at' => now()->subMinute(),
+        ]);
     }
 
     public function test_authorized_approval_activates_supplier_and_records_reviewer(): void

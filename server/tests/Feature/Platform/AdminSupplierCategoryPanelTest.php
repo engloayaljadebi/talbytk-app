@@ -8,6 +8,7 @@ use App\Models\BusinessCategory;
 use App\Models\User;
 use Database\Seeders\BusinessCapabilitySeeder;
 use Database\Seeders\BusinessRoleSeeder;
+use Database\Seeders\PlatformRbacSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -21,6 +22,8 @@ class AdminSupplierCategoryPanelTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->seed(PlatformRbacSeeder::class);
 
         if (
             DB::connection()->getDatabaseName() !== 'talbytk_testing'
@@ -68,23 +71,23 @@ class AdminSupplierCategoryPanelTest extends TestCase
         $this->assertDatabaseHas('verifications', [
             'business_id' => $business->id,
             'verification_type_code' => 'supplier_approval',
-            'status' => 'approved',
+            'status' => 'pending',
         ]);
 
         $this->assertDatabaseHas('verifications', [
             'business_id' => $business->id,
             'verification_type_code' => 'shop_approval',
-            'status' => 'approved',
+            'status' => 'pending',
         ]);
 
-        $this->assertTrue(
+        $this->assertFalse(
             $business->capabilities()
                 ->where('business_capabilities.code', 'supplier')
                 ->wherePivotNull('disabled_at')
                 ->exists()
         );
 
-        $this->assertTrue(
+        $this->assertFalse(
             $business->capabilities()
                 ->where('business_capabilities.code', 'shop')
                 ->wherePivotNull('disabled_at')

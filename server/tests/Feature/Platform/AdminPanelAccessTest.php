@@ -4,6 +4,7 @@ namespace Tests\Feature\Platform;
 
 use App\Filament\Pages\Auth\AdminLogin;
 use App\Models\User;
+use Database\Seeders\PlatformRbacSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -18,6 +19,7 @@ class AdminPanelAccessTest extends TestCase
     {
         parent::setUp();
 
+        $this->seed(PlatformRbacSeeder::class);
         Filament::setCurrentPanel(Filament::getPanel('admin'));
     }
 

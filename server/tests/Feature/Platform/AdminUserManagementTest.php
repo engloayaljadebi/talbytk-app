@@ -11,6 +11,7 @@ use App\Services\Platform\AdminUserCreationService;
 use App\Services\User\UserProfileService;
 use Database\Seeders\BusinessCapabilitySeeder;
 use Database\Seeders\BusinessRoleSeeder;
+use Database\Seeders\PlatformRbacSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -30,6 +31,8 @@ final class AdminUserManagementTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->seed(PlatformRbacSeeder::class);
 
         $actual = DB::selectOne(
             'SELECT current_database() AS name'
@@ -62,7 +65,7 @@ final class AdminUserManagementTest extends TestCase
         );
     }
 
-    public function test_admin_can_create_shop_account_with_business_and_approved_capabilities(): void
+    public function test_admin_can_create_shop_account_with_pending_approvals(): void
     {
         $admin = $this->loginAdmin();
 
@@ -128,22 +131,22 @@ final class AdminUserManagementTest extends TestCase
         $this->assertDatabaseHas('verifications', [
             'business_id' => $businessId,
             'verification_type_code' => 'shop_approval',
-            'status' => 'approved',
+            'status' => 'pending',
         ]);
 
         $this->assertDatabaseHas('verifications', [
             'business_id' => $businessId,
             'verification_type_code' => 'supplier_approval',
-            'status' => 'approved',
+            'status' => 'pending',
         ]);
 
-        $this->assertDatabaseHas('business_capability_assignments', [
+        $this->assertDatabaseMissing('business_capability_assignments', [
             'business_id' => $businessId,
             'capability_code' => 'supplier',
             'disabled_at' => null,
         ]);
 
-        $this->assertDatabaseHas('business_capability_assignments', [
+        $this->assertDatabaseMissing('business_capability_assignments', [
             'business_id' => $businessId,
             'capability_code' => 'shop',
             'disabled_at' => null,
