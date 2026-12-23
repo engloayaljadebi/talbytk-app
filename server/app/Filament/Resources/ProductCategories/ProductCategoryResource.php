@@ -237,6 +237,31 @@ final class ProductCategoryResource extends Resource
                             $action->halt();
                         }
                     }),
+
+                Action::make('deleteUnused')
+                    ->label('حذف')
+                    ->icon('heroicon-o-trash')
+                    ->color('danger')
+                    ->requiresConfirmation()
+                    ->modalHeading('حذف تصنيف منتج غير مستخدم')
+                    ->modalDescription('لا يمكن الحذف إلا إذا كان التصنيف فارغاً تماماً (بدون فروع أو منتجات أو خصائص).')
+                    ->visible(fn (ProductCategory $record): bool => self::canView($record)
+                        && (int) ($record->products_count ?? 0) === 0
+                        && (int) ($record->children_count ?? 0) === 0)
+                    ->authorize(fn (ProductCategory $record): bool => self::canView($record))
+                    ->action(function (ProductCategory $record, Action $action): void {
+                        $actor = Filament::auth()->user();
+                        abort_unless($actor instanceof User && Gate::forUser($actor)->allows('manage_product_catalog_schema'), 403);
+
+                        try {
+                            app(ProductCategoryService::class)->deleteUnused($actor, $record);
+
+                            Notification::make()->success()->title('تم حذف التصنيف غير المستخدم بنجاح')->send();
+                        } catch (ValidationException|AuthorizationException $exception) {
+                            self::notifyFailure($exception);
+                            $action->halt();
+                        }
+                    }),
             ])
             ->toolbarActions([]);
     }

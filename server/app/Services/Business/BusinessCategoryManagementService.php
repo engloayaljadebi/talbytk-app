@@ -4,6 +4,7 @@ namespace App\Services\Business;
 
 use App\Models\BusinessCategory;
 use App\Models\User;
+use App\Services\Platform\AdminAuditLogService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
@@ -314,5 +315,69 @@ final class BusinessCategoryManagementService
 
             return BusinessCategory::query()->create($data);
         });
+    }
+
+    /**
+     * Permanently deletes a BusinessCategory only when it has zero children,
+     * zero assigned businesses, zero settings, zero product categories, and
+     * zero product attributes.
+     */
+    public function deleteUnused(User $admin, BusinessCategory $category, ?string $reason = null): void
+    {
+        Gate::forUser($admin)->authorize('manageBusinessCategories');
+
+        DB::transaction(function () use ($admin, $category, $reason): void {
+            DB::select('SELECT pg_advisory_xact_lock(2301, 20261023)');
+
+            $record = BusinessCategory::query()
+                ->whereKey($category->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($record->children()->exists()) {
+                throw ValidationException::withMessages([
+                    'category' => 'لا يمكن حذف فئة تحتوي على فئات فرعية.',
+                ]);
+            }
+
+            if (DB::table('business_category_assignments')->where('category_id', $record->id)->exists()) {
+                throw ValidationException::withMessages([
+                    'category' => 'لا يمكن حذف فئة مرتبطة بأنشطة تجارية.',
+                ]);
+            }
+
+            if (DB::table('business_category_settings')->where('business_category_id', $record->id)->exists()) {
+                throw ValidationException::withMessages([
+                    'category' => 'لا يمكن حذف فئة تحتوي على إعدادات مخصصة.',
+                ]);
+            }
+
+            if (DB::table('product_categories')->where('business_category_id', $record->id)->exists()) {
+                throw ValidationException::withMessages([
+                    'category' => 'لا يمكن حذف فئة تحتوي على تصنيفات منتجات.',
+                ]);
+            }
+
+            if (DB::table('product_attributes')->where('business_category_id', $record->id)->exists()) {
+                throw ValidationException::withMessages([
+                    'category' => 'لا يمكن حذف فئة تحتوي على خصائص منتجات.',
+                ]);
+            }
+
+            $before = $record->only(['code', 'name_ar', 'parent_id', 'is_active']);
+            $id = (string) $record->id;
+            $record->delete();
+
+            app(AdminAuditLogService::class)->record(
+                actor: $admin,
+                action: 'business_category.deleted',
+                targetType: BusinessCategory::class,
+                targetId: $id,
+                outcome: 'succeeded',
+                reason: $reason,
+                changes: ['before' => $before],
+                allowedKeys: ['code', 'name_ar', 'parent_id', 'is_active'],
+            );
+        }, 3);
     }
 }

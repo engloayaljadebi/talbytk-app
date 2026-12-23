@@ -330,6 +330,50 @@ final class BusinessCategoryResource extends Resource
                             $action->halt();
                         }
                     }),
+
+                Action::make('deleteUnused')
+                    ->label('حذف')
+                    ->icon('heroicon-o-trash')
+                    ->color('danger')
+                    ->requiresConfirmation()
+                    ->modalHeading('حذف فئة نشاط غير مستخدمة')
+                    ->modalDescription('لا يمكن الحذف إلا إذا كانت الفئة فارغة تماماً (بدون فروع أو أنشطة أو إعدادات أو تصنيفات منتجات).')
+                    ->visible(fn (BusinessCategory $record): bool => self::canView($record)
+                        && (int) ($record->businesses_count ?? 0) === 0
+                        && (int) ($record->children_count ?? 0) === 0)
+                    ->authorize(fn (BusinessCategory $record): bool => self::canView($record))
+                    ->schema([
+                        Textarea::make('reason')
+                            ->label('سبب الحذف (اختياري)')
+                            ->rows(2)
+                            ->maxLength(500),
+                    ])
+                    ->action(function (BusinessCategory $record, array $data, Action $action): void {
+                        $actor = Filament::auth()->user();
+                        abort_unless($actor instanceof User && Gate::forUser($actor)->allows('manageBusinessCategories'), 403);
+
+                        try {
+                            app(BusinessCategoryManagementService::class)->deleteUnused(
+                                $actor,
+                                $record,
+                                isset($data['reason']) && trim((string) $data['reason']) !== ''
+                                    ? trim((string) $data['reason'])
+                                    : null,
+                            );
+
+                            Notification::make()->success()->title('تم حذف الفئة غير المستخدمة بنجاح')->send();
+                        } catch (ValidationException|AuthorizationException $exception) {
+                            $body = $exception->getMessage();
+                            if ($exception instanceof ValidationException) {
+                                $messages = $exception->errors();
+                                $first = reset($messages);
+                                $body = is_array($first) ? (string) reset($first) : $body;
+                            }
+
+                            Notification::make()->danger()->title('تعذر حذف الفئة')->body($body)->send();
+                            $action->halt();
+                        }
+                    }),
             ])
             ->toolbarActions([]);
     }

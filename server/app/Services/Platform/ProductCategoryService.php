@@ -258,6 +258,57 @@ final class ProductCategoryService
         }, 3);
     }
 
+    /**
+     * Permanently deletes a ProductCategory only when it has zero children,
+     * zero products (including soft-deleted), and zero scoped attributes.
+     */
+    public function deleteUnused(User $actor, ProductCategory $target, ?string $reason = null): void
+    {
+        $this->runAudited(
+            $actor,
+            'product_category.deleted',
+            (string) $target->id,
+            function () use ($actor, $target, $reason): void {
+                $this->acquireTreeLock();
+
+                $category = ProductCategory::query()->whereKey($target->id)->lockForUpdate()->firstOrFail();
+
+                if ($category->children()->exists()) {
+                    throw ValidationException::withMessages([
+                        'category' => 'لا يمكن حذف تصنيف يحتوي على تصنيفات فرعية.',
+                    ]);
+                }
+
+                if (Product::query()->withTrashed()->where('product_category_id', $category->id)->exists()) {
+                    throw ValidationException::withMessages([
+                        'category' => 'لا يمكن حذف تصنيف مرتبط بمنتجات قائمة أو محذوفة.',
+                    ]);
+                }
+
+                if ($category->attributes()->exists()) {
+                    throw ValidationException::withMessages([
+                        'category' => 'لا يمكن حذف تصنيف مرتبط بخصائص منتجات.',
+                    ]);
+                }
+
+                $before = $category->only(['business_category_id', 'parent_id', 'code', 'name_ar', 'is_active']);
+                $id = (string) $category->id;
+                $category->delete();
+
+                $this->audit->record(
+                    actor: $actor,
+                    action: 'product_category.deleted',
+                    targetType: ProductCategory::class,
+                    targetId: $id,
+                    outcome: 'succeeded',
+                    reason: $reason,
+                    changes: ['before' => $before],
+                    allowedKeys: ['business_category_id', 'parent_id', 'code', 'name_ar', 'is_active'],
+                );
+            },
+        );
+    }
+
     private function assertValidParent(string $sectorId, string $parentId, ?string $movingCategoryId): void
     {
         $parent = ProductCategory::query()->whereKey($parentId)->lockForUpdate()->first();
