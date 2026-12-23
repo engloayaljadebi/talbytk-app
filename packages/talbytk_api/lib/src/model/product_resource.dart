@@ -85,7 +85,7 @@ abstract class ProductResource implements Built<ProductResource, ProductResource
   num get rating;
 
   @BuiltValueField(wireName: r'product_category_id')
-  String get productCategoryId;
+  String? get productCategoryId;
 
   @BuiltValueField(wireName: r'product_category_name')
   String? get productCategoryName;
@@ -203,9 +203,9 @@ class _$ProductResourceSerializer implements PrimitiveSerializer<ProductResource
       specifiedType: const FullType(num),
     );
     yield r'product_category_id';
-    yield serializers.serialize(
+    yield object.productCategoryId == null ? null : serializers.serialize(
       object.productCategoryId,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType.nullable(String),
     );
     if (object.productCategoryName != null) {
       yield r'product_category_name';
@@ -372,8 +372,9 @@ class _$ProductResourceSerializer implements PrimitiveSerializer<ProductResource
         case r'product_category_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
           result.productCategoryId = valueDes;
           break;
         case r'product_category_name':

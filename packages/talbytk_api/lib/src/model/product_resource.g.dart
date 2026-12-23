@@ -40,7 +40,7 @@ class _$ProductResource extends ProductResource {
   @override
   final num rating;
   @override
-  final String productCategoryId;
+  final String? productCategoryId;
   @override
   final String? productCategoryName;
   @override
@@ -70,7 +70,7 @@ class _$ProductResource extends ProductResource {
       required this.colors,
       required this.discount,
       required this.rating,
-      required this.productCategoryId,
+      this.productCategoryId,
       this.productCategoryName,
       this.attributes,
       this.createdAt,
@@ -338,8 +338,7 @@ class ProductResourceBuilder
                 discount, r'ProductResource', 'discount'),
             rating: BuiltValueNullFieldError.checkNotNull(
                 rating, r'ProductResource', 'rating'),
-            productCategoryId: BuiltValueNullFieldError.checkNotNull(
-                productCategoryId, r'ProductResource', 'productCategoryId'),
+            productCategoryId: productCategoryId,
             productCategoryName: productCategoryName,
             attributes: _attributes?.build(),
             createdAt: createdAt,

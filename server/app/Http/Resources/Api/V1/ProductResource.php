@@ -69,7 +69,7 @@ class ProductResource extends JsonResource
             'discount' => (float) $this->discount,
             'rating' => (float) $this->rating,
 
-            /** @format uuid */
+            /** @var string|null */
             'product_category_id' => $this->product_category_id,
 
             /** @var string|null */
