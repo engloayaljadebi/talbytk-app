@@ -9,6 +9,7 @@ use App\Filament\Resources\Businesses\Pages\ViewBusiness;
 use App\Filament\Resources\Businesses\RelationManagers\ContactsRelationManager;
 use App\Filament\Resources\Businesses\RelationManagers\LocationsRelationManager;
 use App\Filament\Resources\Businesses\RelationManagers\MembershipsRelationManager;
+use App\Filament\Resources\Businesses\RelationManagers\SettingsRelationManager;
 use App\Filament\Resources\Businesses\RelationManagers\VerificationsRelationManager;
 use App\Models\Business;
 use App\Models\BusinessCategory;
@@ -266,6 +267,7 @@ final class BusinessResource extends Resource
             LocationsRelationManager::class,
             ContactsRelationManager::class,
             MembershipsRelationManager::class,
+            SettingsRelationManager::class,
             VerificationsRelationManager::class,
         ];
     }
