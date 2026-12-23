@@ -98,7 +98,7 @@ void main() {
             attributes: attrs,
             values: const {},
             filterMode: true,
-            onChanged: (_, __) {},
+            onChanged: (_, _) {},
           ),
         ),
       ),
