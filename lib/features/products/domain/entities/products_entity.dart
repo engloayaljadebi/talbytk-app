@@ -40,6 +40,8 @@ class ProductEntity {
     this.syncError,
     this.createdAt,
     this.updatedAt,
+    this.productCategoryId,
+    this.productCategoryName,
   });
 
   /// معرف ثابت يُنشأ على الجهاز ويُستخدم محليًا وسحابيًا.
@@ -83,6 +85,8 @@ class ProductEntity {
 
   final DateTime? createdAt;
   final DateTime? updatedAt;
+  final String? productCategoryId;
+  final String? productCategoryName;
 
   /// يحدد هل المنتج يحتاج إلى إرسال أو إعادة محاولة المزامنة.
   bool get needsSync => syncStatus != ProductSyncStatus.synced;
