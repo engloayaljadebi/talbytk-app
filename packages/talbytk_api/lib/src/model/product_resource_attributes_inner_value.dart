@@ -3,7 +3,9 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:built_collection/built_collection.dart';
 import 'package:talbytk_api/src/model/product_resource_attributes_inner_value_any_of.dart';
+import 'package:built_value/json_object.dart';
 import 'dart:core';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
@@ -19,7 +21,7 @@ part 'product_resource_attributes_inner_value.g.dart';
 /// * [labelAr] 
 @BuiltValue()
 abstract class ProductResourceAttributesInnerValue implements Built<ProductResourceAttributesInnerValue, ProductResourceAttributesInnerValueBuilder> {
-  /// Any Of [ProductResourceAttributesInnerValueAnyOf], [String], [bool], [num]
+  /// Any Of [BuiltList<JsonObject>], [ProductResourceAttributesInnerValueAnyOf], [String], [bool], [num]
   AnyOf get anyOf;
 
   ProductResourceAttributesInnerValue._();
@@ -65,7 +67,7 @@ class _$ProductResourceAttributesInnerValueSerializer implements PrimitiveSerial
   }) {
     final result = ProductResourceAttributesInnerValueBuilder();
     Object? anyOfDataSrc;
-    final targetType = const FullType(AnyOf, [FullType(String), FullType(num), FullType(bool), FullType(ProductResourceAttributesInnerValueAnyOf), ]);
+    final targetType = const FullType(AnyOf, [FullType(String), FullType(num), FullType(bool), FullType(ProductResourceAttributesInnerValueAnyOf), FullType(BuiltList, [FullType.nullable(JsonObject)]), ]);
     anyOfDataSrc = serialized;
     result.anyOf = serializers.deserialize(anyOfDataSrc, specifiedType: targetType) as AnyOf;
     return result.build();

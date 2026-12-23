@@ -92,7 +92,7 @@ class _$CatalogSchemaAttributes200ResponseDataInner
   @override
   final String dataType;
   @override
-  final String unit;
+  final String? unit;
   @override
   final bool isRequired;
   @override
@@ -114,7 +114,7 @@ class _$CatalogSchemaAttributes200ResponseDataInner
       required this.code,
       required this.nameAr,
       required this.dataType,
-      required this.unit,
+      this.unit,
       required this.isRequired,
       required this.isFilterable,
       required this.scope,
@@ -277,8 +277,7 @@ class CatalogSchemaAttributes200ResponseDataInnerBuilder
                 r'CatalogSchemaAttributes200ResponseDataInner', 'nameAr'),
             dataType: BuiltValueNullFieldError.checkNotNull(dataType,
                 r'CatalogSchemaAttributes200ResponseDataInner', 'dataType'),
-            unit: BuiltValueNullFieldError.checkNotNull(
-                unit, r'CatalogSchemaAttributes200ResponseDataInner', 'unit'),
+            unit: unit,
             isRequired: BuiltValueNullFieldError.checkNotNull(isRequired,
                 r'CatalogSchemaAttributes200ResponseDataInner', 'isRequired'),
             isFilterable: BuiltValueNullFieldError.checkNotNull(isFilterable,

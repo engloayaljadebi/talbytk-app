@@ -17,7 +17,7 @@ part 'product_resource_attributes_inner_value_any_of.g.dart';
 @BuiltValue()
 abstract class ProductResourceAttributesInnerValueAnyOf implements Built<ProductResourceAttributesInnerValueAnyOf, ProductResourceAttributesInnerValueAnyOfBuilder> {
   @BuiltValueField(wireName: r'id')
-  String get id;
+  String? get id;
 
   @BuiltValueField(wireName: r'code')
   String? get code;
@@ -49,9 +49,9 @@ class _$ProductResourceAttributesInnerValueAnyOfSerializer implements PrimitiveS
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'id';
-    yield serializers.serialize(
+    yield object.id == null ? null : serializers.serialize(
       object.id,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType.nullable(String),
     );
     yield r'code';
     yield object.code == null ? null : serializers.serialize(
@@ -89,8 +89,9 @@ class _$ProductResourceAttributesInnerValueAnyOfSerializer implements PrimitiveS
         case r'id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
           result.id = valueDes;
           break;
         case r'code':

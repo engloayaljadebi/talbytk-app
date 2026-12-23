@@ -9,7 +9,7 @@ part of 'product_resource_attributes_inner_value_any_of.dart';
 class _$ProductResourceAttributesInnerValueAnyOf
     extends ProductResourceAttributesInnerValueAnyOf {
   @override
-  final String id;
+  final String? id;
   @override
   final String? code;
   @override
@@ -22,7 +22,7 @@ class _$ProductResourceAttributesInnerValueAnyOf
           ._build();
 
   _$ProductResourceAttributesInnerValueAnyOf._(
-      {required this.id, this.code, this.labelAr})
+      {this.id, this.code, this.labelAr})
       : super._();
   @override
   ProductResourceAttributesInnerValueAnyOf rebuild(
@@ -114,8 +114,7 @@ class ProductResourceAttributesInnerValueAnyOfBuilder
   _$ProductResourceAttributesInnerValueAnyOf _build() {
     final _$result = _$v ??
         _$ProductResourceAttributesInnerValueAnyOf._(
-          id: BuiltValueNullFieldError.checkNotNull(
-              id, r'ProductResourceAttributesInnerValueAnyOf', 'id'),
+          id: id,
           code: code,
           labelAr: labelAr,
         );

@@ -13,7 +13,7 @@ class _$CatalogSchemaCategories200ResponseAnyOfDataInner
   @override
   final String businessCategoryId;
   @override
-  final String parentId;
+  final String? parentId;
   @override
   final String code;
   @override
@@ -32,7 +32,7 @@ class _$CatalogSchemaCategories200ResponseAnyOfDataInner
   _$CatalogSchemaCategories200ResponseAnyOfDataInner._(
       {required this.id,
       required this.businessCategoryId,
-      required this.parentId,
+      this.parentId,
       required this.code,
       required this.nameAr,
       required this.sortOrder})
@@ -159,8 +159,7 @@ class CatalogSchemaCategories200ResponseAnyOfDataInnerBuilder
               businessCategoryId,
               r'CatalogSchemaCategories200ResponseAnyOfDataInner',
               'businessCategoryId'),
-          parentId: BuiltValueNullFieldError.checkNotNull(parentId,
-              r'CatalogSchemaCategories200ResponseAnyOfDataInner', 'parentId'),
+          parentId: parentId,
           code: BuiltValueNullFieldError.checkNotNull(code,
               r'CatalogSchemaCategories200ResponseAnyOfDataInner', 'code'),
           nameAr: BuiltValueNullFieldError.checkNotNull(nameAr,

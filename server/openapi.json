@@ -4010,7 +4010,10 @@
                                                                 "type": "string"
                                                             },
                                                             "parent_id": {
-                                                                "type": "string"
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
                                                             },
                                                             "code": {
                                                                 "type": "string"
@@ -4115,7 +4118,10 @@
                                                         "type": "string"
                                                     },
                                                     "unit": {
-                                                        "type": "string"
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
                                                     },
                                                     "is_required": {
                                                         "type": "boolean"
@@ -9574,6 +9580,9 @@
                                             "type": "string"
                                         },
                                         {
+                                            "type": "null"
+                                        },
+                                        {
                                             "type": "number"
                                         },
                                         {
@@ -9583,7 +9592,10 @@
                                             "type": "object",
                                             "properties": {
                                                 "id": {
-                                                    "type": "string"
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
                                                 },
                                                 "code": {
                                                     "type": [
@@ -9605,7 +9617,8 @@
                                             ]
                                         },
                                         {
-                                            "type": "null"
+                                            "type": "array",
+                                            "items": {}
                                         }
                                     ]
                                 }

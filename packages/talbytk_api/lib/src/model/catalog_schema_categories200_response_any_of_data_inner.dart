@@ -26,7 +26,7 @@ abstract class CatalogSchemaCategories200ResponseAnyOfDataInner implements Built
   String get businessCategoryId;
 
   @BuiltValueField(wireName: r'parent_id')
-  String get parentId;
+  String? get parentId;
 
   @BuiltValueField(wireName: r'code')
   String get code;
@@ -71,9 +71,9 @@ class _$CatalogSchemaCategories200ResponseAnyOfDataInnerSerializer implements Pr
       specifiedType: const FullType(String),
     );
     yield r'parent_id';
-    yield serializers.serialize(
+    yield object.parentId == null ? null : serializers.serialize(
       object.parentId,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType.nullable(String),
     );
     yield r'code';
     yield serializers.serialize(
@@ -130,8 +130,9 @@ class _$CatalogSchemaCategories200ResponseAnyOfDataInnerSerializer implements Pr
         case r'parent_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
           result.parentId = valueDes;
           break;
         case r'code':

@@ -37,7 +37,7 @@ abstract class CatalogSchemaAttributes200ResponseDataInner implements Built<Cata
   String get dataType;
 
   @BuiltValueField(wireName: r'unit')
-  String get unit;
+  String? get unit;
 
   @BuiltValueField(wireName: r'is_required')
   bool get isRequired;
@@ -96,9 +96,9 @@ class _$CatalogSchemaAttributes200ResponseDataInnerSerializer implements Primiti
       specifiedType: const FullType(String),
     );
     yield r'unit';
-    yield serializers.serialize(
+    yield object.unit == null ? null : serializers.serialize(
       object.unit,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType.nullable(String),
     );
     yield r'is_required';
     yield serializers.serialize(
@@ -174,8 +174,9 @@ class _$CatalogSchemaAttributes200ResponseDataInnerSerializer implements Primiti
         case r'unit':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
           result.unit = valueDes;
           break;
         case r'is_required':
