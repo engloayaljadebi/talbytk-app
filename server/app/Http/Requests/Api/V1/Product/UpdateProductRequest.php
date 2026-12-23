@@ -34,7 +34,11 @@ class UpdateProductRequest extends FormRequest
 
             'name' => ['required', 'string', 'max:200'],
             'description' => ['nullable', 'string', 'max:5000'],
-            'category' => ['required', 'string', 'max:150'],
+            'category' => ['required_without:product_category_id', 'nullable', 'string', 'max:150'],
+            'product_category_id' => ['sometimes', 'nullable', 'uuid', 'exists:product_categories,id'],
+            'attributes' => ['sometimes', 'nullable', 'array'],
+            'attributes.*.attribute_id' => ['required_with:attributes', 'uuid', 'exists:product_attributes,id'],
+            'attributes.*.value' => ['present'],
             'brand' => ['nullable', 'string', 'max:150'],
 
             'price' => ['required', 'numeric', 'gt:0'],

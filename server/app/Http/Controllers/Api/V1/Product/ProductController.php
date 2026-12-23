@@ -34,6 +34,10 @@ class ProductController extends Controller
         $products = $this->discoveryService->getDiscoverableProducts(
             $request->user(),
             (int) $request->validated('per_page', 20),
+            [
+                'product_category_id' => $request->validated('product_category_id'),
+                'attributes' => $request->validated('attributes', []),
+            ],
         );
 
         return ProductResource::collection($products);

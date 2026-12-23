@@ -4,12 +4,17 @@ namespace App\Services\Product;
 
 use App\Models\Business;
 use App\Models\Product;
+use App\Models\ProductAttribute;
+use App\Models\ProductCategory;
 use App\Models\User;
 use App\Services\Business\BusinessAccessService;
+use App\Services\Platform\ProductAttributeService;
+use App\Services\Platform\ProductCategoryService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Throwable;
@@ -18,6 +23,8 @@ class ProductMutationService
 {
     public function __construct(
         private readonly BusinessAccessService $businessAccessService,
+        private readonly ProductCategoryService $productCategoryService,
+        private readonly ProductAttributeService $productAttributeService,
     ) {}
 
     public function update(
@@ -63,8 +70,16 @@ class ProductMutationService
                 $attributes['description'] ?? null,
             );
 
+            $productCategory = null;
+            if (array_key_exists('product_category_id', $attributes)) {
+                $catId = $attributes['product_category_id'];
+                $productCategory = is_string($catId) && $catId !== ''
+                    ? ProductCategory::query()->findOrFail($catId)
+                    : null;
+            }
+
             $product->category = trim(
-                (string) $attributes['category'],
+                (string) ($attributes['category'] ?? ($productCategory?->name_ar ?? $product->category)),
             );
 
             $product->brand = trim(
@@ -87,7 +102,48 @@ class ProductMutationService
             $product->version = ((int) $product->version) + 1;
             $product->save();
 
-            return $this->loadRelations($product);
+            if (array_key_exists('product_category_id', $attributes)) {
+                $product = $this->productCategoryService->assignToProduct(
+                    $business,
+                    $product,
+                    $productCategory,
+                );
+            }
+
+            $rawAttributeEntries = is_array($attributes['attributes'] ?? null)
+                ? $attributes['attributes']
+                : [];
+            if ($rawAttributeEntries !== []) {
+                $attrIds = array_values(array_unique(array_map(
+                    static fn (array $entry): string => (string) $entry['attribute_id'],
+                    $rawAttributeEntries,
+                )));
+                $attrMap = ProductAttribute::query()
+                    ->whereIn('id', $attrIds)
+                    ->get()
+                    ->keyBy('id');
+
+                foreach ($rawAttributeEntries as $entry) {
+                    $attrModel = $attrMap->get((string) $entry['attribute_id']);
+                    if ($attrModel === null) {
+                        throw ValidationException::withMessages([
+                            'attributes' => 'إحدى الخصائص المحددة غير موجودة.',
+                        ]);
+                    }
+
+                    $this->productAttributeService->setProductValue(
+                        $product,
+                        $attrModel,
+                        $entry['value'],
+                    );
+                }
+            }
+
+            return $this->loadRelations(
+                $product,
+                includeCategory: array_key_exists('product_category_id', $attributes) || $product->product_category_id !== null,
+                includeAttributes: $rawAttributeEntries !== [],
+            );
         });
     }
 
@@ -371,6 +427,17 @@ class ProductMutationService
         }
 
         if (
+            array_key_exists('product_category_id', $attributes)
+            && (string) ($product->product_category_id ?? '') !== (string) ($attributes['product_category_id'] ?? '')
+        ) {
+            return false;
+        }
+
+        if (is_array($attributes['attributes'] ?? null) && $attributes['attributes'] !== []) {
+            return false;
+        }
+
+        if (
             $removeImage
             && $product->image_url !== null
             && trim((string) $product->image_url) !== ''
@@ -430,10 +497,23 @@ class ProductMutationService
 
     private function loadRelations(
         Product $product,
+        bool $includeCategory = false,
+        bool $includeAttributes = false,
     ): Product {
-        return $product->loadMissing([
+        $relations = [
             'supplier:id,name',
             'supplier.locations',
-        ]);
+        ];
+
+        if ($includeCategory) {
+            $relations[] = 'productCategory:id,name_ar';
+        }
+
+        if ($includeAttributes) {
+            $relations[] = 'attributeValues.attribute';
+            $relations[] = 'attributeValues.option';
+        }
+
+        return $product->loadMissing($relations);
     }
 }

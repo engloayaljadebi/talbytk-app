@@ -33,6 +33,7 @@ use App\Http\Controllers\Api\V1\Order\SupplierOrderController;
 use App\Http\Controllers\Api\V1\Order\SupplierOrderFulfillmentController;
 use App\Http\Controllers\Api\V1\Order\SupplierOrderResponseController;
 use App\Http\Controllers\Api\V1\Platform\SupplierApprovalAdminController;
+use App\Http\Controllers\Api\V1\Product\CatalogSchemaController;
 use App\Http\Controllers\Api\V1\Product\ProductController;
 use Illuminate\Support\Facades\Route;
 
@@ -231,6 +232,14 @@ Route::prefix('v1')->group(function (): void {
         */
 
         Route::get('/products', [ProductController::class, 'index']);
+        Route::get(
+            '/businesses/{business}/product-categories',
+            [CatalogSchemaController::class, 'categories'],
+        )->whereUuid('business');
+        Route::get(
+            '/businesses/{business}/product-categories/{productCategory}/attributes',
+            [CatalogSchemaController::class, 'attributes'],
+        )->whereUuid(['business', 'productCategory']);
         Route::get(
             '/businesses/{business}/products',
             [ProductController::class, 'businessIndex'],
