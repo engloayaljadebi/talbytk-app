@@ -27,6 +27,8 @@ class ProductsMapper {
       serverVersion: resource.version,
       createdAt: _parseDateTime(resource.createdAt),
       updatedAt: _parseDateTime(resource.updatedAt),
+      productCategoryId: resource.productCategoryId,
+      productCategoryName: resource.productCategoryName,
     );
   }
 
@@ -85,6 +87,8 @@ class ProductsMapper {
       syncError: entity.syncError,
       createdAt: entity.createdAt,
       updatedAt: entity.updatedAt,
+      productCategoryId: entity.productCategoryId,
+      productCategoryName: entity.productCategoryName,
     );
   }
 
@@ -112,6 +116,8 @@ class ProductsMapper {
       syncError: model.syncError,
       createdAt: model.createdAt,
       updatedAt: model.updatedAt,
+      productCategoryId: model.productCategoryId,
+      productCategoryName: model.productCategoryName,
     );
   }
 }

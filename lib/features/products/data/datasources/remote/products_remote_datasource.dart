@@ -174,12 +174,18 @@ final class ProductsRemoteDataSource
 
     final normalizedBrand = product.brand.trim();
     final normalizedDescription = product.description.trim();
+    final normalizedProductCategoryId = product.productCategoryId?.trim();
 
     final response = await _apiClient.products.productStore(
       business: businessId,
       idempotencyKey: normalizedIdempotencyKey,
       name: productName,
       category: category,
+      productCategoryId:
+          normalizedProductCategoryId != null &&
+              normalizedProductCategoryId.isNotEmpty
+          ? normalizedProductCategoryId
+          : null,
       price: product.price,
       quantity: product.quantity,
       isAvailable: product.isAvailable,
@@ -234,12 +240,19 @@ final class ProductsRemoteDataSource
       throw ArgumentError('Product name and category are required.');
     }
 
+    final normalizedProductCategoryId = product.productCategoryId?.trim();
+
     final request = UpdateProductRequest(
       (builder) => builder
         ..expectedVersion = expectedVersion
         ..name = name
         ..description = description.isEmpty ? null : description
         ..category = category
+        ..productCategoryId =
+            normalizedProductCategoryId != null &&
+                normalizedProductCategoryId.isNotEmpty
+            ? normalizedProductCategoryId
+            : null
         ..brand = brand.isEmpty ? null : brand
         ..price = product.price
         ..quantity = product.quantity
