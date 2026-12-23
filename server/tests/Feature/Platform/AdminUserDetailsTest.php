@@ -7,6 +7,7 @@ namespace Tests\Feature\Platform;
 use App\Filament\Resources\Users\Pages\ManageUsers;
 use App\Filament\Resources\Users\UserResource;
 use App\Models\User;
+use Database\Seeders\PlatformRbacSeeder;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -22,7 +23,7 @@ final class AdminUserDetailsTest extends TestCase
     {
         parent::setUp();
 
-        $this->seed(\Database\Seeders\PlatformRbacSeeder::class);
+        $this->seed(PlatformRbacSeeder::class);
 
         $actual = DB::selectOne(
             'SELECT current_database() AS name'

@@ -8,6 +8,7 @@ use App\Models\Verification;
 use App\Services\Business\SupplierApprovalReviewService;
 use Database\Seeders\BusinessCapabilitySeeder;
 use Database\Seeders\BusinessRoleSeeder;
+use Database\Seeders\PlatformRbacSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -22,7 +23,7 @@ class PlatformSupplierApprovalAuthorizationTest extends TestCase
     {
         parent::setUp();
 
-        $this->seed(\Database\Seeders\PlatformRbacSeeder::class);
+        $this->seed(PlatformRbacSeeder::class);
 
         $this->seed(BusinessCapabilitySeeder::class);
         $this->seed(BusinessRoleSeeder::class);

@@ -6,6 +6,7 @@ use App\Filament\Resources\BusinessCategories\BusinessCategoryResource;
 use App\Filament\Resources\BusinessCategories\Pages\ManageBusinessCategories;
 use App\Models\BusinessCategory;
 use App\Models\User;
+use Database\Seeders\PlatformRbacSeeder;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -21,7 +22,7 @@ final class BusinessCategoryPanelTest extends TestCase
     {
         parent::setUp();
 
-        $this->seed(\Database\Seeders\PlatformRbacSeeder::class);
+        $this->seed(PlatformRbacSeeder::class);
 
         if (
             DB::connection()->getDatabaseName() !== 'talbytk_testing'

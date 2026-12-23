@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Business;
 use App\Models\User;
 use App\Services\Business\BusinessCategoryManagementService;
+use Database\Seeders\PlatformRbacSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -26,6 +27,8 @@ final class BusinessCategoryManagementTest extends TestCase
         ) {
             throw new \RuntimeException('Unsafe test database.');
         }
+
+        $this->seed(PlatformRbacSeeder::class);
     }
 
     public function test_admin_can_create_root_and_child_categories(): void

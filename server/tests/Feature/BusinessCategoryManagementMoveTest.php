@@ -6,6 +6,7 @@ use App\Models\Business;
 use App\Models\BusinessCategory;
 use App\Models\User;
 use App\Services\Business\BusinessCategoryManagementService;
+use Database\Seeders\PlatformRbacSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -27,6 +28,8 @@ final class BusinessCategoryManagementMoveTest extends TestCase
         ) {
             throw new \RuntimeException('Unsafe test database.');
         }
+
+        $this->seed(PlatformRbacSeeder::class);
     }
 
     public function test_admin_can_move_unused_leaf(): void
