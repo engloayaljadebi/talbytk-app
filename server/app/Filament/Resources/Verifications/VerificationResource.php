@@ -144,7 +144,8 @@ final class VerificationResource extends Resource
             ->with([
                 'business.contacts',
                 'business.locations',
-                'requestedBy',
+                'business.categories',
+                'requestedBy.contacts',
                 'reviewedBy',
                 'events.actor',
             ]);
@@ -157,31 +158,85 @@ final class VerificationResource extends Resource
                 ->label('نوع الاعتماد')
                 ->formatStateUsing(fn (string $state): string => self::typeLabel($state)),
             TextEntry::make('business.name')->label('النشاط'),
-            TextEntry::make('business.legal_name')->label('الاسم القانوني'),
-            TextEntry::make('business.description')->label('الوصف'),
+            TextEntry::make('business.legal_name')->label('الاسم القانوني')->placeholder('—'),
+            TextEntry::make('business.categories.name_ar')->label('فئة النشاط')->badge()->placeholder('—'),
+            TextEntry::make('business.description')->label('الوصف')->placeholder('—'),
             TextEntry::make('requestedBy.display_name')->label('مقدم الطلب'),
             TextEntry::make('requestedBy.username')->label('اسم المستخدم'),
+            TextEntry::make('requestedBy.status')->label('حالة حساب مقدم الطلب')->badge(),
             TextEntry::make('status')
                 ->label('الحالة')
+                ->badge()
                 ->formatStateUsing(fn (string $state): string => self::statusLabel($state)),
             TextEntry::make('requested_at')->label('تاريخ التقديم')->dateTime(),
+            RepeatableEntry::make('requestedBy.contacts')
+                ->label('وسائل اتصال مقدم الطلب')
+                ->schema([
+                    TextEntry::make('type')->label('النوع'),
+                    TextEntry::make('value')->label('القيمة'),
+                ])
+                ->columns(2)
+                ->columnSpanFull(),
             RepeatableEntry::make('business.contacts')
                 ->label('وسائل اتصال النشاط')
                 ->schema([
                     TextEntry::make('type')->label('النوع'),
                     TextEntry::make('value')->label('القيمة'),
-                    TextEntry::make('label')->label('الوصف'),
-                ]),
+                    TextEntry::make('label')->label('الوصف')->placeholder('—'),
+                ])
+                ->columns(3)
+                ->columnSpanFull(),
             RepeatableEntry::make('business.locations')
                 ->label('مواقع النشاط')
                 ->schema([
                     TextEntry::make('name')->label('الموقع'),
                     TextEntry::make('country_code')->label('الدولة'),
-                    TextEntry::make('administrative_area')->label('المحافظة'),
-                    TextEntry::make('locality')->label('المدينة'),
-                    TextEntry::make('district')->label('الحي'),
-                    TextEntry::make('street_address')->label('العنوان'),
-                ]),
+                    TextEntry::make('administrative_area')->label('المحافظة')->placeholder('—'),
+                    TextEntry::make('locality')->label('المدينة')->placeholder('—'),
+                    TextEntry::make('district')->label('الحي')->placeholder('—'),
+                    TextEntry::make('street_address')->label('العنوان')->placeholder('—'),
+                    TextEntry::make('address_notes')->label('ملاحظات العنوان')->placeholder('—'),
+                    TextEntry::make('map_link')
+                        ->label('الخريطة')
+                        ->state(fn ($record): string => $record->latitude !== null && $record->longitude !== null
+                            ? 'فتح على خرائط Google'
+                            : 'لا توجد إحداثيات')
+                        ->url(fn ($record): ?string => $record->latitude !== null && $record->longitude !== null
+                            ? "https://www.google.com/maps?q={$record->latitude},{$record->longitude}"
+                            : null, shouldOpenInNewTab: true),
+                ])
+                ->columns(4)
+                ->columnSpanFull(),
+            TextEntry::make('private_identity_front')
+                ->label('هوية مقدم الطلب (الوجه الأمامي)')
+                ->state('فتح الوثيقة')
+                ->visible(function (): bool {
+                    $user = Filament::auth()->user();
+
+                    return $user instanceof User
+                        && Gate::forUser($user)->allows('view_private_documents');
+                })
+                ->url(fn (Verification $record): ?string => $record->requested_by_user_id !== null
+                    ? route('admin.private-assets.user', [
+                        'user' => $record->requested_by_user_id,
+                        'asset' => 'identity-front',
+                    ])
+                    : null, shouldOpenInNewTab: true),
+            TextEntry::make('private_identity_back')
+                ->label('هوية مقدم الطلب (الوجه الخلفي)')
+                ->state('فتح الوثيقة')
+                ->visible(function (): bool {
+                    $user = Filament::auth()->user();
+
+                    return $user instanceof User
+                        && Gate::forUser($user)->allows('view_private_documents');
+                })
+                ->url(fn (Verification $record): ?string => $record->requested_by_user_id !== null
+                    ? route('admin.private-assets.user', [
+                        'user' => $record->requested_by_user_id,
+                        'asset' => 'identity-back',
+                    ])
+                    : null, shouldOpenInNewTab: true),
             TextEntry::make('reviewedBy.display_name')->label('المراجع'),
             TextEntry::make('reviewed_at')->label('وقت المراجعة')->dateTime(),
             TextEntry::make('revoked_at')->label('وقت الإلغاء')->dateTime()->placeholder('—'),
