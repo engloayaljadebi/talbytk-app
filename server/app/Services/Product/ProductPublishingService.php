@@ -4,13 +4,19 @@ namespace App\Services\Product;
 
 use App\Models\Business;
 use App\Models\Product;
+use App\Models\ProductAttribute;
+use App\Models\ProductCategory;
 use App\Models\User;
 use App\Services\Business\BusinessAccessService;
+use App\Services\Platform\EffectiveSettingsResolver;
+use App\Services\Platform\ProductAttributeService;
+use App\Services\Platform\ProductCategoryService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Throwable;
@@ -19,6 +25,9 @@ class ProductPublishingService
 {
     public function __construct(
         private readonly BusinessAccessService $businessAccessService,
+        private readonly ProductCategoryService $productCategoryService,
+        private readonly ProductAttributeService $productAttributeService,
+        private readonly EffectiveSettingsResolver $settingsResolver,
     ) {}
 
     public function publish(
@@ -119,8 +128,37 @@ class ProductPublishingService
             )
             : null;
 
+        $productCategoryId = isset($attributes['product_category_id']) && is_string($attributes['product_category_id']) && $attributes['product_category_id'] !== ''
+            ? $attributes['product_category_id']
+            : null;
+
+        $productCategory = $productCategoryId !== null
+            ? ProductCategory::query()->findOrFail($productCategoryId)
+            : null;
+
+        $requireCategory = false;
+        try {
+            $requireCategory = (bool) $this->settingsResolver->resolve(
+                'catalog.products.require_product_category',
+                business: $business,
+            )['value'];
+        } catch (ValidationException) {
+            // Backward compatibility when PlatformSettingsSeeder has not been run yet.
+            $requireCategory = false;
+        }
+
+        if ($requireCategory && $productCategory === null) {
+            throw ValidationException::withMessages([
+                'product_category_id' => 'يجب اختيار تصنيف منتج وفق إعدادات القطاع.',
+            ]);
+        }
+
+        $rawAttributeEntries = is_array($attributes['attributes'] ?? null)
+            ? $attributes['attributes']
+            : [];
+
         $category = trim(
-            (string) $attributes['category'],
+            (string) ($attributes['category'] ?? ($productCategory?->name_ar ?? '')),
         );
 
         $brand = trim(
@@ -184,6 +222,8 @@ class ProductPublishingService
                     $name,
                     $description,
                     $category,
+                    $productCategory,
+                    $rawAttributeEntries,
                     $brand,
                     $attributes,
                     $image,
@@ -235,6 +275,40 @@ class ProductPublishingService
                             $product,
                             $payloadHash,
                         );
+                    }
+
+                    if ($productCategory !== null) {
+                        $product = $this->productCategoryService->assignToProduct(
+                            $business,
+                            $product,
+                            $productCategory,
+                        );
+                    }
+
+                    if ($rawAttributeEntries !== []) {
+                        $attrIds = array_values(array_unique(array_map(
+                            static fn (array $entry): string => (string) $entry['attribute_id'],
+                            $rawAttributeEntries,
+                        )));
+                        $attrMap = ProductAttribute::query()
+                            ->whereIn('id', $attrIds)
+                            ->get()
+                            ->keyBy('id');
+
+                        foreach ($rawAttributeEntries as $entry) {
+                            $attrModel = $attrMap->get((string) $entry['attribute_id']);
+                            if ($attrModel === null) {
+                                throw ValidationException::withMessages([
+                                    'attributes' => 'إحدى الخصائص المحددة غير موجودة.',
+                                ]);
+                            }
+
+                            $this->productAttributeService->setProductValue(
+                                $product,
+                                $attrModel,
+                                $entry['value'],
+                            );
+                        }
                     }
 
                     /*
@@ -359,10 +433,19 @@ class ProductPublishingService
          */
         $product->refresh();
 
-        return $product->loadMissing([
+        $relations = [
             'supplier:id,name',
             'supplier.locations',
-        ]);
+        ];
+        if ($productCategory !== null) {
+            $relations[] = 'productCategory:id,name_ar';
+        }
+        if ($rawAttributeEntries !== []) {
+            $relations[] = 'attributeValues.attribute';
+            $relations[] = 'attributeValues.option';
+        }
+
+        return $product->loadMissing($relations);
     }
 
     private function resolveIdempotentProduct(
@@ -447,7 +530,7 @@ class ProductPublishingService
                 : null,
 
             'category' => trim(
-                (string) $attributes['category'],
+                (string) ($attributes['category'] ?? ''),
             ),
 
             'brand' => trim(
@@ -473,6 +556,14 @@ class ProductPublishingService
 
             'image_sha256' => $imageHash,
         ];
+
+        // Keep legacy idempotency fingerprints unchanged when catalog fields are omitted.
+        if (! empty($attributes['product_category_id'])) {
+            $payload['product_category_id'] = (string) $attributes['product_category_id'];
+        }
+        if (is_array($attributes['attributes'] ?? null) && $attributes['attributes'] !== []) {
+            $payload['attributes'] = $attributes['attributes'];
+        }
 
         return hash(
             'sha256',

@@ -90,6 +90,13 @@ import 'package:talbytk_api/src/model/business_location_store201_response.dart';
 import 'package:talbytk_api/src/model/business_resource.dart';
 import 'package:talbytk_api/src/model/business_resource_membership.dart';
 import 'package:talbytk_api/src/model/business_store201_response.dart';
+import 'package:talbytk_api/src/model/catalog_schema_attributes200_response.dart';
+import 'package:talbytk_api/src/model/catalog_schema_attributes200_response_data_inner.dart';
+import 'package:talbytk_api/src/model/catalog_schema_attributes200_response_data_inner_options_inner.dart';
+import 'package:talbytk_api/src/model/catalog_schema_categories200_response.dart';
+import 'package:talbytk_api/src/model/catalog_schema_categories200_response_any_of.dart';
+import 'package:talbytk_api/src/model/catalog_schema_categories200_response_any_of1.dart';
+import 'package:talbytk_api/src/model/catalog_schema_categories200_response_any_of_data_inner.dart';
 import 'package:talbytk_api/src/model/create_business_contact_request.dart';
 import 'package:talbytk_api/src/model/create_business_location_request.dart';
 import 'package:talbytk_api/src/model/create_business_request.dart';
@@ -97,6 +104,7 @@ import 'package:talbytk_api/src/model/create_business_request_contact.dart';
 import 'package:talbytk_api/src/model/create_business_request_location.dart';
 import 'package:talbytk_api/src/model/create_order_request.dart';
 import 'package:talbytk_api/src/model/create_order_request_items_inner.dart';
+import 'package:talbytk_api/src/model/create_product_request_attributes_inner.dart';
 import 'package:talbytk_api/src/model/fulfillment_status.dart';
 import 'package:talbytk_api/src/model/geocoding_reverse200_response.dart';
 import 'package:talbytk_api/src/model/geocoding_reverse200_response_data.dart';
@@ -133,6 +141,9 @@ import 'package:talbytk_api/src/model/product_index200_response_links.dart';
 import 'package:talbytk_api/src/model/product_index200_response_meta.dart';
 import 'package:talbytk_api/src/model/product_index200_response_meta_links_inner.dart';
 import 'package:talbytk_api/src/model/product_resource.dart';
+import 'package:talbytk_api/src/model/product_resource_attributes_inner.dart';
+import 'package:talbytk_api/src/model/product_resource_attributes_inner_value.dart';
+import 'package:talbytk_api/src/model/product_resource_attributes_inner_value_any_of.dart';
 import 'package:talbytk_api/src/model/product_store201_response.dart';
 import 'package:talbytk_api/src/model/register_request.dart';
 import 'package:talbytk_api/src/model/register_request_contact_value.dart';
@@ -248,6 +259,13 @@ part 'serializers.g.dart';
   BusinessResource,
   BusinessResourceMembership,
   BusinessStore201Response,
+  CatalogSchemaAttributes200Response,
+  CatalogSchemaAttributes200ResponseDataInner,
+  CatalogSchemaAttributes200ResponseDataInnerOptionsInner,
+  CatalogSchemaCategories200Response,
+  CatalogSchemaCategories200ResponseAnyOf,
+  CatalogSchemaCategories200ResponseAnyOf1,
+  CatalogSchemaCategories200ResponseAnyOfDataInner,
   CreateBusinessContactRequest,
   CreateBusinessLocationRequest,
   CreateBusinessRequest,
@@ -255,6 +273,7 @@ part 'serializers.g.dart';
   CreateBusinessRequestLocation,
   CreateOrderRequest,
   CreateOrderRequestItemsInner,
+  CreateProductRequestAttributesInner,
   FulfillmentStatus,
   GeocodingReverse200Response,
   GeocodingReverse200ResponseData,
@@ -291,6 +310,9 @@ part 'serializers.g.dart';
   ProductIndex200ResponseMeta,
   ProductIndex200ResponseMetaLinksInner,
   ProductResource,
+  ProductResourceAttributesInner,
+  ProductResourceAttributesInnerValue,
+  ProductResourceAttributesInnerValueAnyOf,
   ProductStore201Response,
   RegisterRequest,
   RegisterRequestContactValue,
@@ -328,6 +350,14 @@ part 'serializers.g.dart';
   UserResourceContactsInner,
 ])
 Serializers serializers = (_$serializers.toBuilder()
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(String)]),
+        () => ListBuilder<String>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(CreateProductRequestAttributesInner)]),
+        () => ListBuilder<CreateProductRequestAttributesInner>(),
+      )
       ..add(const OneOfSerializer())
       ..add(const AnyOfSerializer())
       ..add(const DateSerializer())

@@ -58,12 +58,6 @@ class ProductResource extends JsonResource
             /** @var int */
             'version' => (int) $this->version,
 
-            /** @var int */
-            'version' => (int) $this->version,
-
-            /** @var int */
-            'version' => (int) $this->version,
-
             /** @var string|null */
             'image_url' => PublicDiskUrl::resolve(
                 $this->image_url,
@@ -74,6 +68,50 @@ class ProductResource extends JsonResource
 
             'discount' => (float) $this->discount,
             'rating' => (float) $this->rating,
+
+            /** @var string|null */
+            'product_category_id' => $this->product_category_id,
+
+            /** @var string|null */
+            'product_category_name' => $this->whenLoaded(
+                'productCategory',
+                fn (): ?string => $this->productCategory?->name_ar,
+            ),
+
+            'attributes' => $this->whenLoaded(
+                'attributeValues',
+                function (): array {
+                    return $this->attributeValues
+                        ->map(function ($value): array {
+                            $attr = $value->relationLoaded('attribute') ? $value->attribute : null;
+                            $option = $value->relationLoaded('option') ? $value->option : null;
+
+                            $resolved = match (true) {
+                                $value->value_text !== null => $value->value_text,
+                                $value->value_number !== null => (float) $value->value_number,
+                                $value->value_boolean !== null => (bool) $value->value_boolean,
+                                $value->option_id !== null => [
+                                    'id' => $value->option_id,
+                                    'code' => $option?->code,
+                                    'label_ar' => $option?->label_ar,
+                                ],
+                                $value->multi_option_ids !== null => $value->multi_option_ids,
+                                default => null,
+                            };
+
+                            return [
+                                'attribute_id' => $value->attribute_id,
+                                'code' => $attr?->code,
+                                'name_ar' => $attr?->name_ar,
+                                'data_type' => $attr?->data_type,
+                                'unit' => $attr?->unit,
+                                'value' => $resolved,
+                            ];
+                        })
+                        ->values()
+                        ->all();
+                },
+            ),
 
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),

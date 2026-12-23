@@ -4,6 +4,7 @@ namespace Tests\Feature\Platform;
 
 use App\Models\User;
 use Database\Seeders\PlatformAdminSeeder;
+use Database\Seeders\PlatformRbacSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -23,6 +24,8 @@ class PlatformAdminSeederTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->seed(PlatformRbacSeeder::class);
 
         foreach ([
             'TALBYTK_PLATFORM_ADMIN_SEED_ENABLED',

@@ -16,6 +16,7 @@ use App\Services\Platform\AdminUserCreationService;
 use App\Services\User\PrivateUserAssetStorage;
 use Database\Seeders\BusinessCapabilitySeeder;
 use Database\Seeders\BusinessRoleSeeder;
+use Database\Seeders\PlatformRbacSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -37,6 +38,8 @@ final class UnifiedUserCreationFilamentTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->seed(PlatformRbacSeeder::class);
 
         $actual = DB::selectOne('SELECT current_database() AS name')->name;
 
@@ -109,7 +112,7 @@ final class UnifiedUserCreationFilamentTest extends TestCase
         }
     }
 
-    public function test_shop_can_be_created_from_user_management_with_approved_capabilities(): void
+    public function test_shop_can_be_created_from_user_management_with_pending_approvals(): void
     {
         $this->loginAdmin();
         $payload = $this->payload('shop');
@@ -120,7 +123,7 @@ final class UnifiedUserCreationFilamentTest extends TestCase
             ->callAction('createUser', data: $payload)
             ->assertHasNoActionErrors();
 
-        $this->assertCreatedBusinessAndApprovedCapabilities($payload, 'shop_approval');
+        $this->assertCreatedBusinessWithPendingApprovals($payload, 'shop_approval');
     }
 
     public function test_supplier_can_be_created_from_the_same_user_management_action(): void
@@ -134,7 +137,7 @@ final class UnifiedUserCreationFilamentTest extends TestCase
             ->callAction('createUser', data: $payload)
             ->assertHasNoActionErrors();
 
-        $this->assertCreatedBusinessAndApprovedCapabilities($payload, 'supplier_approval');
+        $this->assertCreatedBusinessWithPendingApprovals($payload, 'supplier_approval');
     }
 
     public function test_supplier_creation_still_requires_supplier_review_permission(): void
@@ -249,7 +252,7 @@ final class UnifiedUserCreationFilamentTest extends TestCase
         ]);
     }
 
-    private function assertCreatedBusinessAndApprovedCapabilities(
+    private function assertCreatedBusinessWithPendingApprovals(
         array $payload,
         string $verificationType,
     ): void {
@@ -317,12 +320,12 @@ final class UnifiedUserCreationFilamentTest extends TestCase
             Verification::query()
                 ->where('business_id', $businessId)
                 ->where('verification_type_code', $verificationType)
-                ->where('status', 'approved')
+                ->where('status', 'pending')
                 ->count(),
         );
 
         foreach (['supplier', 'shop'] as $expectedCapability) {
-            $this->assertDatabaseHas('business_capability_assignments', [
+            $this->assertDatabaseMissing('business_capability_assignments', [
                 'business_id' => $businessId,
                 'capability_code' => $expectedCapability,
                 'disabled_at' => null,

@@ -25,6 +25,14 @@ class IndexProductsRequest extends FormRequest
                 'min:1',
                 'max:100',
             ],
+            'product_category_id' => [
+                'sometimes',
+                'uuid',
+            ],
+            'attributes' => [
+                'sometimes',
+                'array',
+            ],
         ];
     }
 }

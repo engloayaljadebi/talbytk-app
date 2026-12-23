@@ -14,6 +14,7 @@ import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../business/domain/entities/business_entity.dart';
 import '../../../business/presentation/pages/business_profile_edit_page.dart';
 import '../../../business/presentation/providers/business_provider.dart';
+import '../../../location/presentation/pages/business_location_page.dart';
 import '../../../products/domain/entities/products_entity.dart';
 import '../../../products/presentation/pages/add_product_page.dart';
 import '../../../products/presentation/pages/product_details_page.dart';
@@ -233,6 +234,15 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                 );
               } else if (value == 'edit' && selectedBusiness != null) {
                 _openBusinessProfileSettings(selectedBusiness);
+              } else if (value == 'location' && selectedBusiness != null) {
+                Navigator.of(context).push<Object?>(
+                  MaterialPageRoute<Object?>(
+                    builder: (_) => BusinessLocationPage(
+                      businessId: selectedBusiness.id,
+                      businessName: selectedBusiness.name,
+                    ),
+                  ),
+                );
               } else if (value == 'logout') {
                 _executeOrNotify(context, widget.onLogout, 'تسجيل الخروج');
               }
@@ -242,6 +252,11 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                 const PopupMenuItem(
                   value: 'edit',
                   child: Text('تعديل بيانات النشاط'),
+                ),
+              if (selectedBusiness != null)
+                const PopupMenuItem(
+                  value: 'location',
+                  child: Text('موقع النشاط'),
                 ),
               const PopupMenuItem(
                 value: 'settings',
@@ -381,6 +396,29 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                 ],
               ),
             const SizedBox(height: 12),
+            if (selectedBusiness != null) ...[
+              _AccountSection(
+                title: 'موقع النشاط',
+                children: [
+                  _AccountOptionTile(
+                    icon: Icons.location_on_outlined,
+                    title: 'عرض وتعديل ومشاركة الموقع',
+                    subtitle: 'الخريطة، الاتجاهات في Google Maps، والمشاركة',
+                    onTap: () {
+                      Navigator.of(context).push<Object?>(
+                        MaterialPageRoute<Object?>(
+                          builder: (_) => BusinessLocationPage(
+                            businessId: selectedBusiness.id,
+                            businessName: selectedBusiness.name,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+            ],
             if (effectiveKioskBusinessId != null ||
                 effectiveManagerBusinessId != null) ...[
               _AccountSection(

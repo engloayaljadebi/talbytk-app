@@ -13,9 +13,28 @@ class ProductDto {
     this.quantity = 0,
     this.discount = 0,
     this.rating = 0,
+    this.productCategoryId,
+    this.productCategoryName,
+    this.attributes = const [],
   });
 
   factory ProductDto.fromJson(Map<String, dynamic> json) {
+    final rawAttributes = json['attributes'];
+    final parsedAttributes = rawAttributes is List
+        ? List<Map<String, dynamic>>.unmodifiable(
+            rawAttributes.whereType<Map<String, dynamic>>(),
+          )
+        : const <Map<String, dynamic>>[];
+
+    final rawCategoryId = _valueFor(
+      json,
+      const ['productCategoryId', 'product_category_id'],
+    )?.toString().trim();
+    final rawCategoryName = _valueFor(
+      json,
+      const ['productCategoryName', 'product_category_name'],
+    )?.toString().trim();
+
     return ProductDto(
       id: _requiredString(json, const ['id']),
       name: _requiredString(json, const ['name']),
@@ -29,6 +48,12 @@ class ProductDto {
       quantity: _optionalInt(json, const ['quantity', 'stock_quantity']),
       discount: _optionalDouble(json, const ['discount']),
       rating: _optionalDouble(json, const ['rating']),
+      productCategoryId:
+          rawCategoryId == null || rawCategoryId.isEmpty ? null : rawCategoryId,
+      productCategoryName: rawCategoryName == null || rawCategoryName.isEmpty
+          ? null
+          : rawCategoryName,
+      attributes: parsedAttributes,
     );
   }
 
@@ -44,6 +69,9 @@ class ProductDto {
   final int quantity;
   final double discount;
   final double rating;
+  final String? productCategoryId;
+  final String? productCategoryName;
+  final List<Map<String, dynamic>> attributes;
 
   static Object? _valueFor(Map<String, dynamic> json, List<String> keys) {
     for (final key in keys) {

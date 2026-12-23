@@ -10,6 +10,7 @@ use App\Models\Verification;
 use App\Models\VerificationType;
 use App\Services\Business\SupplierApprovalReviewService;
 use Database\Seeders\BusinessCapabilitySeeder;
+use Database\Seeders\PlatformRbacSeeder;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -24,6 +25,8 @@ class SupplierApprovalPanelTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->seed(PlatformRbacSeeder::class);
         Filament::setCurrentPanel(Filament::getPanel('admin'));
         $this->seed(BusinessCapabilitySeeder::class);
     }

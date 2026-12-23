@@ -32,17 +32,17 @@ class SupplierApprovalGateTest extends TestCase
         );
     }
 
-    public function test_new_business_receives_auto_approved_supplier_and_shop_capabilities(): void
+    public function test_new_business_starts_with_pending_supplier_and_shop_verifications(): void
     {
         $business = $this->createBusiness(['supplier', 'shop']);
 
         $this->assertDatabaseHas('verifications', [
             'business_id' => $business->id,
             'verification_type_code' => 'supplier_approval',
-            'status' => 'approved',
+            'status' => 'pending',
         ]);
 
-        $this->assertDatabaseHas('business_capability_assignments', [
+        $this->assertDatabaseMissing('business_capability_assignments', [
             'business_id' => $business->id,
             'capability_code' => 'supplier',
             'disabled_at' => null,
@@ -51,19 +51,37 @@ class SupplierApprovalGateTest extends TestCase
         $this->assertDatabaseHas('verifications', [
             'business_id' => $business->id,
             'verification_type_code' => 'shop_approval',
-            'status' => 'approved',
+            'status' => 'pending',
         ]);
 
-        $this->assertDatabaseHas('business_capability_assignments', [
+        $this->assertDatabaseMissing('business_capability_assignments', [
             'business_id' => $business->id,
             'capability_code' => 'shop',
             'disabled_at' => null,
         ]);
     }
 
-    public function test_auto_approved_supplier_is_listed_and_can_access_supplier_endpoints(): void
+    public function test_pending_supplier_is_blocked_until_manually_approved(): void
     {
         $business = $this->createBusiness(['supplier']);
+
+        // Unapproved supplier is hidden from discovery and blocked from supplier endpoints.
+        $this->getJson('/api/v1/suppliers')
+            ->assertOk()
+            ->assertJsonMissing(['id' => $business->id]);
+
+        $this->getJson('/api/v1/businesses/'.$business->id.'/received-orders')
+            ->assertForbidden();
+
+        $this->getJson("/api/v1/businesses/{$business->id}/products")
+            ->assertForbidden();
+
+        // After manual approval capability activation, endpoints are accessible.
+        $business->capabilities()->attach('supplier', [
+            'enabled_by_membership_id' => null,
+            'enabled_at' => now(),
+            'disabled_at' => null,
+        ]);
 
         $this->getJson('/api/v1/suppliers')
             ->assertOk()
@@ -80,7 +98,9 @@ class SupplierApprovalGateTest extends TestCase
     {
         $business = $this->createBusiness(['supplier']);
 
-        $business->capabilities()->updateExistingPivot('supplier', [
+        $business->capabilities()->attach('supplier', [
+            'enabled_by_membership_id' => null,
+            'enabled_at' => now()->subMinute(),
             'disabled_at' => now(),
         ]);
 
@@ -95,7 +115,7 @@ class SupplierApprovalGateTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_shop_only_registration_grants_both_supplier_and_shop_capabilities(): void
+    public function test_shop_only_registration_creates_pending_supplier_and_shop_verifications(): void
     {
         $business = $this->createBusiness(['shop']);
 
@@ -104,22 +124,22 @@ class SupplierApprovalGateTest extends TestCase
         $this->assertDatabaseHas('verifications', [
             'business_id' => $business->id,
             'verification_type_code' => 'shop_approval',
-            'status' => 'approved',
+            'status' => 'pending',
         ]);
 
         $this->assertDatabaseHas('verifications', [
             'business_id' => $business->id,
             'verification_type_code' => 'supplier_approval',
-            'status' => 'approved',
+            'status' => 'pending',
         ]);
 
-        $this->assertDatabaseHas('business_capability_assignments', [
+        $this->assertDatabaseMissing('business_capability_assignments', [
             'business_id' => $business->id,
             'capability_code' => 'shop',
             'disabled_at' => null,
         ]);
 
-        $this->assertDatabaseHas('business_capability_assignments', [
+        $this->assertDatabaseMissing('business_capability_assignments', [
             'business_id' => $business->id,
             'capability_code' => 'supplier',
             'disabled_at' => null,

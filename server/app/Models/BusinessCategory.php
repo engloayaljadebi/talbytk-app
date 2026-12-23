@@ -48,6 +48,21 @@ class BusinessCategory extends Model
         )->withPivot('created_at');
     }
 
+    public function settings(): HasMany
+    {
+        return $this->hasMany(BusinessCategorySetting::class, 'business_category_id');
+    }
+
+    public function productCategories(): HasMany
+    {
+        return $this->hasMany(ProductCategory::class, 'business_category_id');
+    }
+
+    public function productAttributes(): HasMany
+    {
+        return $this->hasMany(ProductAttribute::class, 'business_category_id');
+    }
+
     protected function casts(): array
     {
         return [

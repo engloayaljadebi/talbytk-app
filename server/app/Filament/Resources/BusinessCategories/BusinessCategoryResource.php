@@ -3,25 +3,41 @@
 namespace App\Filament\Resources\BusinessCategories;
 
 use App\Filament\Resources\BusinessCategories\Pages\ManageBusinessCategories;
+use App\Filament\Resources\PlatformSettings\PlatformSettingResource;
 use App\Models\BusinessCategory;
+use App\Models\PlatformSetting;
 use App\Models\User;
 use App\Services\Business\BusinessCategoryManagementService;
+use App\Services\Platform\EffectiveSettingsResolver;
+use App\Services\Platform\PlatformSettingsService;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 final class BusinessCategoryResource extends Resource
 {
     protected static ?string $model = BusinessCategory::class;
+
+    protected static string|\UnitEnum|null $navigationGroup = 'الأنشطة والتجارة';
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedTag;
+
+    protected static ?int $navigationSort = 3;
 
     protected static ?string $navigationLabel = 'فئات الأنشطة';
 
@@ -67,7 +83,9 @@ final class BusinessCategoryResource extends Resource
     {
         abort_unless(self::canViewAny(), 403);
 
-        return parent::getEloquentQuery()->with('parent');
+        return parent::getEloquentQuery()
+            ->with('parent')
+            ->withCount(['businesses', 'children']);
     }
 
     public static function parentOptions(): array
@@ -109,9 +127,35 @@ final class BusinessCategoryResource extends Resource
                         fn (bool $state): string => $state ? 'success' : 'danger'
                     ),
 
+                TextColumn::make('businesses_count')
+                    ->label('الأنشطة المرتبطة')
+                    ->sortable()
+                    ->alignCenter(),
+
+                TextColumn::make('children_count')
+                    ->label('الفروع')
+                    ->sortable()
+                    ->alignCenter()
+                    ->toggleable(isToggledHiddenByDefault: true),
+
                 TextColumn::make('sort_order')
                     ->label('الترتيب')
                     ->sortable(),
+            ])
+            ->filters([
+                TernaryFilter::make('is_active')
+                    ->label('حالة الفئة')
+                    ->trueLabel('نشطة فقط')
+                    ->falseLabel('معطلة فقط'),
+
+                SelectFilter::make('parent_id')
+                    ->label('الفئة الرئيسية')
+                    ->options(fn (): array => BusinessCategory::query()
+                        ->whereNull('parent_id')
+                        ->orderBy('sort_order')
+                        ->orderBy('name_ar')
+                        ->pluck('name_ar', 'id')
+                        ->all()),
             ])
             ->recordActions([
                 Action::make('editCategory')
@@ -179,7 +223,9 @@ final class BusinessCategoryResource extends Resource
                             ->label('الفئة الرئيسية الجديدة')
                             ->placeholder('بدون فئة رئيسية')
                             ->options(
-                                fn (): array => self::parentOptions()
+                                fn (BusinessCategory $record): array => collect(self::parentOptions())
+                                    ->except([$record->id])
+                                    ->all()
                             )
                             ->searchable()
                             ->preload(),
@@ -202,6 +248,87 @@ final class BusinessCategoryResource extends Resource
                             ->title('تم نقل الفئة')
                             ->success()
                             ->send();
+                    }),
+
+                Action::make('manageCategorySettings')
+                    ->label('إعدادات القطاع')
+                    ->icon('heroicon-o-adjustments-horizontal')
+                    ->color('info')
+                    ->visible(function (): bool {
+                        $user = Filament::auth()->user();
+
+                        return $user instanceof User
+                            && Gate::forUser($user)->allows('manage_product_catalog_schema');
+                    })
+                    ->authorize(function (): bool {
+                        $user = Filament::auth()->user();
+
+                        return $user instanceof User
+                            && Gate::forUser($user)->allows('manage_product_catalog_schema');
+                    })
+                    ->modalHeading(fn (BusinessCategory $record): string => "تخصيص إعدادات قطاع: {$record->name_ar}")
+                    ->schema([
+                        Select::make('setting_key')
+                            ->label('الإعداد (القابلة للتخصيص فقط)')
+                            ->required()
+                            ->options(fn (BusinessCategory $record): array => PlatformSetting::query()
+                                ->where('is_overridable_by_category', true)
+                                ->orderBy('key')
+                                ->get()
+                                ->mapWithKeys(function (PlatformSetting $setting) use ($record): array {
+                                    $resolved = app(EffectiveSettingsResolver::class)->resolve($setting->key, category: $record);
+                                    $tag = $resolved['is_overridden'] ? 'مخصص' : 'موروث';
+                                    $val = PlatformSettingResource::formatDisplayValue($resolved['value']);
+
+                                    return [$setting->key => "{$setting->key} [{$tag}: {$val}]"];
+                                })
+                                ->all()),
+
+                        TextInput::make('raw_value')
+                            ->label('القيمة المخصصة الجديدة')
+                            ->helperText('اتركها كما يناسب نوع الإعداد (true/false، رقم، نص، أو JSON).')
+                            ->required(),
+
+                        Textarea::make('reason')
+                            ->label('سبب التخصيص (اختياري)')
+                            ->rows(2)
+                            ->maxLength(500),
+                    ])
+                    ->action(function (BusinessCategory $record, array $data, Action $action): void {
+                        $actor = Filament::auth()->user();
+                        abort_unless($actor instanceof User && Gate::forUser($actor)->allows('manage_product_catalog_schema'), 403);
+
+                        $definition = PlatformSetting::query()->where('key', $data['setting_key'] ?? '')->first();
+
+                        try {
+                            if ($definition === null) {
+                                throw ValidationException::withMessages(['setting_key' => 'الإعداد المحدد غير موجود.']);
+                            }
+
+                            $parsed = PlatformSettingResource::parseFormValue($definition->value_type, (string) ($data['raw_value'] ?? ''));
+
+                            app(PlatformSettingsService::class)->setCategoryOverride(
+                                actor: $actor,
+                                category: $record,
+                                key: $definition->key,
+                                value: $parsed,
+                                reason: isset($data['reason']) && trim((string) $data['reason']) !== ''
+                                    ? trim((string) $data['reason'])
+                                    : null,
+                            );
+
+                            Notification::make()->success()->title('تم حفظ تخصيص إعداد القطاع بنجاح')->send();
+                        } catch (ValidationException|AuthorizationException $exception) {
+                            $body = $exception->getMessage();
+                            if ($exception instanceof ValidationException) {
+                                $messages = $exception->errors();
+                                $first = reset($messages);
+                                $body = is_array($first) ? (string) reset($first) : $body;
+                            }
+
+                            Notification::make()->danger()->title('تعذر حفظ إعداد القطاع')->body($body)->send();
+                            $action->halt();
+                        }
                     }),
             ])
             ->toolbarActions([]);

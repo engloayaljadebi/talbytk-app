@@ -27,10 +27,34 @@ final class DeviceLocationResult {
 
 abstract interface class DeviceLocationService {
   Future<DeviceLocationResult> getCurrentLocation();
+
+  /// Opens the device's system location (GPS) settings screen.
+  Future<bool> openLocationSettings();
+
+  /// Opens the app's permission settings screen.
+  Future<bool> openAppSettings();
 }
 
 final class GeolocatorDeviceLocationService implements DeviceLocationService {
   const GeolocatorDeviceLocationService();
+
+  @override
+  Future<bool> openLocationSettings() async {
+    try {
+      return await Geolocator.openLocationSettings();
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> openAppSettings() async {
+    try {
+      return await Geolocator.openAppSettings();
+    } catch (_) {
+      return false;
+    }
+  }
 
   @override
   Future<DeviceLocationResult> getCurrentLocation() async {

@@ -7,6 +7,7 @@ namespace Database\Seeders;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 final class PlatformAdminSeeder extends Seeder
@@ -81,6 +82,7 @@ final class PlatformAdminSeeder extends Seeder
             ]);
 
             DB::table('platform_role_assignments')->insert([
+                'id' => (string) Str::uuid7(),
                 'user_id' => $user->id,
                 'role_code' => self::ROLE_CODE,
                 'granted_by_user_id' => null,

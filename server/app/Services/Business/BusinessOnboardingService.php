@@ -34,6 +34,7 @@ use App\Models\Business;
 use App\Models\BusinessCapability;
 use App\Models\BusinessRole;
 use App\Models\User;
+use App\Models\VerificationEvent;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -174,26 +175,21 @@ class BusinessOnboardingService
 
             /*
              * ------------------------------------------------------------
-             * 6. تفعيل قدرات النشاط واعتمادها تلقائيًا
+             * 6. إنشاء طلبات الاعتماد اليدوي (دون تفعيل القدرات التجارية)
              * ------------------------------------------------------------
              *
-             * يتم منح القدرتين التجاريتين (supplier و shop) واعتمادهما
-             * تلقائيًا لكل نشاط جديد، بالإضافة إلى أي قدرات أخرى مطلوبة.
+             * لا يتم تفعيل supplier أو shop عند إنشاء النشاط.
+             * تُنشأ طلبات التحقق بحالة pending مع حدث أولي في verification_events،
+             * ولا تُفعّل القدرة التجارية إلا بعد قرار approved اليدوي.
              */
             $commercialCapabilities = [
                 'supplier' => 'supplier_approval',
                 'shop' => 'shop_approval',
             ];
 
-            $capabilitiesToEnable = array_values(array_unique([
-                ...$data['capabilities'],
-                ...array_keys($commercialCapabilities),
-            ]));
-
             $now = now();
-            $capabilityAssignments = [];
 
-            foreach ($capabilitiesToEnable as $capabilityCode) {
+            foreach ($commercialCapabilities as $capabilityCode => $verificationType) {
                 $capabilityIsAvailable = BusinessCapability::query()
                     ->where('code', $capabilityCode)
                     ->whereNull('retired_at')
@@ -205,18 +201,6 @@ class BusinessOnboardingService
                     );
                 }
 
-                $capabilityAssignments[$capabilityCode] = [
-                    'enabled_by_membership_id' => $membership->id,
-                    'enabled_at' => $now,
-                    'disabled_at' => null,
-                ];
-            }
-
-            if ($capabilityAssignments !== []) {
-                $business->capabilities()->attach($capabilityAssignments);
-            }
-
-            foreach ($commercialCapabilities as $verificationType) {
                 $typeIsAvailable = DB::table('verification_types')
                     ->where('code', $verificationType)
                     ->where('subject_kind', 'business')
@@ -229,14 +213,24 @@ class BusinessOnboardingService
                     );
                 }
 
-                $business->verifications()->create([
+                $verification = $business->verifications()->create([
                     'verification_type_code' => $verificationType,
                     'requested_by_user_id' => $user->id,
-                    'status' => 'approved',
+                    'status' => 'pending',
                     'requested_at' => $now,
                     'reviewed_by_user_id' => null,
-                    'reviewed_at' => $now,
-                    'review_note' => 'Auto-approved upon business creation',
+                    'reviewed_at' => null,
+                    'revoked_at' => null,
+                    'review_note' => null,
+                ]);
+
+                VerificationEvent::query()->create([
+                    'verification_id' => $verification->id,
+                    'actor_user_id' => $user->id,
+                    'from_status' => null,
+                    'to_status' => 'pending',
+                    'note' => 'Business onboarding approval requested',
+                    'created_at' => $now,
                 ]);
             }
 

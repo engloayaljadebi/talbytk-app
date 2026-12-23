@@ -274,7 +274,7 @@ final class AdminSupplierCreationService
                 throw new RuntimeException('Owner membership was not created.');
             }
 
-            $this->assertCommercialPermissionsActivated($business);
+            $this->assertPendingVerificationCreated($business, $verificationType);
 
             return $business;
         }, 3);
@@ -403,7 +403,7 @@ final class AdminSupplierCreationService
                     throw new RuntimeException('Owner membership was not created.');
                 }
 
-                $this->assertCommercialPermissionsActivated($business);
+                $this->assertPendingVerificationCreated($business, 'supplier_approval');
 
                 return $business;
             }, 3);
@@ -427,27 +427,22 @@ final class AdminSupplierCreationService
     }
 
     /**
-     * Verify that auto-approved commercial capabilities and records exist.
+     * Verify that manual approval starts in pending state with no enabled commercial capability.
      */
-    private function assertCommercialPermissionsActivated(Business $business): void
+    private function assertPendingVerificationCreated(Business $business, string $verificationType): void
     {
-        foreach ([
-            'supplier' => 'supplier_approval',
-            'shop' => 'shop_approval',
-        ] as $capability => $verificationType) {
-            if (! $business->verifications()
-                ->where('verification_type_code', $verificationType)
-                ->where('status', 'approved')
-                ->exists()) {
-                throw new RuntimeException("Approved business verification was not created: {$verificationType}");
-            }
+        if (! $business->verifications()
+            ->where('verification_type_code', $verificationType)
+            ->where('status', 'pending')
+            ->exists()) {
+            throw new RuntimeException("Pending business verification was not created: {$verificationType}");
+        }
 
-            if (! $business->capabilities()
-                ->where('business_capabilities.code', $capability)
-                ->wherePivotNull('disabled_at')
-                ->exists()) {
-                throw new RuntimeException("Commercial capability was not enabled: {$capability}");
-            }
+        if ($business->capabilities()
+            ->whereIn('business_capabilities.code', ['supplier', 'shop'])
+            ->wherePivotNull('disabled_at')
+            ->exists()) {
+            throw new RuntimeException('Commercial capability must not be enabled before manual approval.');
         }
     }
 }

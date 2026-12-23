@@ -40,6 +40,12 @@ class _$ProductResource extends ProductResource {
   @override
   final num rating;
   @override
+  final String? productCategoryId;
+  @override
+  final String? productCategoryName;
+  @override
+  final BuiltList<ProductResourceAttributesInner>? attributes;
+  @override
   final String? createdAt;
   @override
   final String? updatedAt;
@@ -64,6 +70,9 @@ class _$ProductResource extends ProductResource {
       required this.colors,
       required this.discount,
       required this.rating,
+      this.productCategoryId,
+      this.productCategoryName,
+      this.attributes,
       this.createdAt,
       this.updatedAt})
       : super._();
@@ -94,6 +103,9 @@ class _$ProductResource extends ProductResource {
         colors == other.colors &&
         discount == other.discount &&
         rating == other.rating &&
+        productCategoryId == other.productCategoryId &&
+        productCategoryName == other.productCategoryName &&
+        attributes == other.attributes &&
         createdAt == other.createdAt &&
         updatedAt == other.updatedAt;
   }
@@ -117,6 +129,9 @@ class _$ProductResource extends ProductResource {
     _$hash = $jc(_$hash, colors.hashCode);
     _$hash = $jc(_$hash, discount.hashCode);
     _$hash = $jc(_$hash, rating.hashCode);
+    _$hash = $jc(_$hash, productCategoryId.hashCode);
+    _$hash = $jc(_$hash, productCategoryName.hashCode);
+    _$hash = $jc(_$hash, attributes.hashCode);
     _$hash = $jc(_$hash, createdAt.hashCode);
     _$hash = $jc(_$hash, updatedAt.hashCode);
     _$hash = $jf(_$hash);
@@ -142,6 +157,9 @@ class _$ProductResource extends ProductResource {
           ..add('colors', colors)
           ..add('discount', discount)
           ..add('rating', rating)
+          ..add('productCategoryId', productCategoryId)
+          ..add('productCategoryName', productCategoryName)
+          ..add('attributes', attributes)
           ..add('createdAt', createdAt)
           ..add('updatedAt', updatedAt))
         .toString();
@@ -217,6 +235,22 @@ class ProductResourceBuilder
   num? get rating => _$this._rating;
   set rating(num? rating) => _$this._rating = rating;
 
+  String? _productCategoryId;
+  String? get productCategoryId => _$this._productCategoryId;
+  set productCategoryId(String? productCategoryId) =>
+      _$this._productCategoryId = productCategoryId;
+
+  String? _productCategoryName;
+  String? get productCategoryName => _$this._productCategoryName;
+  set productCategoryName(String? productCategoryName) =>
+      _$this._productCategoryName = productCategoryName;
+
+  ListBuilder<ProductResourceAttributesInner>? _attributes;
+  ListBuilder<ProductResourceAttributesInner> get attributes =>
+      _$this._attributes ??= ListBuilder<ProductResourceAttributesInner>();
+  set attributes(ListBuilder<ProductResourceAttributesInner>? attributes) =>
+      _$this._attributes = attributes;
+
   String? _createdAt;
   String? get createdAt => _$this._createdAt;
   set createdAt(String? createdAt) => _$this._createdAt = createdAt;
@@ -248,6 +282,9 @@ class ProductResourceBuilder
       _colors = $v.colors.toBuilder();
       _discount = $v.discount;
       _rating = $v.rating;
+      _productCategoryId = $v.productCategoryId;
+      _productCategoryName = $v.productCategoryName;
+      _attributes = $v.attributes?.toBuilder();
       _createdAt = $v.createdAt;
       _updatedAt = $v.updatedAt;
       _$v = null;
@@ -301,6 +338,9 @@ class ProductResourceBuilder
                 discount, r'ProductResource', 'discount'),
             rating: BuiltValueNullFieldError.checkNotNull(
                 rating, r'ProductResource', 'rating'),
+            productCategoryId: productCategoryId,
+            productCategoryName: productCategoryName,
+            attributes: _attributes?.build(),
             createdAt: createdAt,
             updatedAt: updatedAt,
           );
@@ -309,6 +349,9 @@ class ProductResourceBuilder
       try {
         _$failedField = 'colors';
         colors.build();
+
+        _$failedField = 'attributes';
+        _attributes?.build();
       } catch (e) {
         throw BuiltValueNestedFieldError(
             r'ProductResource', _$failedField, e.toString());

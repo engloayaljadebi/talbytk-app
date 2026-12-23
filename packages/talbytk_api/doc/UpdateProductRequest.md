@@ -11,7 +11,9 @@ Name | Type | Description | Notes
 **expectedVersion** | **int** |  | 
 **name** | **String** |  | 
 **description** | **String** |  | [optional] 
-**category** | **String** |  | 
+**category** | **String** |  | [optional] 
+**productCategoryId** | **String** |  | [optional] 
+**attributes** | [**BuiltList&lt;CreateProductRequestAttributesInner&gt;**](CreateProductRequestAttributesInner.md) |  | [optional] 
 **brand** | **String** |  | [optional] 
 **price** | **num** |  | 
 **quantity** | **int** |  | 

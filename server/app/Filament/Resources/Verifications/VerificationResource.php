@@ -17,9 +17,11 @@ use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
@@ -30,29 +32,59 @@ final class VerificationResource extends Resource
 {
     protected static ?string $model = Verification::class;
 
+    protected static string|\UnitEnum|null $navigationGroup = 'المستخدمون والاعتمادات';
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedShieldCheck;
+
+    protected static ?int $navigationSort = 2;
+
     protected static ?string $navigationLabel = 'طلبات اعتماد الأنشطة التجارية';
 
     protected static ?string $modelLabel = 'طلب اعتماد نشاط';
 
     protected static ?string $pluralModelLabel = 'طلبات اعتماد الأنشطة';
 
+    public static function getNavigationBadge(): ?string
+    {
+        $user = Filament::auth()->user();
+
+        if (! $user instanceof User) {
+            return null;
+        }
+
+        $types = self::visibleTypesFor($user);
+
+        if ($types === []) {
+            return null;
+        }
+
+        $count = Verification::query()
+            ->whereIn('verification_type_code', $types)
+            ->where('status', 'pending')
+            ->count();
+
+        return $count > 0 ? (string) $count : null;
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'warning';
+    }
+
     public static function canViewAny(): bool
     {
         $user = Filament::auth()->user();
 
-        return $user !== null
-            && Gate::forUser($user)->allows('reviewSupplierApprovals');
+        return $user instanceof User && self::visibleTypesFor($user) !== [];
     }
 
     public static function canView(Model $record): bool
     {
-        return self::canViewAny()
+        $user = Filament::auth()->user();
+
+        return $user instanceof User
             && $record instanceof Verification
-            && in_array(
-                $record->verification_type_code,
-                ['supplier_approval', 'shop_approval'],
-                true,
-            );
+            && in_array($record->verification_type_code, self::visibleTypesFor($user), true);
     }
 
     public static function canCreate(): bool
@@ -75,17 +107,46 @@ final class VerificationResource extends Resource
         return false;
     }
 
+    /**
+     * @return list<string>
+     */
+    public static function visibleTypesFor(User $user): array
+    {
+        $gate = Gate::forUser($user);
+
+        if ($gate->allows('view_verifications')) {
+            return ['supplier_approval', 'shop_approval'];
+        }
+
+        $types = [];
+
+        if ($gate->allows('review_supplier_approvals') || $gate->allows('revoke_supplier_approvals')) {
+            $types[] = 'supplier_approval';
+        }
+
+        if ($gate->allows('review_shop_approvals') || $gate->allows('revoke_shop_approvals')) {
+            $types[] = 'shop_approval';
+        }
+
+        return $types;
+    }
+
     public static function getEloquentQuery(): Builder
     {
-        abort_unless(self::canViewAny(), 403);
+        $user = Filament::auth()->user();
+        abort_unless($user instanceof User, 403);
+
+        $types = self::visibleTypesFor($user);
+        abort_unless($types !== [], 403);
 
         return parent::getEloquentQuery()
-            ->whereIn('verification_type_code', ['supplier_approval', 'shop_approval'])
+            ->whereIn('verification_type_code', $types)
             ->with([
                 'business.contacts',
                 'business.locations',
                 'requestedBy',
                 'reviewedBy',
+                'events.actor',
             ]);
     }
 
@@ -123,7 +184,29 @@ final class VerificationResource extends Resource
                 ]),
             TextEntry::make('reviewedBy.display_name')->label('المراجع'),
             TextEntry::make('reviewed_at')->label('وقت المراجعة')->dateTime(),
+            TextEntry::make('revoked_at')->label('وقت الإلغاء')->dateTime()->placeholder('—'),
             TextEntry::make('review_note')->label('ملاحظة القرار'),
+            RepeatableEntry::make('events')
+                ->label('سجل أحداث الاعتماد (للقراءة فقط)')
+                ->schema([
+                    TextEntry::make('from_status')
+                        ->label('من')
+                        ->formatStateUsing(fn (?string $state): string => $state !== null ? self::statusLabel($state) : 'طلب جديد'),
+                    TextEntry::make('to_status')
+                        ->label('إلى')
+                        ->formatStateUsing(fn (string $state): string => self::statusLabel($state)),
+                    TextEntry::make('actor.display_name')
+                        ->label('المنفذ')
+                        ->placeholder('النظام'),
+                    TextEntry::make('note')
+                        ->label('الملاحظة')
+                        ->placeholder('—'),
+                    TextEntry::make('created_at')
+                        ->label('الوقت')
+                        ->dateTime(),
+                ])
+                ->columns(2)
+                ->columnSpanFull(),
         ]);
     }
 
@@ -147,8 +230,8 @@ final class VerificationResource extends Resource
                     ->formatStateUsing(fn (string $state): string => self::statusLabel($state))
                     ->color(fn (string $state): string => match ($state) {
                         'approved' => 'success',
-                        'rejected' => 'danger',
-                        'pending' => 'warning',
+                        'rejected', 'revoked' => 'danger',
+                        'pending', 'requires_info' => 'warning',
                         default => 'gray',
                     }),
                 TextColumn::make('requested_at')
@@ -161,52 +244,88 @@ final class VerificationResource extends Resource
             ->filters([
                 SelectFilter::make('status')->label('الحالة')->options([
                     'pending' => 'قيد المراجعة',
+                    'requires_info' => 'بانتظار استكمال معلومات',
                     'approved' => 'مقبول',
                     'rejected' => 'مرفوض',
                     'revoked' => 'ملغى',
                     'expired' => 'منتهي',
                 ]),
+                SelectFilter::make('verification_type_code')->label('نوع الاعتماد')->options([
+                    'supplier_approval' => 'اعتماد مورد',
+                    'shop_approval' => 'اعتماد متجر / عميل',
+                ]),
             ])
             ->recordActions([
                 ViewAction::make()->label('التفاصيل'),
-                self::decisionAction('approve', 'موافقة', 'success'),
-                self::decisionAction('reject', 'رفض', 'danger'),
+                self::decisionAction('approve', 'موافقة', 'success', ['pending']),
+                self::decisionAction('requestInfo', 'طلب معلومات', 'warning', ['pending']),
+                self::decisionAction('reject', 'رفض', 'danger', ['pending', 'requires_info']),
+                self::decisionAction('revoke', 'إلغاء الاعتماد', 'danger', ['approved'], isRevoke: true),
             ])
             ->toolbarActions([]);
     }
 
+    /**
+     * @param  list<string>  $allowedStatuses
+     */
     private static function decisionAction(
         string $name,
         string $label,
         string $color,
+        array $allowedStatuses,
+        bool $isRevoke = false,
     ): Action {
+        $requiresNote = in_array($name, ['reject', 'requestInfo', 'revoke'], true);
+
         return Action::make($name)
             ->label($label)
             ->color($color)
             ->requiresConfirmation()
-            ->authorize(fn (): bool => self::canViewAny())
-            ->visible(fn (Verification $record): bool => $record->status === 'pending')
+            ->authorize(function (?Verification $record) use ($isRevoke): bool {
+                $user = Filament::auth()->user();
+
+                if (! $user instanceof User || ! $record instanceof Verification) {
+                    return false;
+                }
+
+                return Gate::forUser($user)->allows(
+                    self::permissionFor($record->verification_type_code, $isRevoke),
+                );
+            })
+            ->visible(fn (Verification $record): bool => in_array($record->status, $allowedStatuses, true))
             ->schema([
                 Textarea::make('review_note')
-                    ->label($name === 'reject' ? 'سبب الرفض' : 'ملاحظة الموافقة')
-                    ->required($name === 'reject')
+                    ->label(match ($name) {
+                        'reject' => 'سبب الرفض',
+                        'requestInfo' => 'المعلومات المطلوبة',
+                        'revoke' => 'سبب إلغاء الاعتماد',
+                        default => 'ملاحظة الموافقة',
+                    })
+                    ->required($requiresNote)
                     ->maxLength(2000),
             ])
-            ->action(function (Verification $record, array $data) use ($name): void {
-                abort_unless(static::canView($record), 403);
-
+            ->action(function (Verification $record, array $data) use ($name, $isRevoke): void {
                 $reviewer = Filament::auth()->user();
                 abort_unless($reviewer instanceof User, 403);
+                abort_unless(static::canView($record), 403);
+
+                Gate::forUser($reviewer)->authorize(
+                    self::permissionFor($record->verification_type_code, $isRevoke),
+                );
 
                 $service = app(SupplierApprovalReviewService::class);
                 $note = (string) ($data['review_note'] ?? '');
 
                 try {
-                    if ($name === 'approve') {
-                        $service->approve($record->id, $reviewer, $note);
-                    } else {
-                        $service->reject($record->id, $reviewer, $note);
-                    }
+                    match ($name) {
+                        'approve' => $service->approve($record->id, $reviewer, $note),
+                        'requestInfo' => $service->requestInfo($record->id, $reviewer, $note),
+                        'reject' => $service->reject($record->id, $reviewer, $note),
+                        'revoke' => $service->revoke($record->id, $reviewer, $note),
+                        default => abort(400),
+                    };
+                } catch (AuthorizationException) {
+                    abort(403);
                 } catch (ConflictHttpException) {
                     throw ValidationException::withMessages([
                         'review_note' => 'تعذر تنفيذ القرار لأن حالة الطلب أو النشاط تغيرت. أغلق النافذة وحدّث القائمة.',
@@ -218,10 +337,25 @@ final class VerificationResource extends Resource
                     : 'المورد';
 
                 Notification::make()
-                    ->title($name === 'approve' ? 'تم اعتماد '.$target : 'تم رفض طلب '.$target)
+                    ->title(match ($name) {
+                        'approve' => 'تم اعتماد '.$target,
+                        'requestInfo' => 'تم طلب استكمال معلومات '.$target,
+                        'reject' => 'تم رفض طلب '.$target,
+                        'revoke' => 'تم إلغاء اعتماد '.$target,
+                        default => 'تم تحديث الطلب',
+                    })
                     ->success()
                     ->send();
             });
+    }
+
+    private static function permissionFor(string $verificationTypeCode, bool $isRevoke): string
+    {
+        return match ($verificationTypeCode) {
+            'supplier_approval' => $isRevoke ? 'revoke_supplier_approvals' : 'review_supplier_approvals',
+            'shop_approval' => $isRevoke ? 'revoke_shop_approvals' : 'review_shop_approvals',
+            default => 'manage_platform_admins',
+        };
     }
 
     private static function typeLabel(string $state): string
@@ -237,6 +371,7 @@ final class VerificationResource extends Resource
     {
         return match ($state) {
             'pending' => 'قيد المراجعة',
+            'requires_info' => 'بانتظار استكمال معلومات',
             'approved' => 'مقبول',
             'rejected' => 'مرفوض',
             'revoked' => 'ملغى',

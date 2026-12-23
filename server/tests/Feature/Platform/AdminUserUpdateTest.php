@@ -7,6 +7,7 @@ namespace Tests\Feature\Platform;
 use App\Filament\Resources\Users\Pages\ManageUsers;
 use App\Models\User;
 use App\Services\Platform\AdminUserUpdateService;
+use Database\Seeders\PlatformRbacSeeder;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -23,6 +24,8 @@ final class AdminUserUpdateTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->seed(PlatformRbacSeeder::class);
 
         $database = DB::selectOne(
             'SELECT current_database() AS name'

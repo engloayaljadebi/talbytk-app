@@ -18,7 +18,7 @@ Method | HTTP request | Description
 
 
 # **productBusinessIndex**
-> ProductIndex200Response productBusinessIndex(business, page, perPage)
+> ProductIndex200Response productBusinessIndex(business, page, perPage, productCategoryId, attributesLeftSquareBracketRightSquareBracket)
 
 
 
@@ -30,9 +30,11 @@ final api = TalbytkApi().getProductApi();
 final String business = business_example; // String | 
 final int page = 56; // int | 
 final int perPage = 56; // int | 
+final String productCategoryId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final BuiltList<String> attributesLeftSquareBracketRightSquareBracket = ; // BuiltList<String> | 
 
 try {
-    final response = api.productBusinessIndex(business, page, perPage);
+    final response = api.productBusinessIndex(business, page, perPage, productCategoryId, attributesLeftSquareBracketRightSquareBracket);
     print(response);
 } on DioException catch (e) {
     print('Exception when calling ProductApi->productBusinessIndex: $e\n');
@@ -46,6 +48,8 @@ Name | Type | Description  | Notes
  **business** | **String**|  | 
  **page** | **int**|  | [optional] 
  **perPage** | **int**|  | [optional] 
+ **productCategoryId** | **String**|  | [optional] 
+ **attributesLeftSquareBracketRightSquareBracket** | [**BuiltList&lt;String&gt;**](String.md)|  | [optional] 
 
 ### Return type
 
@@ -107,7 +111,7 @@ void (empty response body)
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **productIndex**
-> ProductIndex200Response productIndex(page, perPage)
+> ProductIndex200Response productIndex(page, perPage, productCategoryId, attributesLeftSquareBracketRightSquareBracket)
 
 
 
@@ -118,9 +122,11 @@ import 'package:talbytk_api/api.dart';
 final api = TalbytkApi().getProductApi();
 final int page = 56; // int | 
 final int perPage = 56; // int | 
+final String productCategoryId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final BuiltList<String> attributesLeftSquareBracketRightSquareBracket = ; // BuiltList<String> | 
 
 try {
-    final response = api.productIndex(page, perPage);
+    final response = api.productIndex(page, perPage, productCategoryId, attributesLeftSquareBracketRightSquareBracket);
     print(response);
 } on DioException catch (e) {
     print('Exception when calling ProductApi->productIndex: $e\n');
@@ -133,6 +139,8 @@ Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
  **page** | **int**|  | [optional] 
  **perPage** | **int**|  | [optional] 
+ **productCategoryId** | **String**|  | [optional] 
+ **attributesLeftSquareBracketRightSquareBracket** | [**BuiltList&lt;String&gt;**](String.md)|  | [optional] 
 
 ### Return type
 
@@ -150,7 +158,7 @@ Name | Type | Description  | Notes
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **productStore**
-> ProductStore201Response productStore(business, idempotencyKey, name, category, price, quantity, isAvailable, brand, description, image)
+> ProductStore201Response productStore(business, idempotencyKey, name, price, quantity, isAvailable, category, productCategoryId, attributes, brand, description, image)
 
 
 
@@ -162,16 +170,18 @@ final api = TalbytkApi().getProductApi();
 final String business = business_example; // String | 
 final String idempotencyKey = 550e8400-e29b-41d4-a716-446655440000; // String | Stable UUID reused for retries of the same logical product publication.
 final String name = name_example; // String | 
-final String category = category_example; // String | 
 final num price = 8.14; // num | 
 final int quantity = 56; // int | 
 final bool isAvailable = true; // bool | 
+final String category = category_example; // String | 
+final String productCategoryId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final BuiltList<CreateProductRequestAttributesInner> attributes = ; // BuiltList<CreateProductRequestAttributesInner> | 
 final String brand = brand_example; // String | 
 final String description = description_example; // String | 
 final MultipartFile image = BINARY_DATA_HERE; // MultipartFile | Maximum file size: 5120 kilobytes.
 
 try {
-    final response = api.productStore(business, idempotencyKey, name, category, price, quantity, isAvailable, brand, description, image);
+    final response = api.productStore(business, idempotencyKey, name, price, quantity, isAvailable, category, productCategoryId, attributes, brand, description, image);
     print(response);
 } on DioException catch (e) {
     print('Exception when calling ProductApi->productStore: $e\n');
@@ -185,10 +195,12 @@ Name | Type | Description  | Notes
  **business** | **String**|  | 
  **idempotencyKey** | **String**| Stable UUID reused for retries of the same logical product publication. | 
  **name** | **String**|  | 
- **category** | **String**|  | 
  **price** | **num**|  | 
  **quantity** | **int**|  | 
  **isAvailable** | **bool**|  | 
+ **category** | **String**|  | [optional] 
+ **productCategoryId** | **String**|  | [optional] 
+ **attributes** | [**BuiltList&lt;CreateProductRequestAttributesInner&gt;**](CreateProductRequestAttributesInner.md)|  | [optional] 
  **brand** | **String**|  | [optional] 
  **description** | **String**|  | [optional] 
  **image** | **MultipartFile**| Maximum file size: 5120 kilobytes. | [optional] 

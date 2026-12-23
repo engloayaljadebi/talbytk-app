@@ -32,6 +32,14 @@ class CreateProductRequest extends FormRequest
                 'is_available' => $isAvailable === 'true',
             ]);
         }
+
+        $attributes = $this->input('attributes');
+        if (is_string($attributes) && trim($attributes) !== '') {
+            $decoded = json_decode($attributes, true);
+            if (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) {
+                $this->merge(['attributes' => $decoded]);
+            }
+        }
     }
 
     public function rules(): array
@@ -44,9 +52,33 @@ class CreateProductRequest extends FormRequest
             ],
 
             'category' => [
-                'required',
+                'required_without:product_category_id',
+                'nullable',
                 'string',
                 'max:150',
+            ],
+
+            'product_category_id' => [
+                'sometimes',
+                'nullable',
+                'uuid',
+                'exists:product_categories,id',
+            ],
+
+            'attributes' => [
+                'sometimes',
+                'nullable',
+                'array',
+            ],
+
+            'attributes.*.attribute_id' => [
+                'required_with:attributes',
+                'uuid',
+                'exists:product_attributes,id',
+            ],
+
+            'attributes.*.value' => [
+                'present',
             ],
 
             'brand' => [

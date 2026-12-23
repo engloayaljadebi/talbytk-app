@@ -175,4 +175,12 @@ class Business extends Model
     {
         return $this->hasMany(Product::class, 'supplier_id');
     }
+
+    /**
+     * إعدادات النشاط التجاري الخاصة (Overrides فوق إعدادات الفئة والمنصة).
+     */
+    public function settings(): HasMany
+    {
+        return $this->hasMany(BusinessSetting::class, 'business_id');
+    }
 }

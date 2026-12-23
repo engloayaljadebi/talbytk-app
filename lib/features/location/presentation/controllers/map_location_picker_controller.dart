@@ -32,6 +32,7 @@ final class MapLocationPickerController extends ChangeNotifier {
   String? _errorMessage;
   GeocodingFailureKind? _errorKind;
   String? _noticeMessage;
+  DeviceLocationStatus? _lastLocationStatus;
   int _requestSequence = 0;
   int _userGestureSequence = 0;
   Timer? _debounceTimer;
@@ -45,6 +46,18 @@ final class MapLocationPickerController extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   GeocodingFailureKind? get errorKind => _errorKind;
   String? get noticeMessage => _noticeMessage;
+  DeviceLocationStatus? get lastLocationStatus => _lastLocationStatus;
+
+  bool get needsEnableLocationService =>
+      _lastLocationStatus == DeviceLocationStatus.serviceDisabled;
+
+  bool get needsOpenAppSettings =>
+      _lastLocationStatus == DeviceLocationStatus.permissionDeniedForever;
+
+  Future<bool> openLocationSettings() =>
+      _deviceLocationService.openLocationSettings();
+
+  Future<bool> openAppSettings() => _deviceLocationService.openAppSettings();
 
   bool get isBusy => _isDebouncing || _isResolving || _isLocating;
 
@@ -105,6 +118,7 @@ final class MapLocationPickerController extends ChangeNotifier {
     _centerLatitude = latitude;
     _centerLongitude = longitude;
     _noticeMessage = null;
+    _lastLocationStatus = null;
     _errorMessage = null;
     _errorKind = null;
     _isResolving = false;
@@ -159,6 +173,7 @@ final class MapLocationPickerController extends ChangeNotifier {
     }
 
     if (result.hasPosition) {
+      _lastLocationStatus = DeviceLocationStatus.granted;
       _debounceTimer?.cancel();
       _isDebouncing = false;
       _requestSequence++;
@@ -178,6 +193,7 @@ final class MapLocationPickerController extends ChangeNotifier {
       return true;
     }
 
+    _lastLocationStatus = result.status;
     if (!silentIfUnavailable) {
       _noticeMessage = switch (result.status) {
         DeviceLocationStatus.serviceDisabled =>

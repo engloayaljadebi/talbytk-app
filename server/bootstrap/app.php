@@ -48,9 +48,11 @@ return Application::configure(basePath: dirname(__DIR__))
          * أما مسارات Web فنحافظ لها على سلوك Laravel المعتاد.
          */
         $middleware->redirectGuestsTo(
-            fn (Request $request): ?string => $request->is('api/*')
-                ? null
-                : route('login'),
+            fn (Request $request): ?string => match (true) {
+                $request->is('api/*') => null,
+                $request->is('admin/*') => route('filament.admin.auth.login'),
+                default => route('login'),
+            },
         );
 
         /*
