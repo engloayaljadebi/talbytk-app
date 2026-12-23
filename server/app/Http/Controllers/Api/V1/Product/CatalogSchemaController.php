@@ -19,6 +19,27 @@ final class CatalogSchemaController extends Controller
         private readonly BusinessAccessService $businessAccessService,
     ) {}
 
+    public function allCategories(): JsonResponse
+    {
+        $categories = ProductCategory::query()
+            ->where('is_active', true)
+            ->whereHas('businessCategory', fn ($query) => $query->where('is_active', true))
+            ->orderBy('sort_order')
+            ->orderBy('name_ar')
+            ->get(['id', 'business_category_id', 'parent_id', 'code', 'name_ar', 'sort_order']);
+
+        return response()->json([
+            'data' => $categories->map(fn (ProductCategory $cat): array => [
+                'id' => $cat->id,
+                'business_category_id' => $cat->business_category_id,
+                'parent_id' => $cat->parent_id,
+                'code' => $cat->code,
+                'name_ar' => $cat->name_ar,
+                'sort_order' => (int) $cat->sort_order,
+            ])->values()->all(),
+        ]);
+    }
+
     public function categories(Request $request, string $business): JsonResponse
     {
         $this->businessAccessService->activeMembership($request->user(), $business);

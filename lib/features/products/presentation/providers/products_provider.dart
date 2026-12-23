@@ -65,6 +65,19 @@ final catalogSchemaRemoteDataSourceProvider =
       );
     });
 
+/// Active product categories across all active business sectors for the Home page.
+final homeProductCategoriesProvider =
+    FutureProvider.autoDispose<List<ProductCategoryDto>>((ref) async {
+      final session = ref.watch(authProvider.select((auth) => auth.state.session));
+      if (session == null || session.user.id.trim().isEmpty) {
+        return const <ProductCategoryDto>[];
+      }
+
+      return ref
+          .watch(catalogSchemaRemoteDataSourceProvider)
+          .getAllActiveCategories();
+    });
+
 /// Active product categories created in Filament for a specific business sector.
 final businessProductCategoriesProvider = FutureProvider.autoDispose
     .family<List<ProductCategoryDto>, String>((ref, businessId) async {
