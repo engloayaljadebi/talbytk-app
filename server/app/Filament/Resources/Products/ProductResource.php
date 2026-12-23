@@ -6,7 +6,9 @@ namespace App\Filament\Resources\Products;
 
 use App\Filament\Resources\Products\Pages\ListProducts;
 use App\Filament\Resources\Products\Pages\ViewProduct;
+use App\Filament\Resources\Products\RelationManagers\AttributeValuesRelationManager;
 use App\Models\Product;
+use App\Models\ProductCategory;
 use App\Models\User;
 use App\Services\Platform\AdminProductModerationService;
 use Filament\Actions\Action;
@@ -81,7 +83,7 @@ final class ProductResource extends Resource
     {
         abort_unless(self::canViewAny(), 403);
 
-        return parent::getEloquentQuery()->with(['supplier']);
+        return parent::getEloquentQuery()->with(['supplier', 'productCategory']);
     }
 
     public static function table(Table $table): Table
@@ -103,6 +105,12 @@ final class ProductResource extends Resource
                     ->label('الفئة')
                     ->searchable()
                     ->badge(),
+
+                TextColumn::make('productCategory.name_ar')
+                    ->label('التصنيف الهيكلي')
+                    ->badge()
+                    ->color('info')
+                    ->placeholder('—'),
 
                 TextColumn::make('brand')
                     ->label('العلامة التجارية')
@@ -149,6 +157,14 @@ final class ProductResource extends Resource
                         ->distinct()
                         ->orderBy('category')
                         ->pluck('category', 'category')
+                        ->all()),
+
+                SelectFilter::make('product_category_id')
+                    ->label('التصنيف الهيكلي')
+                    ->options(fn (): array => ProductCategory::query()
+                        ->orderBy('sort_order')
+                        ->orderBy('name_ar')
+                        ->pluck('name_ar', 'id')
                         ->all()),
             ])
             ->recordActions([
@@ -205,6 +221,7 @@ final class ProductResource extends Resource
                     TextEntry::make('name')->label('اسم المنتج'),
                     TextEntry::make('supplier.name')->label('المورد'),
                     TextEntry::make('category')->label('الفئة')->badge(),
+                    TextEntry::make('productCategory.name_ar')->label('التصنيف الهيكلي')->badge()->color('info')->placeholder('غير مرتبط'),
                     TextEntry::make('brand')->label('العلامة التجارية')->placeholder('غير محدد'),
                     TextEntry::make('price')->label('السعر')->numeric(decimalPlaces: 2),
                     TextEntry::make('quantity')->label('الكمية'),
@@ -218,6 +235,13 @@ final class ProductResource extends Resource
                 ])
                 ->columns(2),
         ]);
+    }
+
+    public static function getRelations(): array
+    {
+        return [
+            AttributeValuesRelationManager::class,
+        ];
     }
 
     public static function getPages(): array
