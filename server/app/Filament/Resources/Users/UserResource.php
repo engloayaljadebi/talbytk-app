@@ -7,6 +7,7 @@ namespace App\Filament\Resources\Users;
 use App\Filament\Resources\Users\Pages\ManageUsers;
 use App\Models\User;
 use App\Services\Platform\AdminPasswordResetService;
+use App\Services\Platform\AdminUserDeletionService;
 use App\Services\Platform\AdminUserStatusService;
 use App\Services\Platform\AdminUserUpdateService;
 use Filament\Actions\Action;
@@ -298,6 +299,67 @@ final class UserResource extends Resource
                             Notification::make()
                                 ->danger()
                                 ->title('تعذر إعادة تعيين كلمة المرور')
+                                ->body(is_array($first) ? (string) reset($first) : $exception->getMessage())
+                                ->send();
+                            $action->halt();
+                        }
+                    }),
+                Action::make('deleteUnusedUser')
+                    ->label('حذف')
+                    ->icon('heroicon-o-trash')
+                    ->color('danger')
+                    ->requiresConfirmation()
+                    ->modalHeading('حذف حساب مستخدم غير مرتبط بعمليات')
+                    ->modalDescription('سيتم فحص الحساب تلقائياً؛ إذا كان مرتبطاً بأي عضويات أو طلبات أو اعتمادات أو سجلات تدقيق فسيُمنع الحذف.')
+                    ->authorize(function (?User $record): bool {
+                        $admin = Filament::auth()->user();
+
+                        return $admin instanceof User
+                            && $record instanceof User
+                            && (string) $admin->id !== (string) $record->id
+                            && Gate::forUser($admin)->allows('manage_users')
+                            && Gate::forUser($admin)->allows('suspend_users');
+                    })
+                    ->visible(function (User $record): bool {
+                        $admin = Filament::auth()->user();
+
+                        return $admin instanceof User
+                            && (string) $admin->id !== (string) $record->id
+                            && Gate::forUser($admin)->allows('manage_users')
+                            && Gate::forUser($admin)->allows('suspend_users');
+                    })
+                    ->schema([
+                        Textarea::make('reason')
+                            ->label('سبب الحذف')
+                            ->required()
+                            ->maxLength(1000),
+                    ])
+                    ->action(function (User $record, array $data, Action $action): void {
+                        $admin = Filament::auth()->user();
+                        abort_unless($admin instanceof User, 403);
+                        Gate::forUser($admin)->authorize('manage_users');
+                        Gate::forUser($admin)->authorize('suspend_users');
+
+                        try {
+                            app(AdminUserDeletionService::class)->deleteUnused(
+                                actor: $admin,
+                                target: $record,
+                                reason: (string) ($data['reason'] ?? ''),
+                            );
+
+                            Notification::make()
+                                ->success()
+                                ->title('تم حذف الحساب غير المرتبط بعمليات بنجاح')
+                                ->send();
+                        } catch (AuthorizationException $exception) {
+                            Notification::make()->danger()->title('غير مصرح')->body($exception->getMessage())->send();
+                            $action->halt();
+                        } catch (ValidationException $exception) {
+                            $messages = $exception->errors();
+                            $first = reset($messages);
+                            Notification::make()
+                                ->danger()
+                                ->title('تعذر حذف المستخدم')
                                 ->body(is_array($first) ? (string) reset($first) : $exception->getMessage())
                                 ->send();
                             $action->halt();
