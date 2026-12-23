@@ -7,15 +7,18 @@ namespace App\Services\Platform;
 use App\Models\User;
 use App\Services\User\UserProfileService;
 use App\Support\ContactValueNormalizer;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 final class AdminUserUpdateService
 {
     public function __construct(
         private readonly UserProfileService $profiles,
+        private readonly AdminAuditLogService $audit,
     ) {}
 
     /**
@@ -85,60 +88,101 @@ final class AdminUserUpdateService
             ],
         ])->validate();
 
-        return DB::transaction(function () use (
-            $admin,
-            $target,
-            $data,
-        ): User {
-            Gate::forUser($admin)->authorize('manageUsers');
+        try {
+            return DB::transaction(function () use (
+                $admin,
+                $target,
+                $data,
+            ): User {
+                Gate::forUser($admin)->authorize('manageUsers');
 
-            // Re-read and lock the current database record.
-            $user = User::query()
-                ->whereKey($target->getKey())
-                ->lockForUpdate()
-                ->firstOrFail();
+                // Re-read and lock the current database record.
+                $user = User::query()
+                    ->whereKey($target->getKey())
+                    ->lockForUpdate()
+                    ->firstOrFail();
 
-            $duplicate = User::withTrashed()
-                ->whereKeyNot($user->getKey())
-                ->whereRaw(
-                    'LOWER(username) = ?',
-                    [mb_strtolower($data['username'])]
-                )
-                ->exists();
+                $duplicate = User::withTrashed()
+                    ->whereKeyNot($user->getKey())
+                    ->whereRaw(
+                        'LOWER(username) = ?',
+                        [mb_strtolower($data['username'])]
+                    )
+                    ->exists();
 
-            if ($duplicate) {
-                throw ValidationException::withMessages([
-                    'username' => 'اسم المستخدم مستخدم مسبقًا.',
+                if ($duplicate) {
+                    throw ValidationException::withMessages([
+                        'username' => 'اسم المستخدم مستخدم مسبقًا.',
+                    ]);
+                }
+
+                $existingProfile = $user->profile;
+                $before = [
+                    'username' => $user->username,
+                    'display_name' => $user->display_name,
+                    'nationality_country_code' => $existingProfile?->nationality_country_code,
+                    'birth_date' => $existingProfile?->birth_date?->format('Y-m-d'),
+                ];
+
+                $this->profiles->update($user, [
+                    'username' => $data['username'],
+                    'display_name' => $data['display_name'],
                 ]);
-            }
 
-            $this->profiles->update($user, [
-                'username' => $data['username'],
-                'display_name' => $data['display_name'],
-            ]);
+                $profileData = [
+                    'nationality_country_code' => $data['nationality_country_code'] ?? null,
+                    'birth_date' => $data['birth_date'] ?? null,
+                ];
 
-            $profileData = [
-                'nationality_country_code' => $data['nationality_country_code'] ?? null,
-                'birth_date' => $data['birth_date'] ?? null,
-            ];
-
-            $hasPersonalData = (
-                $profileData['nationality_country_code'] !== null
-                || $profileData['birth_date'] !== null
-            );
-
-            // Do not create empty profiles unnecessarily.
-            if ($hasPersonalData || $user->profile()->exists()) {
-                $this->profiles->savePersonalDetails(
-                    $user,
-                    $profileData
+                $hasPersonalData = (
+                    $profileData['nationality_country_code'] !== null
+                    || $profileData['birth_date'] !== null
                 );
-            }
 
-            return $user->refresh()->load([
-                'profile',
-                'contacts',
-            ]);
-        }, 3);
+                // Do not create empty profiles unnecessarily.
+                if ($hasPersonalData || $user->profile()->exists()) {
+                    $this->profiles->savePersonalDetails(
+                        $user,
+                        $profileData
+                    );
+                }
+
+                $refreshed = $user->refresh()->load([
+                    'profile',
+                    'contacts',
+                ]);
+
+                $this->audit->record(
+                    actor: $admin,
+                    action: 'user.updated',
+                    targetType: User::class,
+                    targetId: (string) $refreshed->id,
+                    outcome: 'succeeded',
+                    changes: [
+                        'before' => $before,
+                        'after' => [
+                            'username' => $refreshed->username,
+                            'display_name' => $refreshed->display_name,
+                            'nationality_country_code' => $refreshed->profile?->nationality_country_code,
+                            'birth_date' => $refreshed->profile?->birth_date?->format('Y-m-d'),
+                        ],
+                    ],
+                    allowedKeys: [
+                        'username',
+                        'display_name',
+                        'nationality_country_code',
+                        'birth_date',
+                    ],
+                );
+
+                return $refreshed;
+            }, 3);
+        } catch (AuthorizationException $exception) {
+            $this->audit->recordOutsideTransaction($admin, 'user.updated', User::class, (string) $target->getKey(), 'denied', $exception->getMessage());
+            throw $exception;
+        } catch (Throwable $exception) {
+            $this->audit->recordOutsideTransaction($admin, 'user.updated', User::class, (string) $target->getKey(), 'failed', $exception->getMessage());
+            throw $exception;
+        }
     }
 }
