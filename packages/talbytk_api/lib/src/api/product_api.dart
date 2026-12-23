@@ -8,8 +8,10 @@ import 'package:built_value/json_object.dart';
 import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
+import 'package:built_collection/built_collection.dart';
 import 'package:talbytk_api/src/api_util.dart';
 import 'package:talbytk_api/src/model/auth_login403_response.dart';
+import 'package:talbytk_api/src/model/create_product_request_attributes_inner.dart';
 import 'package:talbytk_api/src/model/inline_object.dart';
 import 'package:talbytk_api/src/model/product_index200_response.dart';
 import 'package:talbytk_api/src/model/product_store201_response.dart';
@@ -30,6 +32,8 @@ class ProductApi {
   /// * [business] 
   /// * [page] 
   /// * [perPage] 
+  /// * [productCategoryId] 
+  /// * [attributesLeftSquareBracketRightSquareBracket] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -43,6 +47,8 @@ class ProductApi {
     required String business,
     int? page,
     int? perPage,
+    String? productCategoryId,
+    BuiltList<String>? attributesLeftSquareBracketRightSquareBracket,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -72,6 +78,8 @@ class ProductApi {
     final _queryParameters = <String, dynamic>{
       if (page != null) r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (perPage != null) r'per_page': encodeQueryParameter(_serializers, perPage, const FullType(int)),
+      if (productCategoryId != null) r'product_category_id': encodeQueryParameter(_serializers, productCategoryId, const FullType(String)),
+      if (attributesLeftSquareBracketRightSquareBracket != null) r'attributes[]': encodeCollectionQueryParameter<String>(_serializers, attributesLeftSquareBracketRightSquareBracket, const FullType(BuiltList, [FullType(String)]), format: ListFormat.multi,),
     };
 
     final _response = await _dio.request<Object>(
@@ -182,6 +190,8 @@ class ProductApi {
   /// Parameters:
   /// * [page] 
   /// * [perPage] 
+  /// * [productCategoryId] 
+  /// * [attributesLeftSquareBracketRightSquareBracket] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -194,6 +204,8 @@ class ProductApi {
   Future<Response<ProductIndex200Response>> productIndex({ 
     int? page,
     int? perPage,
+    String? productCategoryId,
+    BuiltList<String>? attributesLeftSquareBracketRightSquareBracket,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -223,6 +235,8 @@ class ProductApi {
     final _queryParameters = <String, dynamic>{
       if (page != null) r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (perPage != null) r'per_page': encodeQueryParameter(_serializers, perPage, const FullType(int)),
+      if (productCategoryId != null) r'product_category_id': encodeQueryParameter(_serializers, productCategoryId, const FullType(String)),
+      if (attributesLeftSquareBracketRightSquareBracket != null) r'attributes[]': encodeCollectionQueryParameter<String>(_serializers, attributesLeftSquareBracketRightSquareBracket, const FullType(BuiltList, [FullType(String)]), format: ListFormat.multi,),
     };
 
     final _response = await _dio.request<Object>(
@@ -272,10 +286,12 @@ class ProductApi {
   /// * [business] 
   /// * [idempotencyKey] - Stable UUID reused for retries of the same logical product publication.
   /// * [name] 
-  /// * [category] 
   /// * [price] 
   /// * [quantity] 
   /// * [isAvailable] 
+  /// * [category] 
+  /// * [productCategoryId] 
+  /// * [attributes] 
   /// * [brand] 
   /// * [description] 
   /// * [image] - Maximum file size: 5120 kilobytes.
@@ -292,10 +308,12 @@ class ProductApi {
     required String business,
     required String idempotencyKey,
     required String name,
-    required String category,
     required num price,
     required int quantity,
     required bool isAvailable,
+    String? category,
+    String? productCategoryId,
+    BuiltList<CreateProductRequestAttributesInner>? attributes,
     String? brand,
     String? description,
     MultipartFile? image,
@@ -333,6 +351,8 @@ class ProductApi {
       _bodyData = FormData.fromMap(<String, dynamic>{
         r'name': encodeFormParameter(_serializers, name, const FullType(String)),
         r'category': encodeFormParameter(_serializers, category, const FullType(String)),
+        r'product_category_id': encodeFormParameter(_serializers, productCategoryId, const FullType(String)),
+        r'attributes': encodeFormParameter(_serializers, attributes, const FullType(BuiltList, [FullType(CreateProductRequestAttributesInner)])),
         r'brand': encodeFormParameter(_serializers, brand, const FullType(String)),
         r'price': encodeFormParameter(_serializers, price, const FullType(num)),
         r'quantity': encodeFormParameter(_serializers, quantity, const FullType(int)),

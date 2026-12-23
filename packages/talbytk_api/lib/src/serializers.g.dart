@@ -149,6 +149,14 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(BusinessResource.serializer)
       ..add(BusinessResourceMembership.serializer)
       ..add(BusinessStore201Response.serializer)
+      ..add(CatalogSchemaAttributes200Response.serializer)
+      ..add(CatalogSchemaAttributes200ResponseDataInner.serializer)
+      ..add(CatalogSchemaAttributes200ResponseDataInnerOptionsInner.serializer)
+      ..add(CatalogSchemaAttributes200ResponseDataInnerScopeEnum.serializer)
+      ..add(CatalogSchemaCategories200Response.serializer)
+      ..add(CatalogSchemaCategories200ResponseAnyOf.serializer)
+      ..add(CatalogSchemaCategories200ResponseAnyOf1.serializer)
+      ..add(CatalogSchemaCategories200ResponseAnyOfDataInner.serializer)
       ..add(CreateBusinessContactRequest.serializer)
       ..add(CreateBusinessContactRequestTypeEnum.serializer)
       ..add(CreateBusinessLocationRequest.serializer)
@@ -162,6 +170,7 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(CreateOrderRequest.serializer)
       ..add(CreateOrderRequestItemsInner.serializer)
       ..add(CreateOrderRequestItemsInnerItemTypeEnum.serializer)
+      ..add(CreateProductRequestAttributesInner.serializer)
       ..add(FulfillmentStatus.serializer)
       ..add(GeocodingReverse200Response.serializer)
       ..add(GeocodingReverse200ResponseData.serializer)
@@ -200,6 +209,9 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(ProductIndex200ResponseMeta.serializer)
       ..add(ProductIndex200ResponseMetaLinksInner.serializer)
       ..add(ProductResource.serializer)
+      ..add(ProductResourceAttributesInner.serializer)
+      ..add(ProductResourceAttributesInnerValue.serializer)
+      ..add(ProductResourceAttributesInnerValueAnyOf.serializer)
       ..add(ProductStore201Response.serializer)
       ..add(RegisterRequest.serializer)
       ..add(RegisterRequestAccountTypeEnum.serializer)
@@ -294,6 +306,27 @@ Serializers _$serializers = (Serializers().toBuilder()
           const FullType(BuiltList, const [const FullType(BusinessResource)]),
           () => ListBuilder<BusinessResource>())
       ..addBuilderFactory(
+          const FullType(BuiltList, const [
+            const FullType(CatalogSchemaAttributes200ResponseDataInner)
+          ]),
+          () => ListBuilder<CatalogSchemaAttributes200ResponseDataInner>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [
+            const FullType(
+                CatalogSchemaAttributes200ResponseDataInnerOptionsInner)
+          ]),
+          () => ListBuilder<
+              CatalogSchemaAttributes200ResponseDataInnerOptionsInner>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [
+            const FullType(CatalogSchemaCategories200ResponseAnyOfDataInner)
+          ]),
+          () => ListBuilder<CatalogSchemaCategories200ResponseAnyOfDataInner>())
+      ..addBuilderFactory(
+          const FullType(BuiltList,
+              const [const FullType(CreateProductRequestAttributesInner)]),
+          () => ListBuilder<CreateProductRequestAttributesInner>())
+      ..addBuilderFactory(
           const FullType(
               BuiltList, const [const FullType(NotificationResource)]),
           () => ListBuilder<NotificationResource>())
@@ -355,6 +388,13 @@ Serializers _$serializers = (Serializers().toBuilder()
           const FullType(
               BuiltList, const [const FullType(CreateOrderRequestItemsInner)]),
           () => ListBuilder<CreateOrderRequestItemsInner>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(String)]),
+          () => ListBuilder<String>())
+      ..addBuilderFactory(
+          const FullType(BuiltList,
+              const [const FullType(ProductResourceAttributesInner)]),
+          () => ListBuilder<ProductResourceAttributesInner>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(String)]),
           () => ListBuilder<String>())

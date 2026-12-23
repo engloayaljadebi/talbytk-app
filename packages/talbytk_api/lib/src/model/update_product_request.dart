@@ -3,6 +3,8 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:built_collection/built_collection.dart';
+import 'package:talbytk_api/src/model/create_product_request_attributes_inner.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -15,6 +17,8 @@ part 'update_product_request.g.dart';
 /// * [name] 
 /// * [description] 
 /// * [category] 
+/// * [productCategoryId] 
+/// * [attributes] 
 /// * [brand] 
 /// * [price] 
 /// * [quantity] 
@@ -42,7 +46,13 @@ abstract class UpdateProductRequest implements Built<UpdateProductRequest, Updat
   String? get description;
 
   @BuiltValueField(wireName: r'category')
-  String get category;
+  String? get category;
+
+  @BuiltValueField(wireName: r'product_category_id')
+  String? get productCategoryId;
+
+  @BuiltValueField(wireName: r'attributes')
+  BuiltList<CreateProductRequestAttributesInner>? get attributes;
 
   @BuiltValueField(wireName: r'brand')
   String? get brand;
@@ -129,11 +139,27 @@ class _$UpdateProductRequestSerializer implements PrimitiveSerializer<UpdateProd
         specifiedType: const FullType.nullable(String),
       );
     }
-    yield r'category';
-    yield serializers.serialize(
-      object.category,
-      specifiedType: const FullType(String),
-    );
+    if (object.category != null) {
+      yield r'category';
+      yield serializers.serialize(
+        object.category,
+        specifiedType: const FullType.nullable(String),
+      );
+    }
+    if (object.productCategoryId != null) {
+      yield r'product_category_id';
+      yield serializers.serialize(
+        object.productCategoryId,
+        specifiedType: const FullType.nullable(String),
+      );
+    }
+    if (object.attributes != null) {
+      yield r'attributes';
+      yield serializers.serialize(
+        object.attributes,
+        specifiedType: const FullType.nullable(BuiltList, [FullType(CreateProductRequestAttributesInner)]),
+      );
+    }
     if (object.brand != null) {
       yield r'brand';
       yield serializers.serialize(
@@ -281,9 +307,26 @@ class _$UpdateProductRequestSerializer implements PrimitiveSerializer<UpdateProd
         case r'category':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
           result.category = valueDes;
+          break;
+        case r'product_category_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.productCategoryId = valueDes;
+          break;
+        case r'attributes':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(BuiltList, [FullType(CreateProductRequestAttributesInner)]),
+          ) as BuiltList<CreateProductRequestAttributesInner>?;
+          if (valueDes == null) continue;
+          result.attributes.replace(valueDes);
           break;
         case r'brand':
           final valueDes = serializers.deserialize(

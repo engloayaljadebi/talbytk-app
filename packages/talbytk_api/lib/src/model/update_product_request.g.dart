@@ -14,7 +14,11 @@ class _$UpdateProductRequest extends UpdateProductRequest {
   @override
   final String? description;
   @override
-  final String category;
+  final String? category;
+  @override
+  final String? productCategoryId;
+  @override
+  final BuiltList<CreateProductRequestAttributesInner>? attributes;
   @override
   final String? brand;
   @override
@@ -54,7 +58,9 @@ class _$UpdateProductRequest extends UpdateProductRequest {
       {required this.expectedVersion,
       required this.name,
       this.description,
-      required this.category,
+      this.category,
+      this.productCategoryId,
+      this.attributes,
       this.brand,
       required this.price,
       required this.quantity,
@@ -88,6 +94,8 @@ class _$UpdateProductRequest extends UpdateProductRequest {
         name == other.name &&
         description == other.description &&
         category == other.category &&
+        productCategoryId == other.productCategoryId &&
+        attributes == other.attributes &&
         brand == other.brand &&
         price == other.price &&
         quantity == other.quantity &&
@@ -112,6 +120,8 @@ class _$UpdateProductRequest extends UpdateProductRequest {
     _$hash = $jc(_$hash, name.hashCode);
     _$hash = $jc(_$hash, description.hashCode);
     _$hash = $jc(_$hash, category.hashCode);
+    _$hash = $jc(_$hash, productCategoryId.hashCode);
+    _$hash = $jc(_$hash, attributes.hashCode);
     _$hash = $jc(_$hash, brand.hashCode);
     _$hash = $jc(_$hash, price.hashCode);
     _$hash = $jc(_$hash, quantity.hashCode);
@@ -138,6 +148,8 @@ class _$UpdateProductRequest extends UpdateProductRequest {
           ..add('name', name)
           ..add('description', description)
           ..add('category', category)
+          ..add('productCategoryId', productCategoryId)
+          ..add('attributes', attributes)
           ..add('brand', brand)
           ..add('price', price)
           ..add('quantity', quantity)
@@ -177,6 +189,18 @@ class UpdateProductRequestBuilder
   String? _category;
   String? get category => _$this._category;
   set category(String? category) => _$this._category = category;
+
+  String? _productCategoryId;
+  String? get productCategoryId => _$this._productCategoryId;
+  set productCategoryId(String? productCategoryId) =>
+      _$this._productCategoryId = productCategoryId;
+
+  ListBuilder<CreateProductRequestAttributesInner>? _attributes;
+  ListBuilder<CreateProductRequestAttributesInner> get attributes =>
+      _$this._attributes ??= ListBuilder<CreateProductRequestAttributesInner>();
+  set attributes(
+          ListBuilder<CreateProductRequestAttributesInner>? attributes) =>
+      _$this._attributes = attributes;
 
   String? _brand;
   String? get brand => _$this._brand;
@@ -251,6 +275,8 @@ class UpdateProductRequestBuilder
       _name = $v.name;
       _description = $v.description;
       _category = $v.category;
+      _productCategoryId = $v.productCategoryId;
+      _attributes = $v.attributes?.toBuilder();
       _brand = $v.brand;
       _price = $v.price;
       _quantity = $v.quantity;
@@ -285,34 +311,48 @@ class UpdateProductRequestBuilder
   UpdateProductRequest build() => _build();
 
   _$UpdateProductRequest _build() {
-    final _$result = _$v ??
-        _$UpdateProductRequest._(
-          expectedVersion: BuiltValueNullFieldError.checkNotNull(
-              expectedVersion, r'UpdateProductRequest', 'expectedVersion'),
-          name: BuiltValueNullFieldError.checkNotNull(
-              name, r'UpdateProductRequest', 'name'),
-          description: description,
-          category: BuiltValueNullFieldError.checkNotNull(
-              category, r'UpdateProductRequest', 'category'),
-          brand: brand,
-          price: BuiltValueNullFieldError.checkNotNull(
-              price, r'UpdateProductRequest', 'price'),
-          quantity: BuiltValueNullFieldError.checkNotNull(
-              quantity, r'UpdateProductRequest', 'quantity'),
-          isAvailable: BuiltValueNullFieldError.checkNotNull(
-              isAvailable, r'UpdateProductRequest', 'isAvailable'),
-          removeImage: removeImage,
-          supplierId: supplierId,
-          supplierName: supplierName,
-          imageUrl: imageUrl,
-          version: version,
-          rating: rating,
-          discount: discount,
-          colors: colors,
-          idempotencyKey: idempotencyKey,
-          idempotencyPayloadHash: idempotencyPayloadHash,
-          deletedAt: deletedAt,
-        );
+    _$UpdateProductRequest _$result;
+    try {
+      _$result = _$v ??
+          _$UpdateProductRequest._(
+            expectedVersion: BuiltValueNullFieldError.checkNotNull(
+                expectedVersion, r'UpdateProductRequest', 'expectedVersion'),
+            name: BuiltValueNullFieldError.checkNotNull(
+                name, r'UpdateProductRequest', 'name'),
+            description: description,
+            category: category,
+            productCategoryId: productCategoryId,
+            attributes: _attributes?.build(),
+            brand: brand,
+            price: BuiltValueNullFieldError.checkNotNull(
+                price, r'UpdateProductRequest', 'price'),
+            quantity: BuiltValueNullFieldError.checkNotNull(
+                quantity, r'UpdateProductRequest', 'quantity'),
+            isAvailable: BuiltValueNullFieldError.checkNotNull(
+                isAvailable, r'UpdateProductRequest', 'isAvailable'),
+            removeImage: removeImage,
+            supplierId: supplierId,
+            supplierName: supplierName,
+            imageUrl: imageUrl,
+            version: version,
+            rating: rating,
+            discount: discount,
+            colors: colors,
+            idempotencyKey: idempotencyKey,
+            idempotencyPayloadHash: idempotencyPayloadHash,
+            deletedAt: deletedAt,
+          );
+    } catch (_) {
+      late String _$failedField;
+      try {
+        _$failedField = 'attributes';
+        _attributes?.build();
+      } catch (e) {
+        throw BuiltValueNestedFieldError(
+            r'UpdateProductRequest', _$failedField, e.toString());
+      }
+      rethrow;
+    }
     replace(_$result);
     return _$result;
   }

@@ -4,6 +4,7 @@
 
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
+import 'package:talbytk_api/src/model/product_resource_attributes_inner.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -28,6 +29,9 @@ part 'product_resource.g.dart';
 /// * [colors] 
 /// * [discount] 
 /// * [rating] 
+/// * [productCategoryId] 
+/// * [productCategoryName] 
+/// * [attributes] 
 /// * [createdAt] 
 /// * [updatedAt] 
 @BuiltValue()
@@ -79,6 +83,15 @@ abstract class ProductResource implements Built<ProductResource, ProductResource
 
   @BuiltValueField(wireName: r'rating')
   num get rating;
+
+  @BuiltValueField(wireName: r'product_category_id')
+  String get productCategoryId;
+
+  @BuiltValueField(wireName: r'product_category_name')
+  String? get productCategoryName;
+
+  @BuiltValueField(wireName: r'attributes')
+  BuiltList<ProductResourceAttributesInner>? get attributes;
 
   @BuiltValueField(wireName: r'created_at')
   String? get createdAt;
@@ -189,6 +202,25 @@ class _$ProductResourceSerializer implements PrimitiveSerializer<ProductResource
       object.rating,
       specifiedType: const FullType(num),
     );
+    yield r'product_category_id';
+    yield serializers.serialize(
+      object.productCategoryId,
+      specifiedType: const FullType(String),
+    );
+    if (object.productCategoryName != null) {
+      yield r'product_category_name';
+      yield serializers.serialize(
+        object.productCategoryName,
+        specifiedType: const FullType.nullable(String),
+      );
+    }
+    if (object.attributes != null) {
+      yield r'attributes';
+      yield serializers.serialize(
+        object.attributes,
+        specifiedType: const FullType(BuiltList, [FullType(ProductResourceAttributesInner)]),
+      );
+    }
     yield r'created_at';
     yield object.createdAt == null ? null : serializers.serialize(
       object.createdAt,
@@ -336,6 +368,28 @@ class _$ProductResourceSerializer implements PrimitiveSerializer<ProductResource
             specifiedType: const FullType(num),
           ) as num;
           result.rating = valueDes;
+          break;
+        case r'product_category_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.productCategoryId = valueDes;
+          break;
+        case r'product_category_name':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.productCategoryName = valueDes;
+          break;
+        case r'attributes':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(ProductResourceAttributesInner)]),
+          ) as BuiltList<ProductResourceAttributesInner>;
+          result.attributes.replace(valueDes);
           break;
         case r'created_at':
           final valueDes = serializers.deserialize(

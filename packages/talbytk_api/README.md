@@ -88,7 +88,7 @@ try {
 
 ## Documentation for API Endpoints
 
-All URIs are relative to *http://localhost/api/v1*
+All URIs are relative to *http://127.0.0.1:8000/api/v1*
 
 Class | Method | HTTP request | Description
 ------------ | ------------- | ------------- | -------------
@@ -134,6 +134,8 @@ Class | Method | HTTP request | Description
 [*BusinessLocationApi*](doc/BusinessLocationApi.md) | [**businessLocationShow**](doc/BusinessLocationApi.md#businesslocationshow) | **GET** /businesses/{business}/locations/{location} | عرض موقع واحد تابع للنشاط
 [*BusinessLocationApi*](doc/BusinessLocationApi.md) | [**businessLocationStore**](doc/BusinessLocationApi.md#businesslocationstore) | **POST** /businesses/{business}/locations | إنشاء موقع جديد
 [*BusinessLocationApi*](doc/BusinessLocationApi.md) | [**businessLocationUpdate**](doc/BusinessLocationApi.md#businesslocationupdate) | **PATCH** /businesses/{business}/locations/{location} | تعديل موقع موجود
+[*CatalogSchemaApi*](doc/CatalogSchemaApi.md) | [**catalogSchemaAttributes**](doc/CatalogSchemaApi.md#catalogschemaattributes) | **GET** /businesses/{business}/product-categories/{productCategory}/attributes | 
+[*CatalogSchemaApi*](doc/CatalogSchemaApi.md) | [**catalogSchemaCategories**](doc/CatalogSchemaApi.md#catalogschemacategories) | **GET** /businesses/{business}/product-categories | 
 [*GeocodingApi*](doc/GeocodingApi.md) | [**geocodingReverse**](doc/GeocodingApi.md#geocodingreverse) | **GET** /geocoding/reverse | استخراج العنوان من الإحداثيات (Reverse Geocoding)
 [*NotificationApi*](doc/NotificationApi.md) | [**notificationIndex**](doc/NotificationApi.md#notificationindex) | **GET** /notifications | 
 [*NotificationApi*](doc/NotificationApi.md) | [**notificationMarkAllRead**](doc/NotificationApi.md#notificationmarkallread) | **POST** /notifications/read-all | 
@@ -240,6 +242,13 @@ Class | Method | HTTP request | Description
  - [BusinessResource](doc/BusinessResource.md)
  - [BusinessResourceMembership](doc/BusinessResourceMembership.md)
  - [BusinessStore201Response](doc/BusinessStore201Response.md)
+ - [CatalogSchemaAttributes200Response](doc/CatalogSchemaAttributes200Response.md)
+ - [CatalogSchemaAttributes200ResponseDataInner](doc/CatalogSchemaAttributes200ResponseDataInner.md)
+ - [CatalogSchemaAttributes200ResponseDataInnerOptionsInner](doc/CatalogSchemaAttributes200ResponseDataInnerOptionsInner.md)
+ - [CatalogSchemaCategories200Response](doc/CatalogSchemaCategories200Response.md)
+ - [CatalogSchemaCategories200ResponseAnyOf](doc/CatalogSchemaCategories200ResponseAnyOf.md)
+ - [CatalogSchemaCategories200ResponseAnyOf1](doc/CatalogSchemaCategories200ResponseAnyOf1.md)
+ - [CatalogSchemaCategories200ResponseAnyOfDataInner](doc/CatalogSchemaCategories200ResponseAnyOfDataInner.md)
  - [CreateBusinessContactRequest](doc/CreateBusinessContactRequest.md)
  - [CreateBusinessLocationRequest](doc/CreateBusinessLocationRequest.md)
  - [CreateBusinessRequest](doc/CreateBusinessRequest.md)
@@ -247,6 +256,7 @@ Class | Method | HTTP request | Description
  - [CreateBusinessRequestLocation](doc/CreateBusinessRequestLocation.md)
  - [CreateOrderRequest](doc/CreateOrderRequest.md)
  - [CreateOrderRequestItemsInner](doc/CreateOrderRequestItemsInner.md)
+ - [CreateProductRequestAttributesInner](doc/CreateProductRequestAttributesInner.md)
  - [FulfillmentStatus](doc/FulfillmentStatus.md)
  - [GeocodingReverse200Response](doc/GeocodingReverse200Response.md)
  - [GeocodingReverse200ResponseData](doc/GeocodingReverse200ResponseData.md)
@@ -283,6 +293,9 @@ Class | Method | HTTP request | Description
  - [ProductIndex200ResponseMeta](doc/ProductIndex200ResponseMeta.md)
  - [ProductIndex200ResponseMetaLinksInner](doc/ProductIndex200ResponseMetaLinksInner.md)
  - [ProductResource](doc/ProductResource.md)
+ - [ProductResourceAttributesInner](doc/ProductResourceAttributesInner.md)
+ - [ProductResourceAttributesInnerValue](doc/ProductResourceAttributesInnerValue.md)
+ - [ProductResourceAttributesInnerValueAnyOf](doc/ProductResourceAttributesInnerValueAnyOf.md)
  - [ProductStore201Response](doc/ProductStore201Response.md)
  - [RegisterRequest](doc/RegisterRequest.md)
  - [RegisterRequestContactValue](doc/RegisterRequestContactValue.md)

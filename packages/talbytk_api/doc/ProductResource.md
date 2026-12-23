@@ -24,6 +24,9 @@ Name | Type | Description | Notes
 **colors** | **BuiltList&lt;String&gt;** |  | 
 **discount** | **num** |  | 
 **rating** | **num** |  | 
+**productCategoryId** | **String** |  | 
+**productCategoryName** | **String** |  | [optional] 
+**attributes** | [**BuiltList&lt;ProductResourceAttributesInner&gt;**](ProductResourceAttributesInner.md) |  | [optional] 
 **createdAt** | **String** |  | 
 **updatedAt** | **String** |  | 
 
