@@ -37,6 +37,9 @@ class _MainPageState extends ConsumerState<MainPage>
   /// رقم القسم المحدد حاليًا.
   int _currentIndex = 0;
 
+  /// سجل الأقسام السابقة ليعيد زر الرجوع المستخدم إلى الشاشة السابقة قبل الخروج.
+  final List<int> _tabHistory = <int>[];
+
   /// Poll attendance only while the authenticated shell is in the foreground.
   Timer? _attendanceSyncTimer;
   Timer? _ordersSyncTimer;
@@ -256,16 +259,29 @@ class _MainPageState extends ConsumerState<MainPage>
   ///
   /// يمنع إعادة بناء الواجهة إذا ضغط المستخدم
   /// على القسم المفتوح حاليًا.
-  void _changePage(int index) {
+  void _changePage(int index, {bool addToHistory = true}) {
     if (_currentIndex == index) {
-      if (index == 3) {
+      if (index == 0) {
+        _tabHistory.clear();
+      } else if (index == 3) {
         unawaited(_refreshReceivedOrders());
       }
 
       return;
     }
 
+    final previousIndex = _currentIndex;
+
     setState(() {
+      if (addToHistory) {
+        if (index == 0) {
+          _tabHistory.clear();
+        } else {
+          _tabHistory.remove(previousIndex);
+          _tabHistory.remove(index);
+          _tabHistory.add(previousIndex);
+        }
+      }
       _currentIndex = index;
     });
 
@@ -294,20 +310,40 @@ class _MainPageState extends ConsumerState<MainPage>
           .length;
     }
 
-    return Scaffold(
-      // يحتفظ IndexedStack بحالة كل قسم
-      // عند التنقل بين صفحات التطبيق.
-      body: IndexedStack(index: _currentIndex, children: _pages),
+    final canPopApp = _currentIndex == 0 && _tabHistory.isEmpty;
 
-      // يملك الـShell الرئيسي شريط التنقل حتى يحجز Scaffold مساحته
-      // ولا يُرسم فوق محتوى الصفحات مثل Checkout في CartPage.
-      bottomNavigationBar: SafeArea(
-        top: false,
-        minimum: const EdgeInsets.fromLTRB(15, 0, 15, AppSpacing.sm),
-        child: HomeBottomNavigation(
-          currentIndex: _currentIndex,
-          ordersBadgeCount: ordersActionCount,
-          onDestinationSelected: _changePage,
+    return PopScope<Object?>(
+      canPop: canPopApp,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) {
+          return;
+        }
+
+        if (_tabHistory.isNotEmpty) {
+          final previousIndex = _tabHistory.removeLast();
+          _changePage(previousIndex, addToHistory: false);
+          return;
+        }
+
+        if (_currentIndex != 0) {
+          _changePage(0, addToHistory: false);
+        }
+      },
+      child: Scaffold(
+        // يحتفظ IndexedStack بحالة كل قسم
+        // عند التنقل بين صفحات التطبيق.
+        body: IndexedStack(index: _currentIndex, children: _pages),
+
+        // يملك الـShell الرئيسي شريط التنقل حتى يحجز Scaffold مساحته
+        // ولا يُرسم فوق محتوى الصفحات مثل Checkout في CartPage.
+        bottomNavigationBar: SafeArea(
+          top: false,
+          minimum: const EdgeInsets.fromLTRB(15, 0, 15, AppSpacing.sm),
+          child: HomeBottomNavigation(
+            currentIndex: _currentIndex,
+            ordersBadgeCount: ordersActionCount,
+            onDestinationSelected: _changePage,
+          ),
         ),
       ),
     );
