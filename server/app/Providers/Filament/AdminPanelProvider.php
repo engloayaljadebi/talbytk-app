@@ -49,7 +49,7 @@ class AdminPanelProvider extends PanelProvider
                 'primary' => Color::Emerald,
                 'gray' => Color::Slate,
             ])
-            ->sidebarCollapsibleOnDesktop()
+            ->sidebarFullyCollapsibleOnDesktop()
             ->navigationGroups([
                 'المستخدمون والاعتمادات',
                 'الأنشطة والتجارة',
