@@ -63,11 +63,13 @@ class _AddProductPageState extends ConsumerState<AddProductPage> {
 
   bool _isAvailable = true;
   bool _isSaving = false;
+  bool _closeAfterSave = true;
 
-  /// Stable identity of this logical create attempt for this form lifetime.
+  /// Stable identity of this logical create attempt.
   ///
-  /// A retry after timeout must not manufacture another client identity.
-  late final String _createProductId;
+  /// A retry after timeout reuses the same identity; only after a successful
+  /// save with "keep open" enabled do we rotate to a new UUID.
+  late String _createProductId;
   @override
   void initState() {
     super.initState();
@@ -318,8 +320,13 @@ class _AddProductPageState extends ConsumerState<AddProductPage> {
         context,
       ).showSnackBar(SnackBar(content: Text(message)));
 
-      // نعيد النسخة المحفوظة إلى الصفحة السابقة.
-      Navigator.of(context).pop(savedProduct);
+      if (widget.isEditing || _closeAfterSave) {
+        // نعيد النسخة المحفوظة إلى الصفحة السابقة.
+        Navigator.of(context).pop(savedProduct);
+        return;
+      }
+
+      _resetFormForNextProduct();
     } catch (error, stackTrace) {
       if (!mounted) return;
 
@@ -341,6 +348,21 @@ class _AddProductPageState extends ConsumerState<AddProductPage> {
         ),
       );
     }
+  }
+
+  void _resetFormForNextProduct() {
+    setState(() {
+      _createProductId = const Uuid().v4();
+      _nameController.clear();
+      _brandController.clear();
+      _priceController.clear();
+      _quantityController.text = '1';
+      _descriptionController.clear();
+      _selectedImagePath = null;
+      _remoteImageUrl = '';
+      _isAvailable = true;
+    });
+    _formKey.currentState?.reset();
   }
 
   /// يتحقق من أن الحقل النصي غير فارغ.
@@ -725,6 +747,33 @@ class _AddProductPageState extends ConsumerState<AddProductPage> {
                 secondary: const Icon(Icons.check_circle_outline),
               ),
             ),
+            if (!widget.isEditing) ...[
+              const SizedBox(height: AppSpacing.sm),
+              AppCard(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.xs,
+                ),
+                shadows: null,
+                child: CheckboxListTile(
+                  key: const ValueKey('add-product-close-after-save'),
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  value: _closeAfterSave,
+                  onChanged: _isSaving
+                      ? null
+                      : (value) {
+                          setState(() {
+                            _closeAfterSave = value ?? true;
+                          });
+                        },
+                  title: const Text('إغلاق الصفحة بعد إضافة المنتج'),
+                  subtitle: const Text(
+                    'أزل العلامة لإضافة عدة منتجات متتالية دون إعادة فتح الصفحة',
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),
