@@ -23,7 +23,11 @@ final class CatalogSchemaController extends Controller
     {
         $categories = ProductCategory::query()
             ->where('is_active', true)
-            ->whereHas('businessCategory', fn ($query) => $query->where('is_active', true))
+            ->where(function ($query): void {
+                $query
+                    ->whereNull('business_category_id')
+                    ->orWhereHas('businessCategory', fn ($q) => $q->where('is_active', true));
+            })
             ->orderBy('sort_order')
             ->orderBy('name_ar')
             ->get(['id', 'business_category_id', 'parent_id', 'code', 'name_ar', 'sort_order']);
@@ -50,13 +54,14 @@ final class CatalogSchemaController extends Controller
             ->categories()
             ->value('business_categories.id');
 
-        if ($sectorId === null) {
-            return response()->json(['data' => []]);
-        }
-
         $categories = ProductCategory::query()
-            ->where('business_category_id', $sectorId)
             ->where('is_active', true)
+            ->where(function ($query) use ($sectorId): void {
+                $query->whereNull('business_category_id');
+                if ($sectorId !== null) {
+                    $query->orWhere('business_category_id', $sectorId);
+                }
+            })
             ->orderBy('sort_order')
             ->orderBy('name_ar')
             ->get(['id', 'business_category_id', 'parent_id', 'code', 'name_ar', 'sort_order']);
@@ -85,11 +90,15 @@ final class CatalogSchemaController extends Controller
 
         abort_if($sectorId === null, 404);
 
-        // Enforce strict sector isolation and active status in the lookup itself.
+        // Enforce strict sector isolation while allowing shared global categories.
         $category = ProductCategory::query()
             ->whereKey($productCategory)
-            ->where('business_category_id', $sectorId)
             ->where('is_active', true)
+            ->where(function ($query) use ($sectorId): void {
+                $query
+                    ->whereNull('business_category_id')
+                    ->orWhere('business_category_id', $sectorId);
+            })
             ->firstOrFail();
 
         $attributes = ProductAttribute::query()

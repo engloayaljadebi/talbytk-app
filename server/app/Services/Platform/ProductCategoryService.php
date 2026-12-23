@@ -33,7 +33,7 @@ final class ProductCategoryService
     ) {}
 
     /** @param array<string, mixed> $input */
-    public function create(User $actor, BusinessCategory $sector, array $input): ProductCategory
+    public function create(User $actor, ?BusinessCategory $sector, array $input): ProductCategory
     {
         return $this->runAudited(
             $actor,
@@ -42,14 +42,18 @@ final class ProductCategoryService
             function () use ($actor, $sector, $input): ProductCategory {
                 $this->acquireTreeLock();
 
+                $uniqueCode = Rule::unique('product_categories', 'code');
+                $uniqueCode = $sector !== null
+                    ? $uniqueCode->where('business_category_id', $sector->id)
+                    : $uniqueCode->whereNull('business_category_id');
+
                 $data = Validator::make($input, [
                     'code' => [
                         'required',
                         'string',
                         'max:80',
                         'regex:/^[a-z][a-z0-9_]*$/',
-                        Rule::unique('product_categories', 'code')
-                            ->where('business_category_id', $sector->id),
+                        $uniqueCode,
                     ],
                     'name_ar' => ['required', 'string', 'min:2', 'max:150'],
                     'parent_id' => ['nullable', 'uuid'],
@@ -58,11 +62,11 @@ final class ProductCategoryService
                 ])->validate();
 
                 if (! empty($data['parent_id'])) {
-                    $this->assertValidParent($sector->id, (string) $data['parent_id'], null);
+                    $this->assertValidParent($sector?->id, (string) $data['parent_id'], null);
                 }
 
                 $category = ProductCategory::query()->create([
-                    'business_category_id' => $sector->id,
+                    'business_category_id' => $sector?->id,
                     'parent_id' => $data['parent_id'] ?? null,
                     'code' => $data['code'],
                     'name_ar' => $data['name_ar'],
@@ -141,7 +145,11 @@ final class ProductCategoryService
                 }
 
                 if ($newParentId !== null) {
-                    $this->assertValidParent((string) $category->business_category_id, $newParentId, (string) $category->id);
+                    $this->assertValidParent(
+                        $category->business_category_id !== null ? (string) $category->business_category_id : null,
+                        $newParentId,
+                        (string) $category->id,
+                    );
                 }
 
                 $beforeParent = $category->parent_id;
@@ -232,17 +240,21 @@ final class ProductCategoryService
                 return $lockedProduct->refresh();
             }
 
-            $supplierSectorId = $supplier->categories()->value('business_categories.id');
-            if ($supplierSectorId === null) {
-                throw ValidationException::withMessages([
-                    'product_category_id' => 'المورد غير مرتبط بأي قطاع نشاط تجاري.',
-                ]);
-            }
+            $isGlobal = $category->business_category_id === null;
 
-            if ((string) $category->business_category_id !== (string) $supplierSectorId) {
-                throw ValidationException::withMessages([
-                    'product_category_id' => 'تصنيف المنتج لا يتبع قطاع النشاط التجاري الخاص بالمورد.',
-                ]);
+            if (! $isGlobal) {
+                $supplierSectorId = $supplier->categories()->value('business_categories.id');
+                if ($supplierSectorId === null) {
+                    throw ValidationException::withMessages([
+                        'product_category_id' => 'المورد غير مرتبط بأي قطاع نشاط تجاري.',
+                    ]);
+                }
+
+                if ((string) $category->business_category_id !== (string) $supplierSectorId) {
+                    throw ValidationException::withMessages([
+                        'product_category_id' => 'تصنيف المنتج لا يتبع قطاع النشاط التجاري الخاص بالمورد.',
+                    ]);
+                }
             }
 
             if (! $category->is_active) {
@@ -309,7 +321,7 @@ final class ProductCategoryService
         );
     }
 
-    private function assertValidParent(string $sectorId, string $parentId, ?string $movingCategoryId): void
+    private function assertValidParent(?string $sectorId, string $parentId, ?string $movingCategoryId): void
     {
         $parent = ProductCategory::query()->whereKey($parentId)->lockForUpdate()->first();
 
@@ -317,9 +329,10 @@ final class ProductCategoryService
             throw ValidationException::withMessages(['parent_id' => 'التصنيف الأب غير موجود.']);
         }
 
-        if ((string) $parent->business_category_id !== $sectorId) {
+        $parentSectorId = $parent->business_category_id !== null ? (string) $parent->business_category_id : null;
+        if ($parentSectorId !== $sectorId) {
             throw ValidationException::withMessages([
-                'parent_id' => 'لا يمكن نقل التصنيف تحت تصنيف من قطاع نشاط تجاري مختلف.',
+                'parent_id' => 'لا يمكن نقل التصنيف تحت تصنيف من نطاق نشاط تجاري مختلف.',
             ]);
         }
 

@@ -101,8 +101,9 @@ final class ProductCategoryResource extends Resource
 
                 TextColumn::make('businessCategory.name_ar')
                     ->label('قطاع النشاط')
+                    ->placeholder('عام (كل الأنشطة)')
                     ->badge()
-                    ->color('info'),
+                    ->color(fn (ProductCategory $record): string => $record->business_category_id === null ? 'success' : 'info'),
 
                 TextColumn::make('parent.name_ar')
                     ->label('التصنيف الأب')
@@ -184,10 +185,14 @@ final class ProductCategoryResource extends Resource
                     ])
                     ->schema([
                         Select::make('parent_id')
-                            ->label('التصنيف الأب (نفس القطاع فقط)')
+                            ->label('التصنيف الأب (نفس النطاق فقط)')
                             ->placeholder('تصنيف رئيسي')
                             ->options(fn (ProductCategory $record): array => ProductCategory::query()
-                                ->where('business_category_id', $record->business_category_id)
+                                ->when(
+                                    $record->business_category_id === null,
+                                    fn (Builder $q) => $q->whereNull('business_category_id'),
+                                    fn (Builder $q) => $q->where('business_category_id', $record->business_category_id),
+                                )
                                 ->whereKeyNot($record->id)
                                 ->where('is_active', true)
                                 ->orderBy('sort_order')

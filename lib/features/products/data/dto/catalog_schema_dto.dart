@@ -12,7 +12,7 @@ class ProductCategoryDto {
   factory ProductCategoryDto.fromJson(Map<String, dynamic> json) {
     return ProductCategoryDto(
       id: _requiredString(json, 'id'),
-      businessCategoryId: _requiredString(json, 'business_category_id'),
+      businessCategoryId: _nullableString(json, 'business_category_id'),
       parentId: _nullableString(json, 'parent_id'),
       code: _requiredString(json, 'code'),
       nameAr: _requiredString(json, 'name_ar'),
@@ -21,7 +21,7 @@ class ProductCategoryDto {
   }
 
   final String id;
-  final String businessCategoryId;
+  final String? businessCategoryId;
   final String? parentId;
   final String code;
   final String nameAr;
