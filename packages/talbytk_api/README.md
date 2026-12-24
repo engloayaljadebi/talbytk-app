@@ -134,6 +134,7 @@ Class | Method | HTTP request | Description
 [*BusinessLocationApi*](doc/BusinessLocationApi.md) | [**businessLocationShow**](doc/BusinessLocationApi.md#businesslocationshow) | **GET** /businesses/{business}/locations/{location} | عرض موقع واحد تابع للنشاط
 [*BusinessLocationApi*](doc/BusinessLocationApi.md) | [**businessLocationStore**](doc/BusinessLocationApi.md#businesslocationstore) | **POST** /businesses/{business}/locations | إنشاء موقع جديد
 [*BusinessLocationApi*](doc/BusinessLocationApi.md) | [**businessLocationUpdate**](doc/BusinessLocationApi.md#businesslocationupdate) | **PATCH** /businesses/{business}/locations/{location} | تعديل موقع موجود
+[*CatalogSchemaApi*](doc/CatalogSchemaApi.md) | [**catalogSchemaAllCategories**](doc/CatalogSchemaApi.md#catalogschemaallcategories) | **GET** /product-categories | 
 [*CatalogSchemaApi*](doc/CatalogSchemaApi.md) | [**catalogSchemaAttributes**](doc/CatalogSchemaApi.md#catalogschemaattributes) | **GET** /businesses/{business}/product-categories/{productCategory}/attributes | 
 [*CatalogSchemaApi*](doc/CatalogSchemaApi.md) | [**catalogSchemaCategories**](doc/CatalogSchemaApi.md#catalogschemacategories) | **GET** /businesses/{business}/product-categories | 
 [*GeocodingApi*](doc/GeocodingApi.md) | [**geocodingReverse**](doc/GeocodingApi.md#geocodingreverse) | **GET** /geocoding/reverse | استخراج العنوان من الإحداثيات (Reverse Geocoding)
@@ -242,13 +243,11 @@ Class | Method | HTTP request | Description
  - [BusinessResource](doc/BusinessResource.md)
  - [BusinessResourceMembership](doc/BusinessResourceMembership.md)
  - [BusinessStore201Response](doc/BusinessStore201Response.md)
+ - [CatalogSchemaAllCategories200Response](doc/CatalogSchemaAllCategories200Response.md)
+ - [CatalogSchemaAllCategories200ResponseDataInner](doc/CatalogSchemaAllCategories200ResponseDataInner.md)
  - [CatalogSchemaAttributes200Response](doc/CatalogSchemaAttributes200Response.md)
  - [CatalogSchemaAttributes200ResponseDataInner](doc/CatalogSchemaAttributes200ResponseDataInner.md)
  - [CatalogSchemaAttributes200ResponseDataInnerOptionsInner](doc/CatalogSchemaAttributes200ResponseDataInnerOptionsInner.md)
- - [CatalogSchemaCategories200Response](doc/CatalogSchemaCategories200Response.md)
- - [CatalogSchemaCategories200ResponseAnyOf](doc/CatalogSchemaCategories200ResponseAnyOf.md)
- - [CatalogSchemaCategories200ResponseAnyOf1](doc/CatalogSchemaCategories200ResponseAnyOf1.md)
- - [CatalogSchemaCategories200ResponseAnyOfDataInner](doc/CatalogSchemaCategories200ResponseAnyOfDataInner.md)
  - [CreateBusinessContactRequest](doc/CreateBusinessContactRequest.md)
  - [CreateBusinessLocationRequest](doc/CreateBusinessLocationRequest.md)
  - [CreateBusinessRequest](doc/CreateBusinessRequest.md)
