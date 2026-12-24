@@ -10,6 +10,25 @@ final class CatalogSchemaRemoteDataSource {
 
   final GeneratedApiClient _apiClient;
 
+  Future<List<ProductCategoryDto>> getAllActiveCategories() async {
+    final authExtra = _apiClient.captureProtectedRequestAuthExtra();
+    final response = await _apiClient.client.dio.get<Map<String, dynamic>>(
+      '/product-categories',
+      options: Options(extra: authExtra),
+    );
+    _apiClient.ensureProtectedRequestAuthCurrent(authExtra);
+
+    final rawList = response.data?['data'];
+    if (rawList is! List) {
+      return const [];
+    }
+
+    return rawList
+        .whereType<Map<String, dynamic>>()
+        .map(ProductCategoryDto.fromJson)
+        .toList(growable: false);
+  }
+
   Future<List<ProductCategoryDto>> getCategories(String businessId) async {
     final normalizedBusinessId = businessId.trim();
     if (normalizedBusinessId.isEmpty) {

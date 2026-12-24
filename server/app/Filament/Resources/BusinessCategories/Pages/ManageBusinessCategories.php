@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\BusinessCategories\Pages;
 
 use App\Filament\Resources\BusinessCategories\BusinessCategoryResource;
+use App\Models\BusinessCategory;
 use App\Models\User;
 use App\Services\Business\BusinessCategoryManagementService;
 use Filament\Actions\Action;
@@ -13,6 +14,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ManageRecords;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 
 final class ManageBusinessCategories extends ManageRecords
 {
@@ -34,11 +36,10 @@ final class ManageBusinessCategories extends ManageRecords
                 ->modalSubmitActionLabel('حفظ الفئة')
                 ->schema([
                     TextInput::make('code')
-                        ->label('الرمز البرمجي')
+                        ->label('الرمز البرمجي (اختياري)')
                         ->helperText(
-                            'أحرف إنجليزية صغيرة وأرقام وشرطة سفلية، ويبدأ بحرف.'
+                            'اتركه فارغاً ليتم توليده تلقائياً، أو أدخل أحرفاً إنجليزية صغيرة وأرقاماً وشرطة سفلية.'
                         )
-                        ->required()
                         ->maxLength(80),
 
                     TextInput::make('name_ar')
@@ -70,6 +71,14 @@ final class ManageBusinessCategories extends ManageRecords
                 ->action(function (array $data): void {
                     $admin = Filament::auth()->user();
                     abort_unless($admin instanceof User, 403);
+
+                    $rawCode = trim((string) ($data['code'] ?? ''));
+                    if ($rawCode === '') {
+                        do {
+                            $rawCode = 'cat_'.strtolower(Str::random(8));
+                        } while (BusinessCategory::query()->where('code', $rawCode)->exists());
+                    }
+                    $data['code'] = $rawCode;
 
                     app(BusinessCategoryManagementService::class)
                         ->create($admin, $data);

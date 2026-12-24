@@ -10,7 +10,9 @@ import '../../data/datasources/local/products_discovery_local_datasource.dart';
 import '../../data/datasources/local/products_local_datasource.dart';
 import '../../data/datasources/products_datasource.dart';
 import '../../data/datasources/products_market_datasource.dart';
+import '../../data/datasources/remote/catalog_schema_remote_datasource.dart';
 import '../../data/datasources/remote/products_remote_datasource.dart';
+import '../../data/dto/catalog_schema_dto.dart';
 import '../../data/mappers/products_mapper.dart';
 import '../../data/repositories/products_repository_impl.dart';
 import '../../data/sync/products_sync_coordinator.dart';
@@ -55,6 +57,39 @@ final productsRemoteDataSourceProvider = Provider<ProductsRemoteDataSource>((
 ) {
   return ProductsRemoteDataSource(ref.watch(generatedApiClientProvider));
 });
+
+final catalogSchemaRemoteDataSourceProvider =
+    Provider<CatalogSchemaRemoteDataSource>((ref) {
+      return CatalogSchemaRemoteDataSource(
+        ref.watch(generatedApiClientProvider),
+      );
+    });
+
+/// Active product categories across all active business sectors for the Home page.
+final homeProductCategoriesProvider =
+    FutureProvider.autoDispose<List<ProductCategoryDto>>((ref) async {
+      final session = ref.watch(authProvider.select((auth) => auth.state.session));
+      if (session == null || session.user.id.trim().isEmpty) {
+        return const <ProductCategoryDto>[];
+      }
+
+      return ref
+          .watch(catalogSchemaRemoteDataSourceProvider)
+          .getAllActiveCategories();
+    });
+
+/// Active product categories created in Filament for a specific business sector.
+final businessProductCategoriesProvider = FutureProvider.autoDispose
+    .family<List<ProductCategoryDto>, String>((ref, businessId) async {
+      final normalizedBusinessId = businessId.trim();
+      if (normalizedBusinessId.isEmpty) {
+        return const <ProductCategoryDto>[];
+      }
+
+      return ref
+          .watch(catalogSchemaRemoteDataSourceProvider)
+          .getCategories(normalizedBusinessId);
+    });
 final supplierProductManagementRemoteDataSourceProvider =
     Provider<ProductsSupplierManagementRemoteDataSource>((ref) {
       return ref.watch(productsRemoteDataSourceProvider);

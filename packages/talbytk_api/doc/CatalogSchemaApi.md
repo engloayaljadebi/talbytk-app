@@ -9,9 +9,47 @@ All URIs are relative to *http://localhost/api/v1*
 
 Method | HTTP request | Description
 ------------- | ------------- | -------------
+[**catalogSchemaAllCategories**](CatalogSchemaApi.md#catalogschemaallcategories) | **GET** /product-categories | 
 [**catalogSchemaAttributes**](CatalogSchemaApi.md#catalogschemaattributes) | **GET** /businesses/{business}/product-categories/{productCategory}/attributes | 
 [**catalogSchemaCategories**](CatalogSchemaApi.md#catalogschemacategories) | **GET** /businesses/{business}/product-categories | 
 
+
+# **catalogSchemaAllCategories**
+> CatalogSchemaAllCategories200Response catalogSchemaAllCategories()
+
+
+
+### Example
+```dart
+import 'package:talbytk_api/api.dart';
+
+final api = TalbytkApi().getCatalogSchemaApi();
+
+try {
+    final response = api.catalogSchemaAllCategories();
+    print(response);
+} on DioException catch (e) {
+    print('Exception when calling CatalogSchemaApi->catalogSchemaAllCategories: $e\n');
+}
+```
+
+### Parameters
+This endpoint does not need any parameter.
+
+### Return type
+
+[**CatalogSchemaAllCategories200Response**](CatalogSchemaAllCategories200Response.md)
+
+### Authorization
+
+[http](../README.md#http)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **catalogSchemaAttributes**
 > CatalogSchemaAttributes200Response catalogSchemaAttributes(business, productCategory)
@@ -57,7 +95,7 @@ Name | Type | Description  | Notes
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **catalogSchemaCategories**
-> CatalogSchemaCategories200Response catalogSchemaCategories(business)
+> CatalogSchemaAllCategories200Response catalogSchemaCategories(business)
 
 
 
@@ -84,7 +122,7 @@ Name | Type | Description  | Notes
 
 ### Return type
 
-[**CatalogSchemaCategories200Response**](CatalogSchemaCategories200Response.md)
+[**CatalogSchemaAllCategories200Response**](CatalogSchemaAllCategories200Response.md)
 
 ### Authorization
 

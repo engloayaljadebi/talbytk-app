@@ -232,6 +232,7 @@ Route::prefix('v1')->group(function (): void {
         */
 
         Route::get('/products', [ProductController::class, 'index']);
+        Route::get('/product-categories', [CatalogSchemaController::class, 'allCategories']);
         Route::get(
             '/businesses/{business}/product-categories',
             [CatalogSchemaController::class, 'categories'],

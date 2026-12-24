@@ -24,6 +24,8 @@ class ProductModel {
     this.syncError,
     this.createdAt,
     this.updatedAt,
+    this.productCategoryId,
+    this.productCategoryName,
   });
 
   /// المعرف نفسه يُستخدم محليًا وسحابيًا لمنع تكرار المنتج.
@@ -60,6 +62,8 @@ class ProductModel {
 
   final DateTime? createdAt;
   final DateTime? updatedAt;
+  final String? productCategoryId;
+  final String? productCategoryName;
 
   /// يحول النموذج إلى JSON لاستخدامه في طابور المزامنة والـAPI.
   Map<String, dynamic> toJson() {
@@ -84,6 +88,8 @@ class ProductModel {
       'syncError': syncError,
       'createdAt': createdAt?.toIso8601String(),
       'updatedAt': updatedAt?.toIso8601String(),
+      'productCategoryId': productCategoryId,
+      'productCategoryName': productCategoryName,
     };
   }
 }

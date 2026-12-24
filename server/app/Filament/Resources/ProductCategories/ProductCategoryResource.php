@@ -101,8 +101,9 @@ final class ProductCategoryResource extends Resource
 
                 TextColumn::make('businessCategory.name_ar')
                     ->label('قطاع النشاط')
+                    ->placeholder('عام (كل الأنشطة)')
                     ->badge()
-                    ->color('info'),
+                    ->color(fn (ProductCategory $record): string => $record->business_category_id === null ? 'success' : 'info'),
 
                 TextColumn::make('parent.name_ar')
                     ->label('التصنيف الأب')
@@ -184,10 +185,14 @@ final class ProductCategoryResource extends Resource
                     ])
                     ->schema([
                         Select::make('parent_id')
-                            ->label('التصنيف الأب (نفس القطاع فقط)')
+                            ->label('التصنيف الأب (نفس النطاق فقط)')
                             ->placeholder('تصنيف رئيسي')
                             ->options(fn (ProductCategory $record): array => ProductCategory::query()
-                                ->where('business_category_id', $record->business_category_id)
+                                ->when(
+                                    $record->business_category_id === null,
+                                    fn (Builder $q) => $q->whereNull('business_category_id'),
+                                    fn (Builder $q) => $q->where('business_category_id', $record->business_category_id),
+                                )
                                 ->whereKeyNot($record->id)
                                 ->where('is_active', true)
                                 ->orderBy('sort_order')
@@ -232,6 +237,31 @@ final class ProductCategoryResource extends Resource
                             );
 
                             Notification::make()->success()->title('تم تحديث حالة التصنيف بنجاح')->send();
+                        } catch (ValidationException|AuthorizationException $exception) {
+                            self::notifyFailure($exception);
+                            $action->halt();
+                        }
+                    }),
+
+                Action::make('deleteUnused')
+                    ->label('حذف')
+                    ->icon('heroicon-o-trash')
+                    ->color('danger')
+                    ->requiresConfirmation()
+                    ->modalHeading('حذف تصنيف منتج غير مستخدم')
+                    ->modalDescription('لا يمكن الحذف إلا إذا كان التصنيف فارغاً تماماً (بدون فروع أو منتجات أو خصائص).')
+                    ->visible(fn (ProductCategory $record): bool => self::canView($record)
+                        && (int) ($record->products_count ?? 0) === 0
+                        && (int) ($record->children_count ?? 0) === 0)
+                    ->authorize(fn (ProductCategory $record): bool => self::canView($record))
+                    ->action(function (ProductCategory $record, Action $action): void {
+                        $actor = Filament::auth()->user();
+                        abort_unless($actor instanceof User && Gate::forUser($actor)->allows('manage_product_catalog_schema'), 403);
+
+                        try {
+                            app(ProductCategoryService::class)->deleteUnused($actor, $record);
+
+                            Notification::make()->success()->title('تم حذف التصنيف غير المستخدم بنجاح')->send();
                         } catch (ValidationException|AuthorizationException $exception) {
                             self::notifyFailure($exception);
                             $action->halt();

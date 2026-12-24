@@ -11,6 +11,7 @@ import 'package:talbytk/core/widgets/app_card.dart';
 import 'package:talbytk/core/widgets/app_text_field.dart';
 
 import '../../../../core/storage/product_image_storage.dart';
+import '../../data/dto/catalog_schema_dto.dart';
 import '../../domain/entities/products_entity.dart';
 import '../providers/products_provider.dart';
 
@@ -44,11 +45,13 @@ class _AddProductPageState extends ConsumerState<AddProductPage> {
   final _formKey = GlobalKey<FormState>();
 
   final _nameController = TextEditingController();
-  final _categoryController = TextEditingController();
   final _brandController = TextEditingController();
   final _priceController = TextEditingController();
   final _quantityController = TextEditingController(text: '1');
   final _descriptionController = TextEditingController();
+
+  String? _selectedProductCategoryId;
+  String? _selectedProductCategoryName;
 
   /// الخدمة المسؤولة عن اختيار الصورة وحفظها داخل الجهاز.
   final _imageStorage = ProductImageStorage();
@@ -60,11 +63,13 @@ class _AddProductPageState extends ConsumerState<AddProductPage> {
 
   bool _isAvailable = true;
   bool _isSaving = false;
+  bool _closeAfterSave = true;
 
-  /// Stable identity of this logical create attempt for this form lifetime.
+  /// Stable identity of this logical create attempt.
   ///
-  /// A retry after timeout must not manufacture another client identity.
-  late final String _createProductId;
+  /// A retry after timeout reuses the same identity; only after a successful
+  /// save with "keep open" enabled do we rotate to a new UUID.
+  late String _createProductId;
   @override
   void initState() {
     super.initState();
@@ -80,7 +85,9 @@ class _AddProductPageState extends ConsumerState<AddProductPage> {
 
     // في وضع التعديل نملأ الحقول تلقائيًا ببيانات المنتج الحالية.
     _nameController.text = product.name;
-    _categoryController.text = product.category;
+    _selectedProductCategoryId = product.productCategoryId;
+    _selectedProductCategoryName =
+        product.productCategoryName ?? product.category;
     _brandController.text = product.brand;
     _priceController.text = product.price.toString();
     _quantityController.text = product.quantity.toString();
@@ -93,7 +100,6 @@ class _AddProductPageState extends ConsumerState<AddProductPage> {
   @override
   void dispose() {
     _nameController.dispose();
-    _categoryController.dispose();
     _brandController.dispose();
     _priceController.dispose();
     _quantityController.dispose();
@@ -194,6 +200,19 @@ class _AddProductPageState extends ConsumerState<AddProductPage> {
       return;
     }
 
+    final selectedCategoryId = _selectedProductCategoryId?.trim() ?? '';
+    final selectedCategoryName = _selectedProductCategoryName?.trim() ?? '';
+
+    if (selectedCategoryId.isEmpty || selectedCategoryName.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('اختر فئة المنتج من القائمة الخاصة بنشاطك أولًا.'),
+        ),
+      );
+
+      return;
+    }
+
     final product = ProductEntity(
       // عند التعديل نحافظ على المعرف، وعند الإضافة ننشئ UUID جديدًا.
       id: existingProduct?.id ?? _createProductId,
@@ -207,7 +226,9 @@ class _AddProductPageState extends ConsumerState<AddProductPage> {
       // نبقي الصورة الحالية ما لم يختر المورد صورة أخرى أو يحذفها.
       imageUrl: _remoteImageUrl,
       localImagePath: _selectedImagePath,
-      category: _categoryController.text.trim(),
+      category: selectedCategoryName,
+      productCategoryId: selectedCategoryId,
+      productCategoryName: selectedCategoryName,
       brand: _brandController.text.trim(),
       isAvailable: _isAvailable,
       description: _descriptionController.text.trim(),
@@ -299,8 +320,13 @@ class _AddProductPageState extends ConsumerState<AddProductPage> {
         context,
       ).showSnackBar(SnackBar(content: Text(message)));
 
-      // نعيد النسخة المحفوظة إلى الصفحة السابقة.
-      Navigator.of(context).pop(savedProduct);
+      if (widget.isEditing || _closeAfterSave) {
+        // نعيد النسخة المحفوظة إلى الصفحة السابقة.
+        Navigator.of(context).pop(savedProduct);
+        return;
+      }
+
+      _resetFormForNextProduct();
     } catch (error, stackTrace) {
       if (!mounted) return;
 
@@ -322,6 +348,21 @@ class _AddProductPageState extends ConsumerState<AddProductPage> {
         ),
       );
     }
+  }
+
+  void _resetFormForNextProduct() {
+    setState(() {
+      _createProductId = const Uuid().v4();
+      _nameController.clear();
+      _brandController.clear();
+      _priceController.clear();
+      _quantityController.text = '1';
+      _descriptionController.clear();
+      _selectedImagePath = null;
+      _remoteImageUrl = '';
+      _isAvailable = true;
+    });
+    _formKey.currentState?.reset();
   }
 
   /// يتحقق من أن الحقل النصي غير فارغ.
@@ -400,6 +441,168 @@ class _AddProductPageState extends ConsumerState<AddProductPage> {
           ),
         ),
       ],
+    );
+  }
+
+  String get _effectiveBusinessId =>
+      (widget.product?.supplierId ?? widget.supplierId ?? '').trim();
+
+  Widget _buildProductCategoryField(BuildContext context) {
+    final businessId = _effectiveBusinessId;
+    if (businessId.isEmpty) {
+      return const InputDecorator(
+        decoration: InputDecoration(
+          labelText: 'فئة المنتج',
+          prefixIcon: Icon(Icons.category_outlined),
+          border: OutlineInputBorder(),
+        ),
+        child: Text('بيانات النشاط التجاري غير مكتملة.'),
+      );
+    }
+
+    final categoriesAsync = ref.watch(
+      businessProductCategoriesProvider(businessId),
+    );
+
+    return categoriesAsync.when(
+      loading: () => const InputDecorator(
+        decoration: InputDecoration(
+          labelText: 'فئة المنتج',
+          prefixIcon: Icon(Icons.category_outlined),
+          border: OutlineInputBorder(),
+        ),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+            SizedBox(width: AppSpacing.sm),
+            Text('جارٍ تحميل فئات منتجات النشاط...'),
+          ],
+        ),
+      ),
+      error: (_, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'تعذر تحميل فئات منتجات هذا النشاط. تحقق من الاتصال وحاول مرة أخرى.',
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              onPressed: () =>
+                  ref.invalidate(businessProductCategoriesProvider(businessId)),
+              icon: const Icon(Icons.refresh),
+              label: const Text('إعادة تحميل الفئات'),
+            ),
+          ),
+        ],
+      ),
+      data: (categories) {
+        if (categories.isEmpty) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const InputDecorator(
+                decoration: InputDecoration(
+                  labelText: 'فئة المنتج',
+                  prefixIcon: Icon(Icons.category_outlined),
+                  border: OutlineInputBorder(),
+                ),
+                child: Text(
+                  'لا توجد فئات منتجات مفعّلة لهذا النشاط حاليًا. '
+                  'يجب إضافتها من لوحة الإدارة أولًا.',
+                ),
+              ),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  onPressed: () => ref.invalidate(
+                    businessProductCategoriesProvider(businessId),
+                  ),
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('تحديث الفئات'),
+                ),
+              ),
+            ],
+          );
+        }
+
+        ProductCategoryDto? matched;
+        final currentId = _selectedProductCategoryId?.trim();
+        if (currentId != null && currentId.isNotEmpty) {
+          for (final cat in categories) {
+            if (cat.id == currentId) {
+              matched = cat;
+              break;
+            }
+          }
+        }
+        if (matched == null && widget.isEditing) {
+          final currentName =
+              (_selectedProductCategoryName ?? widget.product?.category ?? '')
+                  .trim();
+          if (currentName.isNotEmpty) {
+            for (final cat in categories) {
+              if (cat.nameAr.trim() == currentName) {
+                matched = cat;
+                break;
+              }
+            }
+          }
+        }
+
+        final effectiveValue = matched?.id;
+        final legacyCategoryHint = widget.isEditing && effectiveValue == null
+            ? 'الفئة السابقة: ${widget.product!.category} — اختر فئة من القائمة.'
+            : null;
+
+        return DropdownButtonFormField<String>(
+          key: ValueKey('product-category-${effectiveValue ?? 'empty'}'),
+          initialValue: effectiveValue,
+          isExpanded: true,
+          decoration: InputDecoration(
+            labelText: 'فئة المنتج',
+            hintText: 'اختر فئة المنتج',
+            helperText: legacyCategoryHint,
+            prefixIcon: const Icon(Icons.category_outlined),
+            border: const OutlineInputBorder(),
+          ),
+          items: [
+            for (final category in categories)
+              DropdownMenuItem<String>(
+                value: category.id,
+                child: Text(
+                  category.nameAr,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+          ],
+          onChanged: _isSaving
+              ? null
+              : (selectedId) {
+                  if (selectedId == null) {
+                    return;
+                  }
+                  final selected = categories.firstWhere(
+                    (cat) => cat.id == selectedId,
+                  );
+                  setState(() {
+                    _selectedProductCategoryId = selected.id;
+                    _selectedProductCategoryName = selected.nameAr;
+                  });
+                },
+          validator: (value) {
+            if (value == null || value.trim().isEmpty) {
+              return 'اختر فئة المنتج';
+            }
+            return null;
+          },
+        );
+      },
     );
   }
 
@@ -489,14 +692,7 @@ class _AddProductPageState extends ConsumerState<AddProductPage> {
               textCapitalization: TextCapitalization.words,
             ),
             const SizedBox(height: AppSpacing.md),
-            AppTextField(
-              controller: _categoryController,
-              validator: _requiredValidator,
-              labelText: 'الفئة',
-              hintText: 'مثال: شواحن',
-              prefixIcon: const Icon(Icons.category_outlined),
-              textCapitalization: TextCapitalization.words,
-            ),
+            _buildProductCategoryField(context),
             const SizedBox(height: AppSpacing.md),
             AppTextField(
               controller: _brandController,
@@ -551,6 +747,33 @@ class _AddProductPageState extends ConsumerState<AddProductPage> {
                 secondary: const Icon(Icons.check_circle_outline),
               ),
             ),
+            if (!widget.isEditing) ...[
+              const SizedBox(height: AppSpacing.sm),
+              AppCard(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.xs,
+                ),
+                shadows: null,
+                child: CheckboxListTile(
+                  key: const ValueKey('add-product-close-after-save'),
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  value: _closeAfterSave,
+                  onChanged: _isSaving
+                      ? null
+                      : (value) {
+                          setState(() {
+                            _closeAfterSave = value ?? true;
+                          });
+                        },
+                  title: const Text('إغلاق الصفحة بعد إضافة المنتج'),
+                  subtitle: const Text(
+                    'أزل العلامة لإضافة عدة منتجات متتالية دون إعادة فتح الصفحة',
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),

@@ -149,14 +149,12 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(BusinessResource.serializer)
       ..add(BusinessResourceMembership.serializer)
       ..add(BusinessStore201Response.serializer)
+      ..add(CatalogSchemaAllCategories200Response.serializer)
+      ..add(CatalogSchemaAllCategories200ResponseDataInner.serializer)
       ..add(CatalogSchemaAttributes200Response.serializer)
       ..add(CatalogSchemaAttributes200ResponseDataInner.serializer)
       ..add(CatalogSchemaAttributes200ResponseDataInnerOptionsInner.serializer)
       ..add(CatalogSchemaAttributes200ResponseDataInnerScopeEnum.serializer)
-      ..add(CatalogSchemaCategories200Response.serializer)
-      ..add(CatalogSchemaCategories200ResponseAnyOf.serializer)
-      ..add(CatalogSchemaCategories200ResponseAnyOf1.serializer)
-      ..add(CatalogSchemaCategories200ResponseAnyOfDataInner.serializer)
       ..add(CreateBusinessContactRequest.serializer)
       ..add(CreateBusinessContactRequestTypeEnum.serializer)
       ..add(CreateBusinessLocationRequest.serializer)
@@ -307,6 +305,11 @@ Serializers _$serializers = (Serializers().toBuilder()
           () => ListBuilder<BusinessResource>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [
+            const FullType(CatalogSchemaAllCategories200ResponseDataInner)
+          ]),
+          () => ListBuilder<CatalogSchemaAllCategories200ResponseDataInner>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [
             const FullType(CatalogSchemaAttributes200ResponseDataInner)
           ]),
           () => ListBuilder<CatalogSchemaAttributes200ResponseDataInner>())
@@ -317,11 +320,6 @@ Serializers _$serializers = (Serializers().toBuilder()
           ]),
           () => ListBuilder<
               CatalogSchemaAttributes200ResponseDataInnerOptionsInner>())
-      ..addBuilderFactory(
-          const FullType(BuiltList, const [
-            const FullType(CatalogSchemaCategories200ResponseAnyOfDataInner)
-          ]),
-          () => ListBuilder<CatalogSchemaCategories200ResponseAnyOfDataInner>())
       ..addBuilderFactory(
           const FullType(BuiltList,
               const [const FullType(CreateProductRequestAttributesInner)]),
@@ -372,9 +370,6 @@ Serializers _$serializers = (Serializers().toBuilder()
           ]),
           () =>
               ListBuilder<SelectOrderSupplierResponsesRequestSelectionsInner>())
-      ..addBuilderFactory(
-          const FullType(BuiltList, const [const FullType(String)]),
-          () => ListBuilder<String>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(String)]),
           () => ListBuilder<String>())

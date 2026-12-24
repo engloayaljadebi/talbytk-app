@@ -81,6 +81,16 @@ class _MyProductsPageState extends ConsumerState<MyProductsPage>
     ref.invalidate(supplierManagedProductsProvider(widget.businessId));
   }
 
+  Future<void> _editProduct(ProductEntity product) async {
+    await Navigator.of(context).push<Object?>(
+      MaterialPageRoute<Object?>(
+        builder: (_) => AddProductPage(product: product),
+      ),
+    );
+
+    ref.invalidate(supplierManagedProductsProvider(widget.businessId));
+  }
+
   @override
   Widget build(BuildContext context) {
     final productsAsync = ref.watch(
@@ -170,12 +180,14 @@ class _MyProductsPageState extends ConsumerState<MyProductsPage>
                         products: products,
                         onRefresh: _refresh,
                         onProductTap: _openProduct,
+                        onEditProduct: _editProduct,
                         onCreateProduct: _createProduct,
                       ),
                       _ProductShowcaseTab(
                         products: products,
                         onRefresh: _refresh,
                         onProductTap: _openProduct,
+                        onEditProduct: _editProduct,
                         onCreateProduct: _createProduct,
                       ),
                     ],
@@ -422,12 +434,14 @@ class _ProductsGridTab extends StatelessWidget {
     required this.products,
     required this.onRefresh,
     required this.onProductTap,
+    required this.onEditProduct,
     required this.onCreateProduct,
   });
 
   final List<ProductEntity> products;
   final Future<void> Function() onRefresh;
   final Future<void> Function(ProductEntity) onProductTap;
+  final Future<void> Function(ProductEntity) onEditProduct;
   final VoidCallback onCreateProduct;
 
   @override
@@ -485,6 +499,7 @@ class _ProductsGridTab extends StatelessWidget {
                 key: ValueKey('managed-product-grid-tile-${product.id}'),
                 product: product,
                 onTap: () => onProductTap(product),
+                onEdit: () => onEditProduct(product),
               );
             },
           );
@@ -499,12 +514,14 @@ class _ProductShowcaseTab extends StatelessWidget {
     required this.products,
     required this.onRefresh,
     required this.onProductTap,
+    required this.onEditProduct,
     required this.onCreateProduct,
   });
 
   final List<ProductEntity> products;
   final Future<void> Function() onRefresh;
   final Future<void> Function(ProductEntity) onProductTap;
+  final Future<void> Function(ProductEntity) onEditProduct;
   final VoidCallback onCreateProduct;
 
   @override
@@ -551,6 +568,7 @@ class _ProductShowcaseTab extends StatelessWidget {
           return _ShowcaseCard(
             product: product,
             onTap: () => onProductTap(product),
+            onEdit: () => onEditProduct(product),
           );
         },
       ),
@@ -563,10 +581,12 @@ class _ManagedProductGridTile extends StatelessWidget {
     super.key,
     required this.product,
     required this.onTap,
+    required this.onEdit,
   });
 
   final ProductEntity product;
   final VoidCallback onTap;
+  final VoidCallback onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -606,6 +626,28 @@ class _ManagedProductGridTile extends StatelessWidget {
                       compact: true,
                     ),
                   ),
+                PositionedDirectional(
+                  end: 4,
+                  bottom: 4,
+                  child: Material(
+                    color: theme.colorScheme.surface.withValues(alpha: 0.92),
+                    shape: const CircleBorder(),
+                    elevation: 1,
+                    child: IconButton(
+                      key: ValueKey('managed-product-edit-${product.id}'),
+                      tooltip: 'تعديل المنتج',
+                      onPressed: onEdit,
+                      iconSize: 16,
+                      padding: const EdgeInsets.all(6),
+                      constraints: const BoxConstraints(),
+                      visualDensity: VisualDensity.compact,
+                      icon: Icon(
+                        Icons.edit_outlined,
+                        color: theme.colorScheme.primary,
+                      ),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -639,10 +681,15 @@ class _ManagedProductGridTile extends StatelessWidget {
 }
 
 class _ShowcaseCard extends StatelessWidget {
-  const _ShowcaseCard({required this.product, required this.onTap});
+  const _ShowcaseCard({
+    required this.product,
+    required this.onTap,
+    required this.onEdit,
+  });
 
   final ProductEntity product;
   final VoidCallback onTap;
+  final VoidCallback onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -726,14 +773,25 @@ class _ShowcaseCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 6),
-                Text(
-                  product.isAvailable ? 'متاح الآن' : 'غير متاح حاليًا',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: product.isAvailable
-                        ? theme.colorScheme.primary
-                        : theme.colorScheme.onSurfaceVariant,
-                    fontWeight: AppFontWeights.semiBold,
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        product.isAvailable ? 'متاح الآن' : 'غير متاح حاليًا',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: product.isAvailable
+                              ? theme.colorScheme.primary
+                              : theme.colorScheme.onSurfaceVariant,
+                          fontWeight: AppFontWeights.semiBold,
+                        ),
+                      ),
+                    ),
+                    TextButton.icon(
+                      onPressed: onEdit,
+                      icon: const Icon(Icons.edit_outlined, size: 18),
+                      label: const Text('تعديل'),
+                    ),
+                  ],
                 ),
               ],
             ),

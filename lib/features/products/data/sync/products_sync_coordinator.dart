@@ -436,6 +436,8 @@ final class ProductsSyncCoordinator {
       localImagePath: _nullableString(payload, 'localImagePath'),
       serverVersion: expectedVersion,
       category: _optionalString(payload, 'category'),
+      productCategoryId: _nullableString(payload, 'productCategoryId'),
+      productCategoryName: _nullableString(payload, 'productCategoryName'),
       brand: _optionalString(payload, 'brand'),
       isAvailable: _requiredBool(payload, 'isAvailable'),
       description: _optionalString(payload, 'description'),

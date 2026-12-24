@@ -56,8 +56,18 @@ class _HomePageState extends ConsumerState<HomePage> {
     );
 
     final productsController = ref.watch(productDiscoveryProvider);
-    final categories = productsController.categories;
     final selectedCategory = productsController.state.selectedCategory;
+    final homeCategoriesAsync = userId.isNotEmpty
+        ? ref.watch(homeProductCategoriesProvider)
+        : null;
+    final categories = _mergeHomeCategories(
+      catalogCategories:
+          homeCategoriesAsync?.asData?.value
+              .map((cat) => cat.nameAr)
+              .toList(growable: false) ??
+          const <String>[],
+      productCategories: productsController.categories,
+    );
 
     var unreadNotifications = 0;
 
@@ -149,8 +159,9 @@ class _HomePageState extends ConsumerState<HomePage> {
                     onSelected: _openCategory,
                   ),
                 )
-              else if (productsController.state.isLoading &&
-                  !productsController.hasLoadedProducts)
+              else if ((homeCategoriesAsync?.isLoading ?? false) ||
+                  (productsController.state.isLoading &&
+                      !productsController.hasLoadedProducts))
                 const SliverToBoxAdapter(child: HomeCategoriesSkeleton()),
               SliverToBoxAdapter(
                 child: LatestProductsSection(onViewAll: widget.onViewProducts),
@@ -169,6 +180,27 @@ class _HomePageState extends ConsumerState<HomePage> {
         ),
       ),
     );
+  }
+
+  List<String> _mergeHomeCategories({
+    required List<String> catalogCategories,
+    required List<String> productCategories,
+  }) {
+    final seen = <String>{};
+    final merged = <String>[];
+
+    for (final raw in [...catalogCategories, ...productCategories]) {
+      final trimmed = raw.trim();
+      if (trimmed.isEmpty) {
+        continue;
+      }
+      final key = trimmed.toLowerCase();
+      if (seen.add(key)) {
+        merged.add(trimmed);
+      }
+    }
+
+    return merged;
   }
 
   void _submitProductSearch(String value) {

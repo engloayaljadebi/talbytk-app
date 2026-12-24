@@ -255,7 +255,7 @@ void main() {
     final formChildren =
         (formListView.childrenDelegate as SliverChildListDelegate).children;
 
-    expect(formChildren.whereType<AppTextField>(), hasLength(6));
+    expect(formChildren.whereType<AppTextField>(), hasLength(5));
     expect(find.byType(AppButton), findsOneWidget);
   });
 

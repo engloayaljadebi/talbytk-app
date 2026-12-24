@@ -90,13 +90,11 @@ import 'package:talbytk_api/src/model/business_location_store201_response.dart';
 import 'package:talbytk_api/src/model/business_resource.dart';
 import 'package:talbytk_api/src/model/business_resource_membership.dart';
 import 'package:talbytk_api/src/model/business_store201_response.dart';
+import 'package:talbytk_api/src/model/catalog_schema_all_categories200_response.dart';
+import 'package:talbytk_api/src/model/catalog_schema_all_categories200_response_data_inner.dart';
 import 'package:talbytk_api/src/model/catalog_schema_attributes200_response.dart';
 import 'package:talbytk_api/src/model/catalog_schema_attributes200_response_data_inner.dart';
 import 'package:talbytk_api/src/model/catalog_schema_attributes200_response_data_inner_options_inner.dart';
-import 'package:talbytk_api/src/model/catalog_schema_categories200_response.dart';
-import 'package:talbytk_api/src/model/catalog_schema_categories200_response_any_of.dart';
-import 'package:talbytk_api/src/model/catalog_schema_categories200_response_any_of1.dart';
-import 'package:talbytk_api/src/model/catalog_schema_categories200_response_any_of_data_inner.dart';
 import 'package:talbytk_api/src/model/create_business_contact_request.dart';
 import 'package:talbytk_api/src/model/create_business_location_request.dart';
 import 'package:talbytk_api/src/model/create_business_request.dart';
@@ -259,13 +257,11 @@ part 'serializers.g.dart';
   BusinessResource,
   BusinessResourceMembership,
   BusinessStore201Response,
+  CatalogSchemaAllCategories200Response,
+  CatalogSchemaAllCategories200ResponseDataInner,
   CatalogSchemaAttributes200Response,
   CatalogSchemaAttributes200ResponseDataInner,
   CatalogSchemaAttributes200ResponseDataInnerOptionsInner,
-  CatalogSchemaCategories200Response,
-  CatalogSchemaCategories200ResponseAnyOf,
-  CatalogSchemaCategories200ResponseAnyOf1,
-  CatalogSchemaCategories200ResponseAnyOfDataInner,
   CreateBusinessContactRequest,
   CreateBusinessLocationRequest,
   CreateBusinessRequest,
