@@ -635,6 +635,39 @@ class _AddProductPageState extends ConsumerState<AddProductPage> {
       appBar: AppBar(
         title: Text(widget.isEditing ? 'تعديل المنتج' : 'إضافة منتج'),
         centerTitle: true,
+        actions: [
+          if (!widget.isEditing)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: AppSpacing.xs),
+              child: IconButton(
+                key: const ValueKey('add-product-close-after-save'),
+                tooltip: _closeAfterSave
+                    ? 'تثبيت الصفحة لإضافة عدة منتجات'
+                    : 'إلغاء تثبيت الصفحة (إغلاق بعد الحفظ)',
+                onPressed: _isSaving
+                    ? null
+                    : () {
+                        setState(() {
+                          _closeAfterSave = !_closeAfterSave;
+                        });
+                      },
+                style: IconButton.styleFrom(
+                  backgroundColor: _closeAfterSave
+                      ? null
+                      : AppColors.primaryLight,
+                  foregroundColor: _closeAfterSave
+                      ? AppColors.textSecondary
+                      : AppColors.primary,
+                ),
+                icon: Icon(
+                  _closeAfterSave
+                      ? Icons.push_pin_outlined
+                      : Icons.push_pin_rounded,
+                  size: 20,
+                ),
+              ),
+            ),
+        ],
       ),
       body: Form(
         key: _formKey,
@@ -747,33 +780,6 @@ class _AddProductPageState extends ConsumerState<AddProductPage> {
                 secondary: const Icon(Icons.check_circle_outline),
               ),
             ),
-            if (!widget.isEditing) ...[
-              const SizedBox(height: AppSpacing.sm),
-              AppCard(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md,
-                  vertical: AppSpacing.xs,
-                ),
-                shadows: null,
-                child: CheckboxListTile(
-                  key: const ValueKey('add-product-close-after-save'),
-                  contentPadding: EdgeInsets.zero,
-                  controlAffinity: ListTileControlAffinity.leading,
-                  value: _closeAfterSave,
-                  onChanged: _isSaving
-                      ? null
-                      : (value) {
-                          setState(() {
-                            _closeAfterSave = value ?? true;
-                          });
-                        },
-                  title: const Text('إغلاق الصفحة بعد إضافة المنتج'),
-                  subtitle: const Text(
-                    'أزل العلامة لإضافة عدة منتجات متتالية دون إعادة فتح الصفحة',
-                  ),
-                ),
-              ),
-            ],
           ],
         ),
       ),

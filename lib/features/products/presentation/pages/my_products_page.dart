@@ -786,10 +786,16 @@ class _ShowcaseCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                    TextButton.icon(
+                    IconButton(
+                      tooltip: 'تعديل المنتج',
                       onPressed: onEdit,
+                      visualDensity: VisualDensity.compact,
+                      style: IconButton.styleFrom(
+                        backgroundColor: theme.colorScheme.primaryContainer,
+                        foregroundColor: theme.colorScheme.primary,
+                        minimumSize: const Size(34, 34),
+                      ),
                       icon: const Icon(Icons.edit_outlined, size: 18),
-                      label: const Text('تعديل'),
                     ),
                   ],
                 ),
