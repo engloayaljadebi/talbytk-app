@@ -138,41 +138,36 @@ class CartPage extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
   ) async {
-    final draft = await showDialog<_ManualCartItemDraft>(
+    await showDialog<void>(
       context: context,
-      builder: (_) => const _ManualCartItemDialog(),
+      builder: (_) => _ManualCartItemDialog(
+        onSaveNewItem: (draft) {
+          return ref
+              .read(cartProvider)
+              .addManualItem(
+                name: draft.name,
+                unitPrice: draft.unitPrice,
+                quantity: draft.quantity,
+                unit: draft.unit,
+                note: draft.note,
+              );
+        },
+        onSavedAndClosed: (draft, itemId) {
+          if (!context.mounted) return;
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                content: Text(
+                  itemId == null
+                      ? 'تعذر إضافة الصنف أثناء تبديل السلة.'
+                      : 'تمت إضافة ${draft.name} إلى السلة.',
+                ),
+              ),
+            );
+        },
+      ),
     );
-
-    if (draft == null || !context.mounted) {
-      return;
-    }
-
-    final itemId = ref
-        .read(cartProvider)
-        .addManualItem(
-          name: draft.name,
-          unitPrice: draft.unitPrice,
-          quantity: draft.quantity,
-          unit: draft.unit,
-          note: draft.note,
-        );
-
-    if (!context.mounted) {
-      return;
-    }
-
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            itemId == null
-                ? 'تعذر إضافة الصنف أثناء تبديل السلة.'
-                : 'تمت إضافة ${draft.name} إلى السلة.',
-          ),
-        ),
-      );
   }
 
   PreferredSizeWidget _buildAppBar(
@@ -811,7 +806,18 @@ class _ManualCartItemDraft {
 }
 
 class _ManualCartItemDialog extends StatefulWidget {
-  const _ManualCartItemDialog();
+  const _ManualCartItemDialog({
+    this.initialItem,
+    this.onSaveNewItem,
+    this.onSavedAndClosed,
+  });
+
+  final CartItemEntity? initialItem;
+  final String? Function(_ManualCartItemDraft draft)? onSaveNewItem;
+  final void Function(_ManualCartItemDraft draft, String? itemId)?
+  onSavedAndClosed;
+
+  bool get isEditing => initialItem != null;
 
   @override
   State<_ManualCartItemDialog> createState() => _ManualCartItemDialogState();
@@ -821,12 +827,16 @@ class _ManualCartItemDialogState extends State<_ManualCartItemDialog> {
   final _formKey = GlobalKey<FormState>();
 
   final _nameController = TextEditingController();
+  final _nameFocusNode = FocusNode();
   final _priceController = TextEditingController();
   final _unitController = TextEditingController();
   final _noteController = TextEditingController();
 
   int _quantity = 1;
   bool _showDetails = false;
+  bool _closeAfterSave = true;
+  String? _inlineFeedback;
+  bool _inlineFeedbackIsError = false;
 
   double? get _parsedUnitPrice {
     return double.tryParse(_priceController.text.trim());
@@ -835,6 +845,20 @@ class _ManualCartItemDialogState extends State<_ManualCartItemDialog> {
   @override
   void initState() {
     super.initState();
+    final initial = widget.initialItem;
+    if (initial != null) {
+      _nameController.text = initial.product.name;
+      _priceController.text = _formatPrice(initial.unitPrice);
+      _quantity = initial.quantity;
+      if (initial.unit != null) {
+        _unitController.text = initial.unit!;
+        _showDetails = true;
+      }
+      if (initial.note != null) {
+        _noteController.text = initial.note!;
+        _showDetails = true;
+      }
+    }
     _priceController.addListener(_onPriceChanged);
   }
 
@@ -848,6 +872,7 @@ class _ManualCartItemDialogState extends State<_ManualCartItemDialog> {
   void dispose() {
     _priceController.removeListener(_onPriceChanged);
     _nameController.dispose();
+    _nameFocusNode.dispose();
     _priceController.dispose();
     _unitController.dispose();
     _noteController.dispose();
@@ -912,20 +937,50 @@ class _ManualCartItemDialogState extends State<_ManualCartItemDialog> {
     }
 
     final price = _parsedUnitPrice!;
-
-    Navigator.of(context).pop(
-      _ManualCartItemDraft(
-        name: _nameController.text.trim(),
-        quantity: _quantity,
-        unitPrice: price,
-        unit: _unitController.text.trim().isEmpty
-            ? null
-            : _unitController.text.trim(),
-        note: _noteController.text.trim().isEmpty
-            ? null
-            : _noteController.text.trim(),
-      ),
+    final draft = _ManualCartItemDraft(
+      name: _nameController.text.trim(),
+      quantity: _quantity,
+      unitPrice: price,
+      unit: _unitController.text.trim().isEmpty
+          ? null
+          : _unitController.text.trim(),
+      note: _noteController.text.trim().isEmpty
+          ? null
+          : _noteController.text.trim(),
     );
+
+    if (widget.isEditing || widget.onSaveNewItem == null) {
+      Navigator.of(context).pop(draft);
+      return;
+    }
+
+    final itemId = widget.onSaveNewItem!(draft);
+
+    if (_closeAfterSave) {
+      Navigator.of(context).pop();
+      widget.onSavedAndClosed?.call(draft, itemId);
+      return;
+    }
+
+    if (itemId == null) {
+      setState(() {
+        _inlineFeedback = 'تعذر إضافة الصنف أثناء تبديل السلة.';
+        _inlineFeedbackIsError = true;
+      });
+      return;
+    }
+
+    setState(() {
+      _inlineFeedback = 'تمت إضافة ${draft.name} إلى السلة.';
+      _inlineFeedbackIsError = false;
+      _nameController.clear();
+      _priceController.clear();
+      _unitController.clear();
+      _noteController.clear();
+      _quantity = 1;
+    });
+    _formKey.currentState?.reset();
+    _nameFocusNode.requestFocus();
   }
 
   @override
@@ -934,9 +989,43 @@ class _ManualCartItemDialogState extends State<_ManualCartItemDialog> {
     final totalPrice = unitPrice == null ? null : unitPrice * _quantity;
 
     return AlertDialog(
-      title: const Text(
-        'إضافة صنف يدوي',
-        style: TextStyle(fontWeight: AppFontWeights.extraBold),
+      title: Row(
+        children: [
+          Expanded(
+            child: Text(
+              widget.isEditing ? 'تعديل الصنف اليدوي' : 'إضافة صنف يدوي',
+              style: const TextStyle(fontWeight: AppFontWeights.extraBold),
+            ),
+          ),
+          if (!widget.isEditing)
+            IconButton(
+              key: const ValueKey('manual-item-close-after-save'),
+              tooltip: _closeAfterSave
+                  ? 'تثبيت النافذة لإضافة عدة أصناف'
+                  : 'إلغاء تثبيت النافذة (إغلاق بعد الإضافة)',
+              onPressed: () {
+                setState(() {
+                  _closeAfterSave = !_closeAfterSave;
+                });
+              },
+              visualDensity: VisualDensity.compact,
+              style: IconButton.styleFrom(
+                backgroundColor: _closeAfterSave
+                    ? AppColors.surfaceMuted
+                    : AppColors.primaryLight,
+                foregroundColor: _closeAfterSave
+                    ? AppColors.textSecondary
+                    : CartPage._primary,
+                minimumSize: const Size(36, 36),
+              ),
+              icon: Icon(
+                _closeAfterSave
+                    ? Icons.push_pin_outlined
+                    : Icons.push_pin_rounded,
+                size: 19,
+              ),
+            ),
+        ],
       ),
       content: SizedBox(
         width: 420,
@@ -947,8 +1036,50 @@ class _ManualCartItemDialogState extends State<_ManualCartItemDialog> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (_inlineFeedback != null) ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md,
+                      vertical: AppSpacing.sm,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _inlineFeedbackIsError
+                          ? AppColors.error.withValues(alpha: 0.1)
+                          : AppColors.successStrong.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(AppRadius.input),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          _inlineFeedbackIsError
+                              ? Icons.error_outline_rounded
+                              : Icons.check_circle_outline_rounded,
+                          size: 18,
+                          color: _inlineFeedbackIsError
+                              ? AppColors.errorStrong
+                              : AppColors.successStrong,
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: Text(
+                            _inlineFeedback!,
+                            style: TextStyle(
+                              fontSize: AppFontSizes.caption,
+                              fontWeight: AppFontWeights.semiBold,
+                              color: _inlineFeedbackIsError
+                                  ? AppColors.errorStrong
+                                  : AppColors.successStrong,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 TextFormField(
                   controller: _nameController,
+                  focusNode: _nameFocusNode,
                   textInputAction: TextInputAction.next,
                   decoration: _decoration('اسم الصنف *'),
                   validator: _validateName,
@@ -1075,12 +1206,14 @@ class _ManualCartItemDialogState extends State<_ManualCartItemDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('إلغاء'),
+          child: Text(_closeAfterSave || widget.isEditing ? 'إلغاء' : 'إغلاق'),
         ),
         FilledButton.icon(
           onPressed: _submit,
-          icon: const Icon(Icons.add_rounded),
-          label: const Text('إضافة إلى السلة'),
+          icon: Icon(
+            widget.isEditing ? Icons.check_rounded : Icons.add_rounded,
+          ),
+          label: Text(widget.isEditing ? 'حفظ التعديلات' : 'إضافة إلى السلة'),
         ),
       ],
     );
@@ -1219,6 +1352,44 @@ class _CartItemCard extends ConsumerWidget {
   const _CartItemCard({required this.item});
 
   final CartItemEntity item;
+
+  Future<void> _editManualItem(BuildContext context, WidgetRef ref) async {
+    final draft = await showDialog<_ManualCartItemDraft>(
+      context: context,
+      builder: (_) => _ManualCartItemDialog(initialItem: item),
+    );
+
+    if (draft == null || !context.mounted) {
+      return;
+    }
+
+    final updated = await ref
+        .read(cartProvider)
+        .updateManualItem(
+          id: item.id,
+          name: draft.name,
+          unitPrice: draft.unitPrice,
+          quantity: draft.quantity,
+          unit: draft.unit,
+          note: draft.note,
+        );
+
+    if (!context.mounted) {
+      return;
+    }
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            updated
+                ? 'تم تعديل ${draft.name} بنجاح.'
+                : 'تعذر تعديل الصنف أثناء تبديل السلة.',
+          ),
+        ),
+      );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1383,6 +1554,21 @@ class _CartItemCard extends ConsumerWidget {
       );
     }
 
+    Widget buildEditButton() {
+      return IconButton(
+        key: ValueKey('edit-manual-item-button-${item.id}'),
+        tooltip: 'تعديل الصنف',
+        onPressed: () => _editManualItem(context, ref),
+        visualDensity: VisualDensity.compact,
+        style: IconButton.styleFrom(
+          backgroundColor: AppColors.primaryLight,
+          foregroundColor: CartPage._primary,
+          minimumSize: const Size(34, 34),
+        ),
+        icon: const Icon(Icons.edit_outlined, size: 17),
+      );
+    }
+
     return AppCard(
       padding: const EdgeInsets.all(11),
       radius: AppRadius.card,
@@ -1409,6 +1595,10 @@ class _CartItemCard extends ConsumerWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
+                    if (item.isManual) ...[
+                      buildEditButton(),
+                      const SizedBox(width: 6),
+                    ],
                     buildRemoveButton(),
                     const SizedBox(width: 8),
                     buildQuantityControl(compact: true),
@@ -1427,8 +1617,18 @@ class _CartItemCard extends ConsumerWidget {
               const SizedBox(width: 8),
               Column(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  buildRemoveButton(),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (item.isManual) ...[
+                        buildEditButton(),
+                        const SizedBox(width: 6),
+                      ],
+                      buildRemoveButton(),
+                    ],
+                  ),
                   const SizedBox(height: 8),
                   buildQuantityControl(compact: false),
                 ],
