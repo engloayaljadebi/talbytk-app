@@ -381,5 +381,3 @@ lib/src/model/user_resource_contacts_inner.dart
 lib/src/serializers.dart
 lib/talbytk_api.dart
 pubspec.yaml
-test/catalog_schema_all_categories200_response_data_inner_test.dart
-test/catalog_schema_all_categories200_response_test.dart
