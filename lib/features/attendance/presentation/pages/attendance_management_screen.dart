@@ -1,11 +1,15 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:talbytk/core/theme/app_text_styles.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:talbytk/core/theme/app_colors.dart';
+import 'package:talbytk/core/theme/app_icons.dart';
+import 'package:talbytk/core/theme/app_radius.dart';
 import 'package:talbytk/core/theme/app_spacing.dart';
+import 'package:talbytk/core/theme/app_text_styles.dart';
 import 'package:talbytk/features/attendance/data/datasources/local/attendance_sync_preferences.dart';
 import 'package:talbytk/features/attendance/data/sync/attendance_auto_sync_driver.dart';
+import 'package:talbytk/features/attendance/presentation/controllers/attendance_management_controller.dart';
 import 'package:talbytk/features/attendance/presentation/providers/attendance_providers.dart';
 import 'package:talbytk/features/attendance/presentation/widgets/attendance_calendar_tab.dart';
 import 'package:talbytk/features/attendance/presentation/widgets/attendance_history_tab.dart';
@@ -39,7 +43,44 @@ class AttendanceManagementScreen extends ConsumerStatefulWidget {
 }
 
 class _AttendanceManagementScreenState
-    extends ConsumerState<AttendanceManagementScreen> {
+    extends ConsumerState<AttendanceManagementScreen>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabController;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(
+      length: 3,
+      vsync: this,
+      initialIndex: AttendanceManagementScreen.resolveInitialTabIndex(
+        widget.initialTab,
+      ),
+    );
+    _tabController.addListener(_onTabChanged);
+    final controller = ref.read(attendanceManagementControllerProvider);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        unawaited(
+          controller.initialize(initialBusinessId: widget.initialBusinessId),
+        );
+      }
+    });
+  }
+
+  void _onTabChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  @override
+  void dispose() {
+    _tabController.removeListener(_onTabChanged);
+    _tabController.dispose();
+    super.dispose();
+  }
+
   Future<void> _setSyncInterval(
     AttendanceAutoSyncDriver syncDriver,
     Duration interval,
@@ -62,17 +103,340 @@ class _AttendanceManagementScreenState
     }
   }
 
-  @override
-  void initState() {
-    super.initState();
-    final controller = ref.read(attendanceManagementControllerProvider);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        unawaited(
-          controller.initialize(initialBusinessId: widget.initialBusinessId),
+  ({IconData icon, Color color, String tooltip}) _cloudVisual(
+    BuildContext context,
+    AttendanceAutoSyncState syncState,
+    AttendanceManagementState state,
+  ) {
+    final colors = Theme.of(context).colorScheme;
+    if (syncState.isSyncing || state.isRestoring || state.isRefreshing) {
+      return (
+        icon: Icons.cloud_sync_outlined,
+        color: colors.primary,
+        tooltip: 'جارٍ المزامنة أو التحديث — عرض التفاصيل',
+      );
+    }
+    if (syncState.status == AttendanceAutoSyncStatus.failed ||
+        syncState.status == AttendanceAutoSyncStatus.authenticationRequired ||
+        syncState.settingsError != null ||
+        state.restoreErrorCount > 0) {
+      return (
+        icon: Icons.cloud_off_outlined,
+        color: colors.error,
+        tooltip: 'يوجد خطأ في المزامنة أو الاستعادة — عرض التفاصيل',
+      );
+    }
+    if (syncState.status == AttendanceAutoSyncStatus.retryScheduled ||
+        syncState.status == AttendanceAutoSyncStatus.conflictNeedsReview ||
+        state.restoreIssueCount > 0 ||
+        state.restoreDeferredForOutbox) {
+      return (
+        icon: Icons.sync_problem_outlined,
+        color: AppColors.warningStrong,
+        tooltip: 'المزامنة مؤجلة أو تحتاج مراجعة — عرض التفاصيل',
+      );
+    }
+    return (
+      icon: Icons.cloud_done_outlined,
+      color: AppColors.successStrong,
+      tooltip: 'حالة المزامنة والاستعادة',
+    );
+  }
+
+  Future<void> _openSyncSheet() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        return Directionality(
+          textDirection: TextDirection.rtl,
+          child: Consumer(
+            builder: (context, sheetRef, _) {
+              final controller = sheetRef.watch(
+                attendanceManagementControllerProvider,
+              );
+              final syncDriver = sheetRef.watch(attendanceAutoSyncDriverProvider);
+              final syncState = syncDriver.state;
+              final state = controller.state;
+              final colors = Theme.of(context).colorScheme;
+              final visual = _cloudVisual(context, syncState, state);
+              final hasRestoreInfo =
+                  state.isRestoring ||
+                  state.restoreCanResume ||
+                  state.restoreDeferredForOutbox ||
+                  state.restorePagesImported > 0 ||
+                  state.restoreEventsImported > 0 ||
+                  state.restoreIssueCount > 0 ||
+                  state.restoreErrorCount > 0;
+
+              return SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  AppSpacing.xs,
+                  AppSpacing.md,
+                  MediaQuery.of(context).viewInsets.bottom + AppSpacing.lg,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: visual.color.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(
+                              AppRadius.iconBadge,
+                            ),
+                          ),
+                          child: Icon(
+                            visual.icon,
+                            color: visual.color,
+                            size: AppIcons.large,
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'المزامنة والاستعادة',
+                                style: Theme.of(context).textTheme.titleMedium
+                                    ?.copyWith(fontWeight: AppFontWeights.bold),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                attendanceLastSyncText(syncState.lastSuccessAt),
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(
+                                      color: AttendanceUi.textSecondary(
+                                        context,
+                                      ),
+                                    ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.sm,
+                        vertical: AppSpacing.sm,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AttendanceUi.fieldFill(context),
+                        borderRadius: BorderRadius.circular(AppRadius.input),
+                      ),
+                      child: Text(
+                        attendanceSyncStatusText(syncState),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: AttendanceUi.textPrimary(context),
+                          fontWeight: AppFontWeights.semiBold,
+                        ),
+                      ),
+                    ),
+                    if (syncState.settingsError != null) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      AttendanceStatusPill(
+                        icon: Icons.error_outline_rounded,
+                        label: syncState.settingsError!,
+                        color: colors.error,
+                        isAlert: true,
+                      ),
+                    ],
+                    const SizedBox(height: AppSpacing.md),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            key: const ValueKey(
+                              'attendance-management-refresh',
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 44),
+                            ),
+                            onPressed:
+                                state.isRefreshing ||
+                                    state.selectedBusinessId == null
+                                ? null
+                                : () => unawaited(controller.refreshAll()),
+                            icon: state.isRefreshing
+                                ? SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: colors.primary,
+                                    ),
+                                  )
+                                : const Icon(Icons.sync_rounded, size: 18),
+                            label: const Text('تحديث البيانات'),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: FilledButton.icon(
+                            key: const ValueKey(
+                              'attendance-management-sync-now',
+                            ),
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(0, 44),
+                            ),
+                            onPressed:
+                                syncState.isSyncing ||
+                                    state.selectedBusinessId == null
+                                ? null
+                                : () => unawaited(
+                                    syncDriver.triggerNow(
+                                      onlyIfDue: false,
+                                      businessId: state.selectedBusinessId,
+                                    ),
+                                  ),
+                            icon: syncState.isSyncing
+                                ? SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: colors.onPrimary,
+                                    ),
+                                  )
+                                : const Icon(
+                                    Icons.cloud_upload_outlined,
+                                    size: 18,
+                                  ),
+                            label: const Text('مزامنة الآن'),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (state.isManagerAuthorized) ...[
+                      const SizedBox(height: AppSpacing.sm),
+                      PopupMenuButton<Duration>(
+                        key: const ValueKey('attendance-sync-interval'),
+                        tooltip:
+                            'موعد المزامنة: ${attendanceSyncIntervalLabel(syncDriver.syncInterval)}',
+                        onSelected: (interval) =>
+                            unawaited(_setSyncInterval(syncDriver, interval)),
+                        itemBuilder: (context) => [
+                          for (final interval
+                              in AttendanceSyncPreferences.supportedIntervals)
+                            PopupMenuItem<Duration>(
+                              value: interval,
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      attendanceSyncIntervalLabel(interval),
+                                    ),
+                                  ),
+                                  if (syncDriver.syncInterval == interval)
+                                    Icon(
+                                      Icons.check,
+                                      size: 18,
+                                      color: colors.primary,
+                                    ),
+                                ],
+                              ),
+                            ),
+                        ],
+                        child: Container(
+                          constraints: const BoxConstraints(minHeight: 44),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.sm,
+                            vertical: AppSpacing.xs,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AttendanceUi.fieldFill(context),
+                            borderRadius: BorderRadius.circular(
+                              AppRadius.input,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.schedule_outlined,
+                                size: AppIcons.medium,
+                                color: colors.primary,
+                              ),
+                              const SizedBox(width: AppSpacing.sm),
+                              Expanded(
+                                child: Text(
+                                  'موعد المزامنة: ${attendanceSyncIntervalLabel(syncDriver.syncInterval)}',
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(
+                                        fontWeight: AppFontWeights.semiBold,
+                                        color: AttendanceUi.textPrimary(
+                                          context,
+                                        ),
+                                      ),
+                                ),
+                              ),
+                              Icon(
+                                Icons.arrow_drop_down_rounded,
+                                color: AttendanceUi.textSecondary(context),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      AttendanceSoftButton(
+                        key: const ValueKey('attendance-full-restore'),
+                        height: 44,
+                        onPressed:
+                            state.isRestoring ||
+                                state.isRefreshing ||
+                                state.selectedBusinessId == null
+                            ? null
+                            : () => unawaited(controller.restoreAllHistory()),
+                        icon: Icons.cloud_download_outlined,
+                        label: state.restoreCanResume
+                            ? 'استئناف استعادة سجل الحضور'
+                            : 'استعادة كل سجل الحضور',
+                      ),
+                      if (state.isRestoring) ...[
+                        const SizedBox(height: AppSpacing.xs),
+                        LinearProgressIndicator(
+                          color: colors.primary,
+                          minHeight: 3,
+                        ),
+                      ],
+                      if (hasRestoreInfo) ...[
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          'الاستعادة: ${state.restorePagesImported} صفحة، '
+                          '${state.restoreEventsImported} حدث.'
+                          '${state.restoreDeferredForOutbox ? ' مؤجلة حتى مزامنة العمليات المعلقة.' : ''}'
+                          '${state.restoreIssueCount > 0 ? ' تحتاج مراجعة: ${state.restoreIssueCount}.' : ''}'
+                          '${state.restoreErrorCount > 0 ? ' الأخطاء: ${state.restoreErrorCount}.' : ''}',
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color:
+                                    state.restoreErrorCount > 0 ||
+                                        state.restoreIssueCount > 0 ||
+                                        state.restoreDeferredForOutbox
+                                    ? colors.error
+                                    : AttendanceUi.textSecondary(context),
+                              ),
+                        ),
+                      ],
+                    ],
+                  ],
+                ),
+              );
+            },
+          ),
         );
-      }
-    });
+      },
+    );
   }
 
   @override
@@ -81,383 +445,365 @@ class _AttendanceManagementScreenState
     final syncDriver = ref.watch(attendanceAutoSyncDriverProvider);
     final syncState = syncDriver.state;
     final state = controller.state;
+    final colors = Theme.of(context).colorScheme;
+    final visual = _cloudVisual(context, syncState, state);
+    final reviewCount = state.reviewQueueRecords.length;
 
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: DefaultTabController(
-        length: 3,
-        initialIndex: AttendanceManagementScreen.resolveInitialTabIndex(
-          widget.initialTab,
-        ),
-        child: Scaffold(
+      child: Scaffold(
+        backgroundColor: AttendanceUi.canvas(context),
+        appBar: AppBar(
           backgroundColor: AttendanceUi.canvas(context),
-          appBar: AppBar(
-            backgroundColor: AttendanceUi.canvas(context),
-            surfaceTintColor: Colors.transparent,
-            titleSpacing: 0,
-            title: Text(
-              'إدارة الحضور والسجلات',
-              style: TextStyle(
-                fontSize: AppFontSizes.bodyLarge,
-                fontWeight: AppFontWeights.bold,
-                color: AttendanceUi.textPrimary(context),
-              ),
+          surfaceTintColor: Colors.transparent,
+          titleSpacing: 0,
+          title: Text(
+            'إدارة الحضور والسجلات',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: AppFontSizes.bodyLarge,
+              fontWeight: AppFontWeights.bold,
+              color: AttendanceUi.textPrimary(context),
             ),
-            actions: [
-              IconButton(
-                key: const ValueKey('attendance-management-refresh'),
-                tooltip: 'تحديث بيانات الحضور',
-                onPressed:
-                    state.isRefreshing || state.selectedBusinessId == null
-                    ? null
-                    : () => unawaited(controller.refreshAll()),
-                icon: state.isRefreshing
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: AttendanceUi.accentRed,
-                        ),
-                      )
-                    : const Icon(
-                        Icons.sync_rounded,
-                        color: AttendanceUi.accentRed,
-                      ),
-              ),
-              IconButton(
-                key: const ValueKey('attendance-management-sync-now'),
-                tooltip: 'مزامنة الآن',
-                onPressed:
-                    syncState.isSyncing || state.selectedBusinessId == null
-                    ? null
-                    : () => unawaited(
-                        syncDriver.triggerNow(
-                          onlyIfDue: false,
-                          businessId: state.selectedBusinessId,
-                        ),
-                      ),
-                icon: syncState.isSyncing
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: AttendanceUi.accentRed,
-                        ),
-                      )
-                    : const Icon(
-                        Icons.cloud_upload_outlined,
-                        color: AttendanceUi.accentRed,
-                      ),
-              ),
-              if (state.isManagerAuthorized)
-                PopupMenuButton<Duration>(
-                  key: const ValueKey('attendance-sync-interval'),
-                  tooltip:
-                      'موعد المزامنة: ${attendanceSyncIntervalLabel(syncDriver.syncInterval)}',
-                  onSelected: (interval) =>
-                      unawaited(_setSyncInterval(syncDriver, interval)),
-                  itemBuilder: (context) => [
-                    for (final interval
-                        in AttendanceSyncPreferences.supportedIntervals)
-                      PopupMenuItem<Duration>(
-                        value: interval,
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                attendanceSyncIntervalLabel(interval),
+          ),
+          actions: [
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: AppSpacing.sm),
+              child: Tooltip(
+                message: visual.tooltip,
+                child: Material(
+                  color: visual.color.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(AppRadius.iconBadge),
+                  child: InkWell(
+                    key: const ValueKey('attendance-sync-sheet-button'),
+                    borderRadius: BorderRadius.circular(AppRadius.iconBadge),
+                    onTap: () => unawaited(_openSyncSheet()),
+                    child: SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: syncState.isSyncing || state.isRestoring
+                          ? Center(
+                              child: SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: visual.color,
+                                ),
                               ),
+                            )
+                          : Icon(
+                              visual.icon,
+                              color: visual.color,
+                              size: AppIcons.large,
                             ),
-                            if (syncDriver.syncInterval == interval)
-                              const Icon(
-                                Icons.check,
-                                size: 18,
-                                color: AttendanceUi.accentRed,
-                              ),
-                          ],
-                        ),
-                      ),
-                  ],
-                  icon: const Icon(
-                    Icons.schedule_outlined,
-                    color: AttendanceUi.accentRed,
+                    ),
                   ),
                 ),
-            ],
-            bottom: state.isManagerAuthorized
-                ? TabBar(
-                    labelColor: AttendanceUi.accentRed,
-                    unselectedLabelColor: AttendanceUi.textSecondary(context),
-                    indicatorColor: AttendanceUi.accentRed,
-                    indicatorWeight: 2.5,
-                    dividerColor: AttendanceUi.divider(context),
-                    labelPadding: const EdgeInsets.symmetric(horizontal: 4),
-                    labelStyle: const TextStyle(
-                      fontSize: AppFontSizes.small,
-                      fontWeight: AppFontWeights.bold,
-                    ),
-                    unselectedLabelStyle: const TextStyle(
-                      fontSize: AppFontSizes.small,
-                      fontWeight: AppFontWeights.medium,
-                    ),
-                    tabs: const [
-                      Tab(icon: Icon(Icons.history_rounded), text: 'السجل'),
-                      Tab(
-                        icon: Icon(Icons.fact_check_outlined),
-                        text: 'المراجعة',
-                      ),
-                      Tab(
-                        icon: Icon(Icons.calendar_month_outlined),
-                        text: 'الجداول والإجازات',
-                      ),
-                    ],
-                  )
-                : null,
-          ),
-          body: SafeArea(
-            child: state.isLoading && state.businesses.isEmpty
-                ? const Center(
-                    child: CircularProgressIndicator(
-                      color: AttendanceUi.accentRed,
-                    ),
-                  )
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
+              ),
+            ),
+          ],
+        ),
+        body: SafeArea(
+          child: state.isLoading && state.businesses.isEmpty
+              ? Center(child: CircularProgressIndicator(color: colors.primary))
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (state.isManagerAuthorized)
                       Padding(
                         padding: const EdgeInsets.fromLTRB(
                           AppSpacing.md,
-                          AppSpacing.sm,
+                          AppSpacing.xs,
+                          AppSpacing.md,
+                          AppSpacing.xs,
+                        ),
+                        child: _AttendanceSegmentedTabs(
+                          currentIndex: _tabController.index,
+                          reviewCount: reviewCount,
+                          onSelect: (index) => _tabController.animateTo(index),
+                        ),
+                      ),
+                    if (state.businesses.length > 1)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.md,
+                          AppSpacing.xs,
                           AppSpacing.md,
                           0,
                         ),
-                        child: AttendanceElevatedCard(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 10,
+                        child: DropdownButtonFormField<String>(
+                          key: const ValueKey('management-business-selector'),
+                          initialValue: state.selectedBusinessId,
+                          isExpanded: true,
+                          decoration: AttendanceUi.fieldDecoration(
+                            context,
+                            labelText: 'النشاط التجاري',
+                            prefixIcon: Icons.storefront_outlined,
                           ),
-                          radius: 16,
-                          child: Row(
-                            children: [
-                              AttendanceIconBadge(
-                                icon: syncState.isSyncing
-                                    ? Icons.sync_rounded
-                                    : Icons.cloud_done_outlined,
-                                size: 36,
-                                iconSize: 18,
-                                radius: 11,
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  attendanceLastSyncText(
-                                    syncState.lastSuccessAt,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: AppFontSizes.captionCompact,
-                                    fontWeight: AppFontWeights.semiBold,
-                                    color: AttendanceUi.textSecondary(context),
-                                  ),
-                                ),
-                              ),
-                              if (state.isManagerAuthorized) ...[
-                                const SizedBox(width: 8),
-                                Tooltip(
-                                  message: state.restoreCanResume
-                                      ? 'استئناف استعادة سجل الحضور'
-                                      : 'استعادة كل سجل الحضور',
-                                  child: InkWell(
-                                    key: const ValueKey(
-                                      'attendance-full-restore',
-                                    ),
-                                    borderRadius: BorderRadius.circular(11),
-                                    onTap:
-                                        state.isRestoring ||
-                                            state.isRefreshing ||
-                                            state.selectedBusinessId == null
-                                        ? null
-                                        : () => unawaited(
-                                            controller.restoreAllHistory(),
-                                          ),
-                                    child: Container(
-                                      width: 36,
-                                      height: 36,
-                                      decoration: BoxDecoration(
-                                        color: AttendanceUi.fieldFill(context),
-                                        borderRadius: BorderRadius.circular(11),
-                                      ),
-                                      child: state.isRestoring
-                                          ? const Padding(
-                                              padding: EdgeInsets.all(9),
-                                              child: CircularProgressIndicator(
-                                                strokeWidth: 2,
-                                                color: AttendanceUi.accentRed,
-                                              ),
-                                            )
-                                          : const Icon(
-                                              Icons.cloud_download_outlined,
-                                              size: 18,
-                                              color: AttendanceUi.accentRed,
-                                            ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ),
-                      if (state.businesses.length > 1)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                            AppSpacing.md,
-                            AppSpacing.xs,
-                            AppSpacing.md,
-                            0,
-                          ),
-                          child: DropdownButtonFormField<String>(
-                            key: const ValueKey(
-                              'management-business-selector',
-                            ),
-                            initialValue: state.selectedBusinessId,
-                            isExpanded: true,
-                            decoration: AttendanceUi.fieldDecoration(
-                              context,
-                              labelText: 'النشاط التجاري',
-                              prefixIcon: Icons.storefront_outlined,
-                            ),
-                            items: state.businesses
-                                .map(
-                                  (b) => DropdownMenuItem<String>(
-                                    value: b.id,
-                                    child: Text(
-                                      b.name,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                )
-                                .toList(),
-                            onChanged: (value) {
-                              if (value != null) {
-                                unawaited(controller.selectBusiness(value));
-                              }
-                            },
-                          ),
-                        ),
-                      if (syncState.settingsError != null)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                            AppSpacing.md,
-                            6,
-                            AppSpacing.md,
-                            0,
-                          ),
-                          child: AttendanceStatusPill(
-                            icon: Icons.error_outline_rounded,
-                            label: syncState.settingsError!,
-                            isAlert: true,
-                          ),
-                        ),
-                      if (state.isCacheExpired)
-                        const Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            AppSpacing.md,
-                            6,
-                            AppSpacing.md,
-                            0,
-                          ),
-                          child: AttendanceStatusPill(
-                            icon: Icons.wifi_off_rounded,
-                            label: 'بيانات النشاط المحلية قديمة — حدّث عند الاتصال',
-                            isAlert: true,
-                          ),
-                        ),
-                      if (state.bannerMessage != null && state.isBannerError)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                            AppSpacing.md,
-                            6,
-                            AppSpacing.md,
-                            0,
-                          ),
-                          child: AttendanceStatusPill(
-                            icon: Icons.info_outline_rounded,
-                            label: state.bannerMessage!,
-                            isAlert: true,
-                          ),
-                        ),
-                      if (state.isRestoring)
-                        const Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            AppSpacing.md,
-                            6,
-                            AppSpacing.md,
-                            0,
-                          ),
-                          child: LinearProgressIndicator(
-                            color: AttendanceUi.accentRed,
-                            minHeight: 3,
-                          ),
-                        ),
-                      Expanded(
-                        child: !state.isManagerAuthorized
-                            ? Center(
-                                child: Padding(
-                                  padding: const EdgeInsets.all(AppSpacing.lg),
-                                  child: AttendanceElevatedCard(
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        const AttendanceIconBadge(
-                                          icon: Icons
-                                              .admin_panel_settings_outlined,
-                                          size: 56,
-                                          iconSize: 26,
-                                        ),
-                                        const SizedBox(height: 12),
-                                        Text(
-                                          'هذه الشاشة متاحة للمالك أو المدير فقط.',
-                                          textAlign: TextAlign.center,
-                                          style: TextStyle(
-                                            color: AttendanceUi.textPrimary(
-                                              context,
-                                            ),
-                                            fontWeight: AppFontWeights.semiBold,
-                                          ),
-                                        ),
-                                        if (state.selectedBusinessId !=
-                                            null) ...[
-                                          const SizedBox(height: 14),
-                                          AttendancePrimaryButton(
-                                            onPressed: state.isRefreshing
-                                                ? null
-                                                : () => unawaited(
-                                                    controller.refreshAll(),
-                                                  ),
-                                            icon: Icons.refresh_rounded,
-                                            label: 'إعادة التحقق',
-                                            compact: true,
-                                          ),
-                                        ],
-                                      ],
-                                    ),
+                          items: state.businesses
+                              .map(
+                                (b) => DropdownMenuItem<String>(
+                                  value: b.id,
+                                  child: Text(
+                                    b.name,
+                                    overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
                               )
-                            : TabBarView(
-                                children: [
-                                  AttendanceHistoryTab(controller: controller),
-                                  AttendanceReviewTab(controller: controller),
-                                  AttendanceCalendarTab(controller: controller),
-                                ],
-                              ),
+                              .toList(),
+                          onChanged: (value) {
+                            if (value != null) {
+                              unawaited(controller.selectBusiness(value));
+                            }
+                          },
+                        ),
                       ),
-                    ],
+                    if (state.isCacheExpired)
+                      const Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          AppSpacing.md,
+                          AppSpacing.xs,
+                          AppSpacing.md,
+                          0,
+                        ),
+                        child: AttendanceStatusPill(
+                          icon: Icons.wifi_off_rounded,
+                          label: 'بيانات النشاط المحلية قديمة — حدّث عند الاتصال',
+                          isAlert: true,
+                        ),
+                      ),
+                    if (state.hasDeferredImport &&
+                        state.deferredSummary != null &&
+                        state.deferredSummary!.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.md,
+                          AppSpacing.xs,
+                          AppSpacing.md,
+                          0,
+                        ),
+                        child: AttendanceStatusPill(
+                          icon: Icons.cloud_queue_outlined,
+                          label: state.deferredSummary!,
+                          color: AppColors.warningStrong,
+                          isAlert: true,
+                        ),
+                      ),
+                    if (state.bannerMessage != null &&
+                        state.bannerMessage!.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.md,
+                          AppSpacing.xs,
+                          AppSpacing.md,
+                          0,
+                        ),
+                        child: AttendanceStatusPill(
+                          icon: Icons.info_outline_rounded,
+                          label: state.bannerMessage!,
+                          color: state.isBannerError
+                              ? colors.error
+                              : colors.primary,
+                          isAlert: state.isBannerError,
+                        ),
+                      ),
+                    if (state.isRestoring)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.md,
+                          AppSpacing.xs,
+                          AppSpacing.md,
+                          0,
+                        ),
+                        child: LinearProgressIndicator(
+                          color: colors.primary,
+                          minHeight: 3,
+                        ),
+                      ),
+                    Expanded(
+                      child: !state.isManagerAuthorized
+                          ? Center(
+                              child: Padding(
+                                padding: const EdgeInsets.all(AppSpacing.lg),
+                                child: AttendanceElevatedCard(
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const AttendanceIconBadge(
+                                        icon: Icons
+                                            .admin_panel_settings_outlined,
+                                        size: 56,
+                                        iconSize: 26,
+                                      ),
+                                      const SizedBox(height: AppSpacing.sm),
+                                      Text(
+                                        'هذه الشاشة متاحة للمالك أو المدير فقط.',
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          color: AttendanceUi.textPrimary(
+                                            context,
+                                          ),
+                                          fontWeight: AppFontWeights.semiBold,
+                                        ),
+                                      ),
+                                      if (state.selectedBusinessId != null) ...[
+                                        const SizedBox(height: AppSpacing.md),
+                                        AttendancePrimaryButton(
+                                          onPressed: state.isRefreshing
+                                              ? null
+                                              : () => unawaited(
+                                                  controller.refreshAll(),
+                                                ),
+                                          icon: Icons.refresh_rounded,
+                                          label: 'إعادة التحقق',
+                                          compact: true,
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            )
+                          : TabBarView(
+                              controller: _tabController,
+                              children: [
+                                AttendanceHistoryTab(controller: controller),
+                                AttendanceReviewTab(controller: controller),
+                                AttendanceCalendarTab(controller: controller),
+                              ],
+                            ),
+                    ),
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AttendanceSegmentedTabs extends StatelessWidget {
+  const _AttendanceSegmentedTabs({
+    required this.currentIndex,
+    required this.reviewCount,
+    required this.onSelect,
+  });
+
+  final int currentIndex;
+  final int reviewCount;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = Theme.of(context).colorScheme;
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.micro),
+      decoration: BoxDecoration(
+        color: AttendanceUi.fieldFill(context),
+        borderRadius: BorderRadius.circular(AppRadius.input),
+      ),
+      child: Row(
+        children: [
+          _SegmentTab(
+            label: 'السجل',
+            selected: currentIndex == 0,
+            isDark: isDark,
+            colors: colors,
+            onTap: () => onSelect(0),
+          ),
+          _SegmentTab(
+            label: 'المراجعة',
+            badgeCount: reviewCount,
+            selected: currentIndex == 1,
+            isDark: isDark,
+            colors: colors,
+            onTap: () => onSelect(1),
+          ),
+          _SegmentTab(
+            label: 'الجداول والإجازات',
+            selected: currentIndex == 2,
+            isDark: isDark,
+            colors: colors,
+            onTap: () => onSelect(2),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SegmentTab extends StatelessWidget {
+  const _SegmentTab({
+    required this.label,
+    required this.selected,
+    required this.isDark,
+    required this.colors,
+    required this.onTap,
+    this.badgeCount = 0,
+  });
+
+  final String label;
+  final bool selected;
+  final bool isDark;
+  final ColorScheme colors;
+  final VoidCallback onTap;
+  final int badgeCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final textColor = selected
+        ? AttendanceUi.textPrimary(context)
+        : AttendanceUi.textSecondary(context);
+
+    return Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          constraints: const BoxConstraints(minHeight: 44),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.xs,
+            vertical: AppSpacing.xs,
+          ),
+          decoration: BoxDecoration(
+            color: selected
+                ? (isDark ? colors.surfaceContainerHigh : AppColors.surfaceElevated)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            boxShadow: selected ? AttendanceUi.badgeShadow(context) : const [],
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: AppFontSizes.caption,
+                    fontWeight: selected
+                        ? AppFontWeights.bold
+                        : AppFontWeights.semiBold,
+                    color: textColor,
                   ),
+                ),
+              ),
+              if (badgeCount > 0) ...[
+                const SizedBox(width: AppSpacing.micro),
+                Badge(
+                  label: Text('$badgeCount'),
+                  backgroundColor: colors.primary,
+                  textColor: colors.onPrimary,
+                ),
+              ],
+            ],
           ),
         ),
       ),
