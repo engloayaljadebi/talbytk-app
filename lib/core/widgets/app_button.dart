@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_icons.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_spacing.dart';
 
@@ -34,15 +35,15 @@ class AppButton extends StatelessWidget {
   final bool isExpanded;
 
   double get _height => switch (size) {
-    AppButtonSize.compact => 40,
-    AppButtonSize.regular => 48,
-    AppButtonSize.large => 52,
+    AppButtonSize.compact => 36,
+    AppButtonSize.regular => 42,
+    AppButtonSize.large => 46,
   };
 
   double get _horizontalPadding => switch (size) {
-    AppButtonSize.compact => AppSpacing.md,
-    AppButtonSize.regular => AppSpacing.lg,
-    AppButtonSize.large => AppSpacing.xl,
+    AppButtonSize.compact => AppSpacing.sm,
+    AppButtonSize.regular => AppSpacing.md,
+    AppButtonSize.large => AppSpacing.lg,
   };
 
   Widget _buildChild(Color foreground) {
@@ -68,13 +69,13 @@ class AppButton extends StatelessWidget {
 
     final children = <Widget>[];
     if (leadingIcon != null) {
-      children.add(Icon(leadingIcon, size: 20));
-      children.add(const SizedBox(width: AppSpacing.sm));
+      children.add(Icon(leadingIcon, size: AppIcons.medium));
+      children.add(const SizedBox(width: AppSpacing.xs));
     }
     children.add(Flexible(child: Text(label, textAlign: TextAlign.center)));
     if (trailingIcon != null) {
-      children.add(const SizedBox(width: AppSpacing.sm));
-      children.add(Icon(trailingIcon, size: 20));
+      children.add(const SizedBox(width: AppSpacing.xs));
+      children.add(Icon(trailingIcon, size: AppIcons.medium));
     }
 
     return Row(mainAxisSize: MainAxisSize.min, children: children);

@@ -9,8 +9,34 @@ class AppShadows {
   static const List<BoxShadow> card = [
     BoxShadow(
       color: AppColors.shadowSoft,
-      blurRadius: 16,
+      blurRadius: 20,
+      offset: Offset(0, 6),
+    ),
+    BoxShadow(
+      color: AppColors.highlightWhite,
+      blurRadius: 8,
+      offset: Offset(-2, -2),
+    ),
+  ];
+
+  static const List<BoxShadow> iconBadge = [
+    BoxShadow(
+      color: AppColors.shadowSoft,
+      blurRadius: 12,
       offset: Offset(0, 4),
+    ),
+    BoxShadow(
+      color: AppColors.highlightWhite,
+      blurRadius: 6,
+      offset: Offset(-2, -2),
+    ),
+  ];
+
+  static const List<BoxShadow> primaryGlow = [
+    BoxShadow(
+      color: AppColors.primaryGlow,
+      blurRadius: 16,
+      offset: Offset(0, 6),
     ),
   ];
 

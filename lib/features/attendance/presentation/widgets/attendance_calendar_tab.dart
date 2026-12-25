@@ -2,17 +2,31 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:talbytk/core/database/app_database.dart';
+import 'package:talbytk/core/theme/app_colors.dart';
+import 'package:talbytk/core/theme/app_icons.dart';
+import 'package:talbytk/core/theme/app_radius.dart';
 import 'package:talbytk/core/theme/app_spacing.dart';
+import 'package:talbytk/core/theme/app_text_styles.dart';
 import 'package:talbytk/features/attendance/domain/services/attendance_work_calendar.dart';
 import 'package:talbytk/features/attendance/presentation/controllers/attendance_management_controller.dart';
 import 'package:talbytk/features/attendance/presentation/widgets/attendance_create_employee_sheet.dart';
 import 'package:talbytk/features/attendance/presentation/widgets/attendance_pin_management_sheet.dart';
+import 'package:talbytk/features/attendance/presentation/widgets/attendance_ui_style.dart';
 import 'package:talbytk_api/talbytk_api.dart';
+import 'package:timezone/timezone.dart' as tz;
 
-class AttendanceCalendarTab extends StatelessWidget {
+class AttendanceCalendarTab extends StatefulWidget {
   const AttendanceCalendarTab({super.key, required this.controller});
 
   final AttendanceManagementController controller;
+
+  @override
+  State<AttendanceCalendarTab> createState() => _AttendanceCalendarTabState();
+}
+
+class _AttendanceCalendarTabState extends State<AttendanceCalendarTab> {
+  bool _schedulesExpanded = true;
+  bool _leavesExpanded = false;
 
   static const Map<int, String> _dayNames = {
     1: 'الاثنين',
@@ -51,6 +65,7 @@ class AttendanceCalendarTab extends StatelessWidget {
     String membershipId, {
     EmployeeWorkScheduleRecord? existing,
   }) async {
+    final controller = widget.controller;
     var dayOfWeek = existing?.dayOfWeek ?? 6;
     var isRestDay = existing?.isRestDay ?? false;
     var startsAt = _parseShiftTime(
@@ -62,9 +77,34 @@ class AttendanceCalendarTab extends StatelessWidget {
       const TimeOfDay(hour: 18, minute: 0),
     );
     var endDayOffset = existing?.endDayOffset ?? 0;
-    var effectiveFrom =
-        existing?.effectiveFrom ??
-        AttendanceWorkCalendar.formatDate(DateTime.now().toUtc());
+    final nowUtc = DateTime.now().toUtc();
+    DateTime businessToday;
+    final tzName = controller.state.timezone;
+    if (tzName != null && tzName.isNotEmpty) {
+      try {
+        final localNow = tz.TZDateTime.from(nowUtc, tz.getLocation(tzName));
+        businessToday = DateTime.utc(localNow.year, localNow.month, localNow.day);
+      } catch (_) {
+        businessToday = DateTime.utc(nowUtc.year, nowUtc.month, nowUtc.day);
+      }
+    } else {
+      businessToday = DateTime.utc(nowUtc.year, nowUtc.month, nowUtc.day);
+    }
+
+    final DateTime minEffectiveDate;
+    if (existing != null) {
+      final originalStart = AttendanceWorkCalendar.parseDate(
+        existing.effectiveFrom,
+      );
+      final base = originalStart.isAfter(businessToday)
+          ? originalStart
+          : businessToday;
+      minEffectiveDate = base.add(const Duration(days: 1));
+    } else {
+      minEffectiveDate = businessToday;
+    }
+
+    var effectiveFrom = AttendanceWorkCalendar.formatDate(minEffectiveDate);
     String? localError;
     bool busy = false;
 
@@ -190,14 +230,20 @@ class AttendanceCalendarTab extends StatelessWidget {
                       onPressed: busy
                           ? null
                           : () async {
-                              final initial = AttendanceWorkCalendar.parseDate(
+                              final parsed = AttendanceWorkCalendar.parseDate(
                                 effectiveFrom,
                               );
+                              final initial = parsed.isBefore(minEffectiveDate)
+                                  ? minEffectiveDate
+                                  : parsed;
+                              final maxDate = DateTime.utc(2030, 12, 31);
                               final picked = await showDatePicker(
                                 context: context,
-                                initialDate: initial,
-                                firstDate: DateTime.utc(2024, 1, 1),
-                                lastDate: DateTime.utc(2030, 12, 31),
+                                initialDate: initial.isAfter(maxDate)
+                                    ? maxDate
+                                    : initial,
+                                firstDate: minEffectiveDate,
+                                lastDate: maxDate,
                               );
                               if (picked != null && sheetContext.mounted) {
                                 setSheetState(
@@ -209,6 +255,15 @@ class AttendanceCalendarTab extends StatelessWidget {
                       icon: const Icon(Icons.event_outlined),
                       label: Text('ساري من: $effectiveFrom'),
                     ),
+                    if (existing != null) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        'التعديل يسري من تاريخ جديد لحفظ سجل الحضور السابق.',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: AttendanceUi.textSecondary(context),
+                        ),
+                      ),
+                    ],
                     if (localError != null) ...[
                       const SizedBox(height: AppSpacing.sm),
                       Text(
@@ -292,14 +347,23 @@ class AttendanceCalendarTab extends StatelessWidget {
 
   Future<void> _openLeaveSheet(
     BuildContext context,
-    String membershipId,
-  ) async {
+    String membershipId, {
+    String? employeeName,
+  }) async {
+    final controller = widget.controller;
     var leaveType = AttendanceLeaveCreateRequestTypeEnum.annual;
     var startsOn = AttendanceWorkCalendar.formatDate(DateTime.now().toUtc());
     var endsOn = startsOn;
     final reasonController = TextEditingController();
     String? localError;
     bool busy = false;
+
+    const leaveOptions = [
+      (AttendanceLeaveCreateRequestTypeEnum.annual, 'سنوية'),
+      (AttendanceLeaveCreateRequestTypeEnum.sick, 'مرضية'),
+      (AttendanceLeaveCreateRequestTypeEnum.unpaid, 'بدون راتب'),
+      (AttendanceLeaveCreateRequestTypeEnum.other, 'أخرى'),
+    ];
 
     await showModalBottomSheet<void>(
       context: context,
@@ -311,10 +375,28 @@ class AttendanceCalendarTab extends StatelessWidget {
           textDirection: TextDirection.rtl,
           child: StatefulBuilder(
             builder: (context, setSheetState) {
-              return Padding(
+              Future<void> pickRange() async {
+                final picked = await showDateRangePicker(
+                  context: context,
+                  firstDate: DateTime.utc(2024, 1, 1),
+                  lastDate: DateTime.utc(2030, 12, 31),
+                  initialDateRange: DateTimeRange(
+                    start: AttendanceWorkCalendar.parseDate(startsOn),
+                    end: AttendanceWorkCalendar.parseDate(endsOn),
+                  ),
+                );
+                if (picked != null && sheetContext.mounted) {
+                  setSheetState(() {
+                    startsOn = AttendanceWorkCalendar.formatDate(picked.start);
+                    endsOn = AttendanceWorkCalendar.formatDate(picked.end);
+                  });
+                }
+              }
+
+              return SingleChildScrollView(
                 padding: EdgeInsets.fromLTRB(
                   AppSpacing.md,
-                  AppSpacing.sm,
+                  AppSpacing.xs,
                   AppSpacing.md,
                   MediaQuery.of(context).viewInsets.bottom + AppSpacing.md,
                 ),
@@ -323,77 +405,61 @@ class AttendanceCalendarTab extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
-                      'إضافة إجازة للموظف',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    DropdownButtonFormField<
-                      AttendanceLeaveCreateRequestTypeEnum
-                    >(
-                      initialValue: leaveType,
-                      decoration: const InputDecoration(
-                        labelText: 'نوع الإجازة',
-                        isDense: true,
-                        contentPadding: EdgeInsets.symmetric(
-                          horizontal: AppSpacing.md,
-                          vertical: AppSpacing.sm,
-                        ),
+                      employeeName == null || employeeName.trim().isEmpty
+                          ? 'إضافة إجازة للموظف'
+                          : 'إجازة · $employeeName',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: AppFontWeights.bold,
                       ),
-                      items: const [
-                        DropdownMenuItem(
-                          value: AttendanceLeaveCreateRequestTypeEnum.annual,
-                          child: Text('سنوية'),
-                        ),
-                        DropdownMenuItem(
-                          value: AttendanceLeaveCreateRequestTypeEnum.sick,
-                          child: Text('مرضية'),
-                        ),
-                        DropdownMenuItem(
-                          value: AttendanceLeaveCreateRequestTypeEnum.unpaid,
-                          child: Text('بدون راتب'),
-                        ),
-                        DropdownMenuItem(
-                          value: AttendanceLeaveCreateRequestTypeEnum.other,
-                          child: Text('أخرى'),
-                        ),
-                      ],
-                      onChanged: busy
-                          ? null
-                          : (val) {
-                              if (val != null) {
-                                setSheetState(() => leaveType = val);
-                              }
-                            },
                     ),
                     const SizedBox(height: AppSpacing.sm),
-                    OutlinedButton.icon(
-                      onPressed: busy
-                          ? null
-                          : () async {
-                              final picked = await showDateRangePicker(
-                                context: context,
-                                firstDate: DateTime.utc(2024, 1, 1),
-                                lastDate: DateTime.utc(2030, 12, 31),
-                                initialDateRange: DateTimeRange(
-                                  start: AttendanceWorkCalendar.parseDate(
-                                    startsOn,
+                    Wrap(
+                      spacing: AppSpacing.xs,
+                      runSpacing: AppSpacing.xs,
+                      children: [
+                        for (final option in leaveOptions)
+                          ChoiceChip(
+                            label: Text(option.$2),
+                            selected: leaveType == option.$1,
+                            onSelected: busy
+                                ? null
+                                : (_) => setSheetState(
+                                    () => leaveType = option.$1,
                                   ),
-                                  end: AttendanceWorkCalendar.parseDate(endsOn),
-                                ),
-                              );
-                              if (picked != null && sheetContext.mounted) {
-                                setSheetState(() {
-                                  startsOn = AttendanceWorkCalendar.formatDate(
-                                    picked.start,
-                                  );
-                                  endsOn = AttendanceWorkCalendar.formatDate(
-                                    picked.end,
-                                  );
-                                });
-                              }
-                            },
-                      icon: const Icon(Icons.date_range_outlined),
-                      label: Text('من $startsOn إلى $endsOn'),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _LeaveDateField(
+                            label: 'من',
+                            value: startsOn,
+                            enabled: !busy,
+                            onTap: () => unawaited(pickRange()),
+                          ),
+                        ),
+                        const Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: AppSpacing.xs,
+                          ),
+                          child: Icon(
+                            Icons.arrow_back_rounded,
+                            size: AppIcons.small,
+                          ),
+                        ),
+                        Expanded(
+                          child: _LeaveDateField(
+                            label: 'إلى',
+                            value: endsOn,
+                            enabled: !busy,
+                            onTap: () => unawaited(pickRange()),
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     TextField(
@@ -421,6 +487,9 @@ class AttendanceCalendarTab extends StatelessWidget {
                     ],
                     const SizedBox(height: AppSpacing.md),
                     FilledButton(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 44),
+                      ),
                       onPressed: busy
                           ? null
                           : () async {
@@ -471,7 +540,9 @@ class AttendanceCalendarTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final controller = widget.controller;
     final state = controller.state;
+    final colors = Theme.of(context).colorScheme;
     final selectedMembershipId = state.selectedCalendarMembershipId;
     final selectedMember = selectedMembershipId == null
         ? null
@@ -486,189 +557,511 @@ class AttendanceCalendarTab extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: Text(
-                'الموظفون',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-            ),
-            FilledButton.tonalIcon(
-              key: const ValueKey('attendance-add-employee'),
-              onPressed: state.isMutating
-                  ? null
-                  : () => unawaited(
-                      showAttendanceCreateEmployeeSheet(
-                        context: context,
-                        controller: controller,
-                        allowManagerRole: state.actorIsOwner,
+              child: state.members.isNotEmpty
+                  ? DropdownButtonFormField<String>(
+                      key: const ValueKey(
+                        'attendance-calendar-employee-selector',
+                      ),
+                      initialValue: selectedMembershipId,
+                      isExpanded: true,
+                      decoration: AttendanceUi.fieldDecoration(
+                        context,
+                        labelText: 'الموظف',
+                        prefixIcon: Icons.person_outline_rounded,
+                      ),
+                      items: state.members
+                          .map(
+                            (m) => DropdownMenuItem<String>(
+                              value: m.membershipId,
+                              child: Text(
+                                m.displayName,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (value) {
+                        if (value != null) {
+                          unawaited(controller.selectCalendarEmployee(value));
+                        }
+                      },
+                    )
+                  : Container(
+                      constraints: const BoxConstraints(minHeight: 44),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.sm,
+                        vertical: AppSpacing.xs,
+                      ),
+                      alignment: AlignmentDirectional.centerStart,
+                      decoration: BoxDecoration(
+                        color: AttendanceUi.fieldFill(context),
+                        borderRadius: BorderRadius.circular(AppRadius.input),
+                      ),
+                      child: Text(
+                        'لا يوجد موظفون بعد',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: AttendanceUi.textSecondary(context),
+                        ),
                       ),
                     ),
-              icon: const Icon(Icons.person_add_alt_1_outlined, size: 18),
-              label: const Text('إضافة موظف'),
+            ),
+            if (selectedMember != null && pinStatus != null) ...[
+              const SizedBox(width: AppSpacing.xs),
+              Tooltip(
+                message: 'إدارة الرقم السري (PIN)',
+                child: Material(
+                  color: AppColors.warningStrong.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(AppRadius.iconBadge),
+                  child: InkWell(
+                    key: const ValueKey('attendance-calendar-manage-pin'),
+                    borderRadius: BorderRadius.circular(AppRadius.iconBadge),
+                    onTap: state.isMutating
+                        ? null
+                        : () => unawaited(
+                            showAttendancePinManagementSheet(
+                              context: context,
+                              employeeName: selectedMember.displayName,
+                              pinStatus: pinStatus,
+                              onSet: (pin) => controller.setEmployeePin(
+                                membershipId: selectedMember.membershipId,
+                                pin: pin,
+                              ),
+                              onRevoke: () => controller.revokeEmployeePin(
+                                membershipId: selectedMember.membershipId,
+                              ),
+                            ),
+                          ),
+                    child: const SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: Icon(
+                        Icons.vpn_key_outlined,
+                        size: AppIcons.medium,
+                        color: AppColors.warningStrong,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(width: AppSpacing.xs),
+            Tooltip(
+              message: 'إضافة موظف',
+              child: Material(
+                color: colors.primary.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(AppRadius.iconBadge),
+                child: InkWell(
+                  key: const ValueKey('attendance-add-employee'),
+                  borderRadius: BorderRadius.circular(AppRadius.iconBadge),
+                  onTap: state.isMutating
+                      ? null
+                      : () => unawaited(
+                          showAttendanceCreateEmployeeSheet(
+                            context: context,
+                            controller: controller,
+                            allowManagerRole: state.actorIsOwner,
+                          ),
+                        ),
+                  child: SizedBox(
+                    width: 44,
+                    height: 44,
+                    child: Icon(
+                      Icons.person_add_alt_1_outlined,
+                      size: AppIcons.medium,
+                      color: colors.primary,
+                    ),
+                  ),
+                ),
+              ),
             ),
           ],
         ),
-        const SizedBox(height: AppSpacing.sm),
-        if (state.members.isNotEmpty) ...[
-          DropdownButtonFormField<String>(
-            key: const ValueKey('attendance-calendar-employee-selector'),
-            initialValue: selectedMembershipId,
-            isExpanded: true,
-            decoration: const InputDecoration(
-              labelText: 'الموظف',
-              border: OutlineInputBorder(),
-              isDense: true,
+        if (selectedMember != null && pinStatus != null) ...[
+          const SizedBox(height: AppSpacing.micro),
+          Text(
+            pinStatus.canVerifyOffline
+                ? 'الرقم السري (PIN): مفعّل محلياً'
+                : 'الرقم السري (PIN): ${describeAttendancePinStatus(pinStatus)}',
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: AttendanceUi.textSecondary(context),
             ),
-            items: state.members
-                .map(
-                  (m) => DropdownMenuItem<String>(
-                    value: m.membershipId,
-                    child: Text(m.displayName, overflow: TextOverflow.ellipsis),
+          ),
+        ],
+        const SizedBox(height: AppSpacing.sm),
+        _CollapsibleSectionCard(
+          title: 'جداول الدوام',
+          count: state.schedules.length,
+          expanded: _schedulesExpanded,
+          onToggle: () =>
+              setState(() => _schedulesExpanded = !_schedulesExpanded),
+          addKey: const ValueKey('attendance-add-schedule'),
+          addTooltip: 'إضافة جدول دوام',
+          onAdd: selectedMembershipId == null || state.isMutating
+              ? null
+              : () =>
+                    unawaited(_openScheduleSheet(context, selectedMembershipId)),
+          child: state.schedules.isEmpty
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                  child: Text(
+                    'لا توجد جداول مسجلة',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: AttendanceUi.textSecondary(context),
+                    ),
                   ),
                 )
-                .toList(),
-            onChanged: (value) {
-              if (value != null) {
-                unawaited(controller.selectCalendarEmployee(value));
-              }
-            },
-          ),
-          const SizedBox(height: AppSpacing.sm),
-        ],
-        if (selectedMember != null && pinStatus != null)
-          ListTile(
-            dense: true,
-            visualDensity: VisualDensity.compact,
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.vpn_key_outlined),
-            title: const Text('الرقم السري (PIN)'),
-            subtitle: Text(describeAttendancePinStatus(pinStatus)),
-            trailing: TextButton(
-              key: const ValueKey('attendance-calendar-manage-pin'),
-              onPressed: state.isMutating
-                  ? null
-                  : () => unawaited(
-                      showAttendancePinManagementSheet(
-                        context: context,
-                        employeeName: selectedMember.displayName,
-                        pinStatus: pinStatus,
-                        onSet: (pin) => controller.setEmployeePin(
-                          membershipId: selectedMember.membershipId,
-                          pin: pin,
+              : Column(
+                  children: [
+                    for (var i = 0; i < state.schedules.length; i++) ...[
+                      if (i > 0)
+                        Divider(
+                          height: AppSpacing.sm,
+                          color: AttendanceUi.divider(context),
                         ),
-                        onRevoke: () => controller.revokeEmployeePin(
-                          membershipId: selectedMember.membershipId,
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${_dayNames[state.schedules[i].dayOfWeek] ?? "يوم ${state.schedules[i].dayOfWeek}"} · '
+                                  '${state.schedules[i].isRestDay ? "يوم راحة" : "${state.schedules[i].startsAt?.substring(0, 5)} - ${state.schedules[i].endsAt?.substring(0, 5)}${state.schedules[i].endDayOffset == 1 ? " (+1)" : ""}"}',
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(
+                                        fontWeight: AppFontWeights.semiBold,
+                                        color: AttendanceUi.textPrimary(
+                                          context,
+                                        ),
+                                      ),
+                                ),
+                                Text(
+                                  'من ${state.schedules[i].effectiveFrom}${state.schedules[i].effectiveTo != null ? " إلى ${state.schedules[i].effectiveTo}" : ""}',
+                                  style: Theme.of(context).textTheme.labelSmall
+                                      ?.copyWith(
+                                        color: AttendanceUi.textSecondary(
+                                          context,
+                                        ),
+                                      ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            key: ValueKey(
+                              'attendance-revise-schedule-${state.schedules[i].id}',
+                            ),
+                            tooltip: 'تعديل الجدول',
+                            constraints: const BoxConstraints(
+                              minWidth: 44,
+                              minHeight: 44,
+                            ),
+                            onPressed:
+                                state.isMutating || selectedMembershipId == null
+                                ? null
+                                : () => unawaited(
+                                    _openScheduleSheet(
+                                      context,
+                                      selectedMembershipId,
+                                      existing: state.schedules[i],
+                                    ),
+                                  ),
+                            icon: Icon(
+                              Icons.edit_outlined,
+                              size: AppIcons.medium,
+                              color: colors.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        _CollapsibleSectionCard(
+          title: 'الإجازات',
+          count: state.leaves.length,
+          expanded: _leavesExpanded,
+          onToggle: () => setState(() => _leavesExpanded = !_leavesExpanded),
+          addKey: const ValueKey('attendance-add-leave'),
+          addTooltip: 'إضافة إجازة',
+          onAdd: selectedMembershipId == null || state.isMutating
+              ? null
+              : () => unawaited(
+                  _openLeaveSheet(
+                    context,
+                    selectedMembershipId,
+                    employeeName: selectedMember?.displayName,
+                  ),
+                ),
+          child: state.leaves.isEmpty
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                  child: Text(
+                    'لا توجد إجازات مسجلة',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: AttendanceUi.textSecondary(context),
+                    ),
+                  ),
+                )
+              : Column(
+                  children: [
+                    for (var i = 0; i < state.leaves.length; i++) ...[
+                      if (i > 0)
+                        Divider(
+                          height: AppSpacing.sm,
+                          color: AttendanceUi.divider(context),
+                        ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${_leaveTypeNames[state.leaves[i].type] ?? state.leaves[i].type}: '
+                                  '${state.leaves[i].startsOn} ← ${state.leaves[i].endsOn}',
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(
+                                        fontWeight: AppFontWeights.semiBold,
+                                        color: AttendanceUi.textPrimary(
+                                          context,
+                                        ),
+                                      ),
+                                ),
+                                if (state.leaves[i].reason != null &&
+                                    state.leaves[i].reason!.isNotEmpty)
+                                  Text(
+                                    state.leaves[i].reason!,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelSmall
+                                        ?.copyWith(
+                                          color: AttendanceUi.textSecondary(
+                                            context,
+                                          ),
+                                        ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          TextButton(
+                            key: ValueKey(
+                              'attendance-cancel-leave-${state.leaves[i].id}',
+                            ),
+                            style: TextButton.styleFrom(
+                              foregroundColor: colors.primary,
+                              minimumSize: const Size(44, 44),
+                            ),
+                            onPressed: state.isMutating
+                                ? null
+                                : () => unawaited(
+                                    controller.cancelLeave(
+                                      membershipId:
+                                          state.leaves[i].businessMembershipId,
+                                      leaveId: state.leaves[i].id,
+                                      expectedVersion: state.leaves[i].version,
+                                    ),
+                                  ),
+                            child: const Text('إلغاء'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CollapsibleSectionCard extends StatelessWidget {
+  const _CollapsibleSectionCard({
+    required this.title,
+    required this.count,
+    required this.expanded,
+    required this.onToggle,
+    required this.addKey,
+    required this.addTooltip,
+    required this.onAdd,
+    required this.child,
+  });
+
+  final String title;
+  final int count;
+  final bool expanded;
+  final VoidCallback onToggle;
+  final Key addKey;
+  final String addTooltip;
+  final VoidCallback? onAdd;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return AttendanceElevatedCard(
+      padding: EdgeInsets.zero,
+      radius: AppRadius.input,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.xs,
+              vertical: AppSpacing.micro,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    onTap: onToggle,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 44),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.xs,
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              expanded
+                                  ? Icons.keyboard_arrow_down_rounded
+                                  : Icons.keyboard_arrow_left_rounded,
+                              color: AttendanceUi.textSecondary(context),
+                            ),
+                            const SizedBox(width: AppSpacing.micro),
+                            Flexible(
+                              child: Text(
+                                title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.titleSmall
+                                    ?.copyWith(
+                                      fontWeight: AppFontWeights.bold,
+                                      color: AttendanceUi.textPrimary(context),
+                                    ),
+                              ),
+                            ),
+                            const SizedBox(width: AppSpacing.xs),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.xs,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AttendanceUi.fieldFill(context),
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.full,
+                                ),
+                              ),
+                              child: Text(
+                                '$count',
+                                style: Theme.of(context).textTheme.labelSmall
+                                    ?.copyWith(
+                                      color: AttendanceUi.textSecondary(
+                                        context,
+                                      ),
+                                      fontWeight: AppFontWeights.bold,
+                                    ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
-              child: const Text('إدارة'),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                Tooltip(
+                  message: addTooltip,
+                  child: Material(
+                    color: colors.primary.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(AppRadius.iconBadge),
+                    child: InkWell(
+                      key: addKey,
+                      borderRadius: BorderRadius.circular(AppRadius.iconBadge),
+                      onTap: onAdd,
+                      child: SizedBox(
+                        width: 44,
+                        height: 44,
+                        child: Icon(
+                          Icons.add_rounded,
+                          size: AppIcons.medium,
+                          color: onAdd == null
+                              ? AttendanceUi.textSecondary(context)
+                              : colors.primary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-        const SizedBox(height: AppSpacing.md),
-        Row(
+          if (expanded) ...[
+            Divider(height: 1, color: AttendanceUi.divider(context)),
+            Padding(padding: const EdgeInsets.all(AppSpacing.sm), child: child),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _LeaveDateField extends StatelessWidget {
+  const _LeaveDateField({
+    required this.label,
+    required this.value,
+    required this.enabled,
+    required this.onTap,
+  });
+
+  final String label;
+  final String value;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(AppRadius.input),
+      onTap: enabled ? onTap : null,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 52),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sm,
+          vertical: AppSpacing.xs,
+        ),
+        decoration: BoxDecoration(
+          color: AttendanceUi.fieldFill(context),
+          borderRadius: BorderRadius.circular(AppRadius.input),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Expanded(
-              child: Text(
-                'جداول الدوام',
-                style: Theme.of(context).textTheme.titleMedium,
+            Text(
+              label,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: AttendanceUi.textSecondary(context),
               ),
             ),
-            if (selectedMembershipId != null)
-              FilledButton.tonalIcon(
-                key: const ValueKey('attendance-add-schedule'),
-                onPressed: state.isMutating
-                    ? null
-                    : () => unawaited(
-                        _openScheduleSheet(context, selectedMembershipId),
-                      ),
-                icon: const Icon(Icons.add, size: 18),
-                label: const Text('إضافة جدول'),
+            const SizedBox(height: 2),
+            Text(
+              value,
+              textDirection: TextDirection.ltr,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                fontWeight: AppFontWeights.semiBold,
+                color: AttendanceUi.textPrimary(context),
               ),
+            ),
           ],
         ),
-        const SizedBox(height: AppSpacing.sm),
-        if (state.schedules.isEmpty)
-          const Text('لا توجد جداول دوام مسجلة لهذا الموظف.')
-        else
-          for (final s in state.schedules)
-            ListTile(
-              dense: true,
-              visualDensity: VisualDensity.compact,
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                '${_dayNames[s.dayOfWeek] ?? "يوم ${s.dayOfWeek}"} — '
-                '${s.isRestDay ? "يوم راحة" : "${s.startsAt?.substring(0, 5)} - ${s.endsAt?.substring(0, 5)}${s.endDayOffset == 1 ? " (+1)" : ""}"}',
-              ),
-              subtitle: Text(
-                'ساري من ${s.effectiveFrom}${s.effectiveTo != null ? " إلى ${s.effectiveTo}" : ""}',
-              ),
-              trailing: IconButton(
-                key: ValueKey('attendance-revise-schedule-${s.id}'),
-                tooltip: 'تعديل الجدول',
-                onPressed: state.isMutating || selectedMembershipId == null
-                    ? null
-                    : () => unawaited(
-                        _openScheduleSheet(
-                          context,
-                          selectedMembershipId,
-                          existing: s,
-                        ),
-                      ),
-                icon: const Icon(Icons.edit_outlined),
-              ),
-            ),
-        const SizedBox(height: AppSpacing.lg),
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'الإجازات',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-            ),
-            if (selectedMembershipId != null)
-              FilledButton.tonalIcon(
-                key: const ValueKey('attendance-add-leave'),
-                onPressed: state.isMutating
-                    ? null
-                    : () => unawaited(
-                        _openLeaveSheet(context, selectedMembershipId),
-                      ),
-                icon: const Icon(Icons.event_busy_outlined, size: 18),
-                label: const Text('إضافة إجازة'),
-              ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        if (state.leaves.isEmpty)
-          const Text('لا توجد إجازات مسجلة لهذا الموظف.')
-        else
-          for (final leave in state.leaves)
-            ListTile(
-              dense: true,
-              visualDensity: VisualDensity.compact,
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                '${_leaveTypeNames[leave.type] ?? leave.type}: '
-                '${leave.startsOn} ← ${leave.endsOn}',
-              ),
-              subtitle: leave.reason == null || leave.reason!.isEmpty
-                  ? null
-                  : Text(leave.reason!),
-              trailing: TextButton(
-                key: ValueKey('attendance-cancel-leave-${leave.id}'),
-                onPressed: state.isMutating
-                    ? null
-                    : () => unawaited(
-                        controller.cancelLeave(
-                          membershipId: leave.businessMembershipId,
-                          leaveId: leave.id,
-                          expectedVersion: leave.version,
-                        ),
-                      ),
-                child: const Text('إلغاء'),
-              ),
-            ),
-      ],
+      ),
     );
   }
 }

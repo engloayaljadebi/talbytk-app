@@ -1,6 +1,7 @@
 import 'package:talbytk/core/database/app_database.dart';
 import 'package:talbytk/features/attendance/data/datasources/local/attendance_context_local_datasource.dart';
 import 'package:talbytk/features/attendance/data/datasources/local/attendance_local_datasource.dart';
+import 'package:talbytk/features/attendance/domain/services/attendance_auto_check_out_service.dart';
 import 'package:talbytk/features/attendance/domain/services/attendance_work_calendar.dart';
 import 'package:talbytk/features/auth/domain/services/account_session_fence.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
@@ -24,11 +25,13 @@ final class AttendanceRepository {
   AttendanceRepository({
     required AppDatabase database,
     required this._verifyPin,
+    AttendanceAutoCheckOutService? autoCheckOutService,
     DateTime Function()? clock,
     String Function()? newId,
   }) : _database = database,
        _context = AttendanceContextLocalDataSource(database),
        _local = AttendanceLocalDataSource(database),
+       _autoCheckOut = autoCheckOutService,
        _clock = clock ?? DateTime.now,
        _newId = newId ?? (() => const Uuid().v4()) {
     if (!_timezoneInitialized) {
@@ -43,6 +46,7 @@ final class AttendanceRepository {
   final AttendanceContextLocalDataSource _context;
   final AttendanceLocalDataSource _local;
   final AttendancePinVerification _verifyPin;
+  final AttendanceAutoCheckOutService? _autoCheckOut;
   final DateTime Function() _clock;
   final String Function() _newId;
 
@@ -174,6 +178,14 @@ final class AttendanceRepository {
     required String pin,
   }) async {
     lease.ensureCurrent();
+
+    // Run auto check-out outside the check-in transaction so a failed
+    // check-in (e.g. wrong PIN) never rolls back an eligible auto check-out.
+    final autoCheckOut = _autoCheckOut;
+    if (autoCheckOut != null) {
+      await autoCheckOut.runForBusiness(lease: lease, businessId: businessId);
+      lease.ensureCurrent();
+    }
 
     final result = await _database.transaction(() async {
       final initialTime = _clock().toUtc();

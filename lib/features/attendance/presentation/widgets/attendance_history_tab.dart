@@ -1,21 +1,32 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:talbytk/core/theme/app_colors.dart';
+import 'package:talbytk/core/theme/app_icons.dart';
 import 'package:talbytk/core/theme/app_radius.dart';
 import 'package:talbytk/core/theme/app_spacing.dart';
 import 'package:talbytk/core/theme/app_text_styles.dart';
+import 'package:talbytk/features/attendance/domain/services/attendance_auto_check_out_service.dart';
 import 'package:talbytk/features/attendance/domain/services/attendance_report_calculator.dart';
 import 'package:talbytk/features/attendance/domain/services/attendance_work_calendar.dart';
 import 'package:talbytk/features/attendance/presentation/controllers/attendance_management_controller.dart';
 import 'package:talbytk/features/attendance/presentation/widgets/attendance_record_card.dart';
+import 'package:talbytk/features/attendance/presentation/widgets/attendance_ui_style.dart';
 
-class AttendanceHistoryTab extends StatelessWidget {
+class AttendanceHistoryTab extends StatefulWidget {
   const AttendanceHistoryTab({super.key, required this.controller});
 
   final AttendanceManagementController controller;
 
+  @override
+  State<AttendanceHistoryTab> createState() => _AttendanceHistoryTabState();
+}
+
+class _AttendanceHistoryTabState extends State<AttendanceHistoryTab> {
+  bool _filtersExpanded = false;
+
   Future<void> _pickDateRange(BuildContext context) async {
-    final state = controller.state;
+    final state = widget.controller.state;
     final initialStart = AttendanceWorkCalendar.parseDate(state.fromWorkDate);
     final initialEnd = AttendanceWorkCalendar.parseDate(state.toWorkDate);
     final now = DateTime.now().toUtc();
@@ -29,7 +40,7 @@ class AttendanceHistoryTab extends StatelessWidget {
     );
     if (picked == null) return;
 
-    await controller.setDateRange(
+    await widget.controller.setDateRange(
       fromWorkDate: AttendanceWorkCalendar.formatDate(picked.start),
       toWorkDate: AttendanceWorkCalendar.formatDate(picked.end),
     );
@@ -37,6 +48,7 @@ class AttendanceHistoryTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final controller = widget.controller;
     final state = controller.state;
     final records = state.filteredRecords;
     final report = state.periodReport;
@@ -45,118 +57,205 @@ class AttendanceHistoryTab extends StatelessWidget {
         : report.employeeSummaries
               .where((e) => e.membershipId == state.selectedMembershipFilterId)
               .toList(growable: false);
+    final hasActiveFilter =
+        state.selectedMembershipFilterId != null ||
+        state.statusFilter != AttendanceHistoryStatusFilter.all;
+    final colors = Theme.of(context).colorScheme;
 
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.md),
       children: [
-        Wrap(
-          spacing: AppSpacing.xs,
-          runSpacing: AppSpacing.xs,
+        Row(
           children: [
-            ChoiceChip(
-              key: const ValueKey('attendance-preset-current-month'),
-              label: const Text('هذا الشهر'),
-              selected: state.datePreset == AttendanceDatePreset.currentMonth,
-              onSelected: state.isRefreshing
-                  ? null
-                  : (_) => unawaited(controller.selectCurrentMonth()),
+            Expanded(
+              child: Container(
+                padding: const EdgeInsets.all(AppSpacing.micro),
+                decoration: BoxDecoration(
+                  color: AttendanceUi.fieldFill(context),
+                  borderRadius: BorderRadius.circular(AppRadius.input),
+                ),
+                child: Row(
+                  children: [
+                    _PresetSegment(
+                      key: const ValueKey('attendance-preset-current-month'),
+                      label: 'الشهر',
+                      selected:
+                          state.datePreset == AttendanceDatePreset.currentMonth,
+                      enabled: !state.isRefreshing,
+                      onTap: () => unawaited(controller.selectCurrentMonth()),
+                    ),
+                    _PresetSegment(
+                      key: const ValueKey('attendance-preset-previous-month'),
+                      label: 'السابق',
+                      selected:
+                          state.datePreset ==
+                          AttendanceDatePreset.previousMonth,
+                      enabled: !state.isRefreshing,
+                      onTap: () => unawaited(controller.selectPreviousMonth()),
+                    ),
+                    _PresetSegment(
+                      key: const ValueKey('attendance-preset-last-14'),
+                      label: '14 يوماً',
+                      selected:
+                          state.datePreset == AttendanceDatePreset.last14Days,
+                      enabled: !state.isRefreshing,
+                      onTap: () => unawaited(controller.selectLast14Days()),
+                    ),
+                  ],
+                ),
+              ),
             ),
-            ChoiceChip(
-              key: const ValueKey('attendance-preset-previous-month'),
-              label: const Text('الشهر السابق'),
-              selected: state.datePreset == AttendanceDatePreset.previousMonth,
-              onSelected: state.isRefreshing
-                  ? null
-                  : (_) => unawaited(controller.selectPreviousMonth()),
+            const SizedBox(width: AppSpacing.xs),
+            Tooltip(
+              message: 'اختر نطاق التاريخ',
+              child: Material(
+                color: AttendanceUi.fieldFill(context),
+                borderRadius: BorderRadius.circular(AppRadius.iconBadge),
+                child: InkWell(
+                  key: const ValueKey('attendance-history-date-range'),
+                  borderRadius: BorderRadius.circular(AppRadius.iconBadge),
+                  onTap: state.isRefreshing
+                      ? null
+                      : () => unawaited(_pickDateRange(context)),
+                  child: SizedBox(
+                    width: 44,
+                    height: 44,
+                    child: Icon(
+                      Icons.date_range_outlined,
+                      size: AppIcons.medium,
+                      color: state.isRefreshing
+                          ? AttendanceUi.textSecondary(context)
+                          : colors.primary,
+                    ),
+                  ),
+                ),
+              ),
             ),
-            ChoiceChip(
-              key: const ValueKey('attendance-preset-last-14'),
-              label: const Text('آخر 14 يوماً'),
-              selected: state.datePreset == AttendanceDatePreset.last14Days,
-              onSelected: state.isRefreshing
-                  ? null
-                  : (_) => unawaited(controller.selectLast14Days()),
+            const SizedBox(width: AppSpacing.micro),
+            Tooltip(
+              message: _filtersExpanded
+                  ? 'إخفاء التصفية'
+                  : 'إظهار التصفية حسب الموظف والحالة',
+              child: Badge(
+                isLabelVisible: !_filtersExpanded && hasActiveFilter,
+                smallSize: 8,
+                backgroundColor: colors.primary,
+                child: Material(
+                  color: _filtersExpanded || hasActiveFilter
+                      ? colors.primary.withValues(alpha: 0.14)
+                      : AttendanceUi.fieldFill(context),
+                  borderRadius: BorderRadius.circular(AppRadius.iconBadge),
+                  child: InkWell(
+                    key: const ValueKey('attendance-history-filter-toggle'),
+                    borderRadius: BorderRadius.circular(AppRadius.iconBadge),
+                    onTap: () =>
+                        setState(() => _filtersExpanded = !_filtersExpanded),
+                    child: SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: Icon(
+                        _filtersExpanded
+                            ? Icons.filter_alt_rounded
+                            : Icons.filter_alt_outlined,
+                        size: AppIcons.medium,
+                        color: _filtersExpanded || hasActiveFilter
+                            ? colors.primary
+                            : AttendanceUi.textSecondary(context),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ),
           ],
         ),
-        const SizedBox(height: AppSpacing.xs),
-        OutlinedButton.icon(
-          key: const ValueKey('attendance-history-date-range'),
-          onPressed: state.isRefreshing
-              ? null
-              : () => unawaited(_pickDateRange(context)),
-          icon: const Icon(Icons.date_range_outlined),
-          label: Text(
-            'النطاق: ${state.fromWorkDate} ← ${state.toWorkDate}',
-            overflow: TextOverflow.ellipsis,
+        const SizedBox(height: AppSpacing.micro),
+        Text(
+          '${state.fromWorkDate} ← ${state.toWorkDate}',
+          textDirection: TextDirection.ltr,
+          textAlign: TextAlign.start,
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            color: AttendanceUi.textSecondary(context),
           ),
         ),
+        if (_filtersExpanded) ...[
+          const SizedBox(height: AppSpacing.sm),
+          AttendanceElevatedCard(
+            padding: const EdgeInsets.all(AppSpacing.sm),
+            radius: AppRadius.input,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                DropdownButtonFormField<String?>(
+                  key: const ValueKey('attendance-history-employee-filter'),
+                  initialValue: state.selectedMembershipFilterId,
+                  isExpanded: true,
+                  decoration: AttendanceUi.fieldDecoration(
+                    context,
+                    labelText: 'تصفية حسب الموظف',
+                    prefixIcon: Icons.person_outline_rounded,
+                  ),
+                  items: [
+                    const DropdownMenuItem<String?>(
+                      value: null,
+                      child: Text('جميع الموظفين'),
+                    ),
+                    for (final member in state.members)
+                      DropdownMenuItem<String?>(
+                        value: member.membershipId,
+                        child: Text(
+                          member.displayName,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
+                  onChanged: (value) =>
+                      unawaited(controller.setHistoryEmployeeFilter(value)),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Wrap(
+                  spacing: AppSpacing.xs,
+                  runSpacing: AppSpacing.xs,
+                  children: [
+                    ChoiceChip(
+                      label: const Text('الكل'),
+                      selected:
+                          state.statusFilter ==
+                          AttendanceHistoryStatusFilter.all,
+                      onSelected: (_) => controller.setStatusFilter(
+                        AttendanceHistoryStatusFilter.all,
+                      ),
+                    ),
+                    ChoiceChip(
+                      label: const Text('يحتاج مراجعة'),
+                      selected:
+                          state.statusFilter ==
+                          AttendanceHistoryStatusFilter.needsReview,
+                      onSelected: (_) => controller.setStatusFilter(
+                        AttendanceHistoryStatusFilter.needsReview,
+                      ),
+                    ),
+                    ChoiceChip(
+                      label: const Text('بانتظار المزامنة'),
+                      selected:
+                          state.statusFilter ==
+                          AttendanceHistoryStatusFilter.pendingSync,
+                      onSelected: (_) => controller.setStatusFilter(
+                        AttendanceHistoryStatusFilter.pendingSync,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
         const SizedBox(height: AppSpacing.sm),
         _PeriodAttendanceSummaryCard(
           report: report,
           employeeSummaries: visibleEmployeeSummaries,
-          fromWorkDate: state.fromWorkDate,
-          toWorkDate: state.toWorkDate,
         ),
         const SizedBox(height: AppSpacing.sm),
-        DropdownButtonFormField<String?>(
-          key: const ValueKey('attendance-history-employee-filter'),
-          initialValue: state.selectedMembershipFilterId,
-          isExpanded: true,
-          decoration: const InputDecoration(
-            labelText: 'تصفية حسب الموظف',
-            border: OutlineInputBorder(),
-            isDense: true,
-          ),
-          items: [
-            const DropdownMenuItem<String?>(
-              value: null,
-              child: Text('جميع الموظفين'),
-            ),
-            for (final member in state.members)
-              DropdownMenuItem<String?>(
-                value: member.membershipId,
-                child: Text(
-                  member.displayName,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-          ],
-          onChanged: (value) =>
-              unawaited(controller.setHistoryEmployeeFilter(value)),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Wrap(
-          spacing: AppSpacing.xs,
-          runSpacing: AppSpacing.xs,
-          children: [
-            ChoiceChip(
-              label: const Text('الكل'),
-              selected: state.statusFilter == AttendanceHistoryStatusFilter.all,
-              onSelected: (_) =>
-                  controller.setStatusFilter(AttendanceHistoryStatusFilter.all),
-            ),
-            ChoiceChip(
-              label: const Text('يحتاج مراجعة'),
-              selected:
-                  state.statusFilter ==
-                  AttendanceHistoryStatusFilter.needsReview,
-              onSelected: (_) => controller.setStatusFilter(
-                AttendanceHistoryStatusFilter.needsReview,
-              ),
-            ),
-            ChoiceChip(
-              label: const Text('بانتظار المزامنة'),
-              selected:
-                  state.statusFilter ==
-                  AttendanceHistoryStatusFilter.pendingSync,
-              onSelected: (_) => controller.setStatusFilter(
-                AttendanceHistoryStatusFilter.pendingSync,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.md),
         if (records.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
@@ -173,6 +272,11 @@ class AttendanceHistoryTab extends StatelessWidget {
           for (final item in records)
             AttendanceRecordCard(
               item: item,
+              compactCollapsible: true,
+              isAutoCheckOut: AttendanceAutoCheckOutService.isAutoCheckOutRecord(
+                record: item.record,
+                schedules: state.allBusinessSchedules,
+              ),
               employeeName:
                   state
                       .findMember(item.record.businessMembershipId)
@@ -185,120 +289,208 @@ class AttendanceHistoryTab extends StatelessWidget {
   }
 }
 
-class _PeriodAttendanceSummaryCard extends StatelessWidget {
+class _PresetSegment extends StatelessWidget {
+  const _PresetSegment({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.enabled,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = Theme.of(context).colorScheme;
+
+    return Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        onTap: enabled ? onTap : null,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          constraints: const BoxConstraints(minHeight: 38),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.micro),
+          decoration: BoxDecoration(
+            color: selected
+                ? (isDark
+                      ? colors.surfaceContainerHigh
+                      : AppColors.surfaceElevated)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            boxShadow: selected ? AttendanceUi.badgeShadow(context) : const [],
+          ),
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: AppFontSizes.caption,
+              fontWeight: selected
+                  ? AppFontWeights.bold
+                  : AppFontWeights.semiBold,
+              color: !enabled
+                  ? AttendanceUi.textSecondary(context)
+                  : selected
+                  ? AttendanceUi.textPrimary(context)
+                  : AttendanceUi.textSecondary(context),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PeriodAttendanceSummaryCard extends StatefulWidget {
   const _PeriodAttendanceSummaryCard({
     required this.report,
     required this.employeeSummaries,
-    required this.fromWorkDate,
-    required this.toWorkDate,
   });
 
   final AttendancePeriodReport report;
   final List<AttendanceEmployeeReportSummary> employeeSummaries;
-  final String fromWorkDate;
-  final String toWorkDate;
+
+  @override
+  State<_PeriodAttendanceSummaryCard> createState() =>
+      _PeriodAttendanceSummaryCardState();
+}
+
+class _PeriodAttendanceSummaryCardState
+    extends State<_PeriodAttendanceSummaryCard> {
+  bool _detailsExpanded = false;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final report = widget.report;
+    final employeeSummaries = widget.employeeSummaries;
+    final colors = Theme.of(context).colorScheme;
 
-    return Card(
+    final openDaysSubtitle =
+        report.businessCompletedDays == report.businessOpenDays &&
+            report.businessCompletedPeriods == report.businessCompletedDays
+        ? null
+        : 'مكتمل: ${report.businessCompletedDays} · فترات: ${report.businessCompletedPeriods}';
+    final openHoursSubtitle =
+        report.approvedBusinessOpenDuration == report.businessOpenDuration
+        ? null
+        : 'معتمد: ${AttendanceReportCalculator.formatDurationCompact(report.approvedBusinessOpenDuration)}';
+
+    return AttendanceElevatedCard(
       key: const ValueKey('attendance-period-report-card'),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.md),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.analytics_outlined, size: 18, color: colors.primary),
-                const SizedBox(width: AppSpacing.xs),
-                Expanded(
-                  child: Text(
-                    'تقرير فتح النشاط ودوام الموظفين',
-                    style: theme.textTheme.titleSmall,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+      padding: const EdgeInsets.all(AppSpacing.sm),
+      radius: AppRadius.input,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: _ReportMetricBox(
+                  key: const ValueKey('report-business-open-days'),
+                  label: 'أيام الفتح',
+                  value: '${report.businessOpenDays} يوم',
+                  subtitle: _detailsExpanded ? openDaysSubtitle : null,
                 ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              'الفترة: $fromWorkDate ← $toWorkDate',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: colors.onSurfaceVariant,
               ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Row(
-              children: [
-                Expanded(
-                  child: _ReportMetricBox(
-                    key: const ValueKey('report-business-open-days'),
-                    label: 'فتح النشاط (باليوم)',
-                    value: '${report.businessOpenDays} يوم',
-                    subtitle:
-                        report.businessCompletedDays ==
-                                report.businessOpenDays &&
-                            report.businessCompletedPeriods ==
-                                report.businessCompletedDays
-                        ? null
-                        : 'أيام مكتملة: ${report.businessCompletedDays} · فترات مكتملة: ${report.businessCompletedPeriods}',
+              const SizedBox(width: AppSpacing.xs),
+              Expanded(
+                child: _ReportMetricBox(
+                  key: const ValueKey('report-business-open-hours'),
+                  label: 'ساعات الفتح',
+                  value: AttendanceReportCalculator.formatDurationCompact(
+                    report.businessOpenDuration,
                   ),
+                  subtitle: _detailsExpanded ? openHoursSubtitle : null,
                 ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: _ReportMetricBox(
-                    key: const ValueKey('report-business-open-hours'),
-                    label: 'فتح النشاط (بالساعة)',
-                    value: AttendanceReportCalculator.formatDurationCompact(
-                      report.businessOpenDuration,
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              Tooltip(
+                message: _detailsExpanded
+                    ? 'إخفاء تفاصيل التقرير'
+                    : 'عرض تفاصيل التقرير وساعات الموظفين',
+                child: Material(
+                  color: _detailsExpanded
+                      ? colors.primary.withValues(alpha: 0.14)
+                      : AttendanceUi.fieldFill(context),
+                  borderRadius: BorderRadius.circular(AppRadius.iconBadge),
+                  child: InkWell(
+                    key: const ValueKey('attendance-report-details-toggle'),
+                    borderRadius: BorderRadius.circular(AppRadius.iconBadge),
+                    onTap: () =>
+                        setState(() => _detailsExpanded = !_detailsExpanded),
+                    child: SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: Icon(
+                        _detailsExpanded
+                            ? Icons.visibility_off_outlined
+                            : Icons.visibility_outlined,
+                        size: AppIcons.medium,
+                        color: _detailsExpanded
+                            ? colors.primary
+                            : AttendanceUi.textSecondary(context),
+                      ),
                     ),
-                    subtitle:
-                        report.approvedBusinessOpenDuration ==
-                            report.businessOpenDuration
-                        ? null
-                        : 'معتمد: ${AttendanceReportCalculator.formatDurationCompact(report.approvedBusinessOpenDuration)}',
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
+          ),
+          if (_detailsExpanded) ...[
             if (report.openRecordsCount > 0) ...[
               const SizedBox(height: AppSpacing.xs),
               Text(
                 'ملاحظة: يوجد ${report.openRecordsCount} سجل حضور مفتوح بانتظار تسجيل الانصراف.',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colors.onSurfaceVariant,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: AppColors.warningStrong,
                 ),
               ),
             ],
             if (employeeSummaries.isNotEmpty) ...[
-              const SizedBox(height: AppSpacing.sm),
-              const Divider(height: 1),
-              const SizedBox(height: AppSpacing.sm),
-              Text('ساعات دوام الموظفين', style: theme.textTheme.labelLarge),
+              const SizedBox(height: AppSpacing.xs),
+              Divider(height: 1, color: AttendanceUi.divider(context)),
               const SizedBox(height: AppSpacing.xs),
               for (final emp in employeeSummaries)
                 Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 3),
+                  padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Row(
                     children: [
                       Expanded(
                         child: Text(
                           emp.displayName,
+                          maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall,
+                          style: TextStyle(
+                            fontSize: AppFontSizes.small,
+                            fontWeight: AppFontWeights.semiBold,
+                            color: AttendanceUi.textPrimary(context),
+                          ),
                         ),
                       ),
                       const SizedBox(width: AppSpacing.xs),
-                      Text(
-                        '${emp.workedDays} يوم · ${emp.totalPeriods} فترة · ${AttendanceReportCalculator.formatDurationCompact(emp.totalDuration)}',
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: colors.primary,
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.xs,
+                          vertical: AppSpacing.micro,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AttendanceUi.accentRedSoft,
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
+                        ),
+                        child: Text(
+                          '${emp.workedDays} يوم · ${AttendanceReportCalculator.formatDurationCompact(emp.totalDuration)}',
+                          style: TextStyle(
+                            fontSize: AppFontSizes.caption,
+                            fontWeight: AppFontWeights.bold,
+                            color: colors.primary,
+                          ),
                         ),
                       ),
                     ],
@@ -306,7 +498,7 @@ class _PeriodAttendanceSummaryCard extends StatelessWidget {
                 ),
             ],
           ],
-        ),
+        ],
       ),
     );
   }
@@ -326,37 +518,49 @@ class _ReportMetricBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
+    final colors = Theme.of(context).colorScheme;
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.sm),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.xs,
+      ),
       decoration: BoxDecoration(
-        color: colors.surfaceContainerHighest.withValues(alpha: 0.45),
-        borderRadius: BorderRadius.circular(AppRadius.sm),
+        color: AttendanceUi.fieldFill(context),
+        borderRadius: BorderRadius.circular(AppRadius.iconBadge),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             label,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: colors.onSurfaceVariant,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: AppFontSizes.captionCompact,
+              fontWeight: AppFontWeights.semiBold,
+              color: AttendanceUi.textSecondary(context),
             ),
           ),
           const SizedBox(height: 2),
           Text(
             value,
-            style: theme.textTheme.titleMedium?.copyWith(
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: AppFontSizes.titleSmall,
               color: colors.primary,
-              fontWeight: AppFontWeights.bold,
+              fontWeight: AppFontWeights.extraBold,
             ),
           ),
           if (subtitle != null)
-            Text(
-              subtitle!,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: colors.onSurfaceVariant,
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(
+                subtitle!,
+                style: TextStyle(
+                  fontSize: AppFontSizes.tiny,
+                  color: AttendanceUi.textSecondary(context),
+                ),
               ),
             ),
         ],

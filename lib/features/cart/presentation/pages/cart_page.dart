@@ -247,7 +247,7 @@ class CartPage extends ConsumerWidget {
           barrierColor: Colors.black.withValues(alpha: 0.35),
           builder: (dialogContext) {
             return AlertDialog(
-              backgroundColor: Colors.white,
+              backgroundColor: Theme.of(dialogContext).colorScheme.surface,
               surfaceTintColor: Colors.transparent,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(AppRadius.dialog),
@@ -1873,7 +1873,7 @@ class _CheckoutBar extends StatelessWidget {
               ),
               const SizedBox(width: 14),
               SizedBox(
-                height: 54,
+                height: 44,
                 child: FilledButton(
                   onPressed: isSubmitting ? null : onSubmit,
                   style: FilledButton.styleFrom(

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:talbytk/core/theme/app_text_styles.dart';
 import 'package:flutter/services.dart';
+import 'package:talbytk/features/attendance/presentation/widgets/attendance_ui_style.dart';
 
 enum AttendanceKioskStatus {
   notStarted,
@@ -170,127 +172,243 @@ class _AttendanceKioskPageState extends State<AttendanceKioskPage> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
+        backgroundColor: AttendanceUi.canvas(context),
         appBar: widget.showAppBar
-            ? AppBar(title: const Text('الحضور والانصراف'))
+            ? AppBar(
+                backgroundColor: AttendanceUi.canvas(context),
+                surfaceTintColor: Colors.transparent,
+                title: const Text('الحضور والانصراف'),
+              )
             : null,
         body: SafeArea(
           child: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 440),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Icon(Icons.badge_outlined, size: 52, color: colors.primary),
-                    const SizedBox(height: 12),
-                    Text(
-                      widget.businessName,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      widget.employeeName,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.headlineSmall,
-                    ),
-                    const SizedBox(height: 20),
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: AttendanceElevatedCard(
+                  padding: const EdgeInsets.fromLTRB(20, 22, 20, 22),
+                  radius: 24,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Center(
+                        child: AttendanceIconBadge(
+                          icon: Icons.badge_outlined,
+                          size: 56,
+                          iconSize: 26,
+                          radius: 16,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        widget.businessName,
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: AppFontSizes.bodyLarge,
+                          fontWeight: AppFontWeights.bold,
+                          color: AttendanceUi.textPrimary(context),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        widget.employeeName,
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: AppFontSizes.smallPlus,
+                          fontWeight: AppFontWeights.medium,
+                          color: AttendanceUi.textSecondary(context),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AttendanceUi.fieldFill(context),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
                         child: Row(
                           children: [
-                            Icon(Icons.schedule, color: colors.primary),
-                            const SizedBox(width: 12),
-                            Expanded(child: Text(status)),
+                            const Icon(
+                              Icons.schedule_outlined,
+                              color: AttendanceUi.accentRed,
+                              size: 19,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                status,
+                                style: TextStyle(
+                                  fontSize: AppFontSizes.smallPlus,
+                                  fontWeight: AppFontWeights.medium,
+                                  color: AttendanceUi.textPrimary(context),
+                                ),
+                              ),
+                            ),
                           ],
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 24),
-                    TextField(
-                      key: const ValueKey('attendance-pin'),
-                      controller: _pin,
-                      enabled: !_busy && !blocked,
-                      obscureText: true,
-                      enableSuggestions: false,
-                      autocorrect: false,
-                      enableIMEPersonalizedLearning: false,
-                      keyboardType: TextInputType.number,
-                      textDirection: TextDirection.ltr,
-                      textAlign: TextAlign.center,
-                      inputFormatters: [
-                        FilteringTextInputFormatter.digitsOnly,
-                        LengthLimitingTextInputFormatter(8),
-                      ],
-                      decoration: const InputDecoration(
-                        labelText: 'الرقم السري PIN',
-                        border: OutlineInputBorder(),
-                        prefixIcon: Icon(Icons.lock_outline),
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    FilledButton.icon(
-                      key: const ValueKey('attendance-check-in'),
-                      onPressed:
-                          !_busy &&
-                              (_status == AttendanceKioskStatus.notStarted ||
-                                  _status == AttendanceKioskStatus.checkedOut)
-                          ? () => _submit(checkout: false)
-                          : null,
-                      icon: const Icon(Icons.login),
-                      label: const Text('تسجيل الحضور'),
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(0, 52),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    OutlinedButton.icon(
-                      key: const ValueKey('attendance-check-out'),
-                      onPressed:
-                          !_busy && _status == AttendanceKioskStatus.checkedIn
-                          ? () => _submit(checkout: true)
-                          : null,
-                      icon: const Icon(Icons.logout),
-                      label: const Text('تسجيل الانصراف'),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(0, 52),
-                      ),
-                    ),
-                    if (_busy) ...[
-                      const SizedBox(height: 20),
-                      const LinearProgressIndicator(),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'جاري التحقق والحفظ...',
+                      const SizedBox(height: 14),
+                      TextField(
+                        key: const ValueKey('attendance-pin'),
+                        controller: _pin,
+                        enabled: !_busy && !blocked,
+                        obscureText: true,
+                        enableSuggestions: false,
+                        autocorrect: false,
+                        enableIMEPersonalizedLearning: false,
+                        keyboardType: TextInputType.number,
+                        textDirection: TextDirection.ltr,
                         textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: AppFontSizes.bodyLarge,
+                          fontWeight: AppFontWeights.semiBold,
+                          color: AttendanceUi.textPrimary(context),
+                        ),
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                          LengthLimitingTextInputFormatter(8),
+                        ],
+                        decoration: AttendanceUi.fieldDecoration(
+                          context,
+                          hintText: 'الرقم السري PIN',
+                          prefixIcon: Icons.lock_outline_rounded,
+                        ),
                       ),
-                    ],
-                    if (_message.isNotEmpty) ...[
                       const SizedBox(height: 16),
-                      Semantics(
-                        liveRegion: true,
-                        child: Text(
-                          _message,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: _error ? colors.error : colors.primary,
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow:
+                              !_busy &&
+                                  (_status ==
+                                          AttendanceKioskStatus.notStarted ||
+                                      _status ==
+                                          AttendanceKioskStatus.checkedOut)
+                              ? AttendanceUi.primaryGlow()
+                              : const [],
+                        ),
+                        child: FilledButton.icon(
+                          key: const ValueKey('attendance-check-in'),
+                          onPressed:
+                              !_busy &&
+                                  (_status ==
+                                          AttendanceKioskStatus.notStarted ||
+                                      _status ==
+                                          AttendanceKioskStatus.checkedOut)
+                              ? () => _submit(checkout: false)
+                              : null,
+                          icon: const Icon(Icons.login_rounded, size: 19),
+                          label: const Text('تسجيل الحضور'),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AttendanceUi.accentRed,
+                            disabledBackgroundColor: AttendanceUi.fieldFill(
+                              context,
+                            ),
+                            foregroundColor: Colors.white,
+                            disabledForegroundColor: AttendanceUi.textSecondary(
+                              context,
+                            ),
+                            minimumSize: const Size(double.infinity, 50),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            textStyle: const TextStyle(
+                              fontSize: AppFontSizes.bodyMedium,
+                              fontWeight: AppFontWeights.bold,
+                            ),
                           ),
                         ),
                       ),
-                    ],
-                    const SizedBox(height: 24),
-                    const Text(
-                      'الحفظ المحلي لا يعني اعتماد السجل من الخادم.',
-                      textAlign: TextAlign.center,
-                    ),
-                    if (widget.onFinish != null)
-                      TextButton(
-                        onPressed: _busy ? null : _finish,
-                        child: const Text('إنهاء التجربة وحذف بياناتها فقط'),
+                      const SizedBox(height: 10),
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow:
+                              !_busy &&
+                                  _status == AttendanceKioskStatus.checkedIn
+                              ? AttendanceUi.badgeShadow(context)
+                              : const [],
+                        ),
+                        child: OutlinedButton.icon(
+                          key: const ValueKey('attendance-check-out'),
+                          onPressed:
+                              !_busy &&
+                                  _status == AttendanceKioskStatus.checkedIn
+                              ? () => _submit(checkout: true)
+                              : null,
+                          icon: const Icon(Icons.logout_rounded, size: 18),
+                          label: const Text('تسجيل الانصراف'),
+                          style: OutlinedButton.styleFrom(
+                            backgroundColor: AttendanceUi.fieldFill(context),
+                            foregroundColor: AttendanceUi.textPrimary(context),
+                            disabledForegroundColor: AttendanceUi.textSecondary(
+                              context,
+                            ),
+                            side: BorderSide.none,
+                            minimumSize: const Size(double.infinity, 50),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            textStyle: const TextStyle(
+                              fontSize: AppFontSizes.bodyCompact,
+                              fontWeight: AppFontWeights.semiBold,
+                            ),
+                          ),
+                        ),
                       ),
-                  ],
+                      if (_busy) ...[
+                        const SizedBox(height: 14),
+                        const LinearProgressIndicator(
+                          color: AttendanceUi.accentRed,
+                          minHeight: 3,
+                        ),
+                      ],
+                      if (_message.isNotEmpty) ...[
+                        const SizedBox(height: 14),
+                        Semantics(
+                          liveRegion: true,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: _error
+                                  ? AttendanceUi.accentRedSoft
+                                  : colors.primary.withValues(alpha: 0.08),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              _message,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: AppFontSizes.small,
+                                fontWeight: AppFontWeights.semiBold,
+                                color: _error
+                                    ? AttendanceUi.accentRed
+                                    : AttendanceUi.textPrimary(context),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                      if (widget.onFinish != null) ...[
+                        const SizedBox(height: 12),
+                        TextButton(
+                          onPressed: _busy ? null : _finish,
+                          child: const Text('إنهاء التجربة وحذف بياناتها فقط'),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
               ),
             ),

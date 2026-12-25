@@ -650,7 +650,7 @@ class _SupplierResponsesCard extends StatelessWidget {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppRadius.lg),
                 ),
-                minimumSize: const Size(0, 50),
+                minimumSize: const Size(0, 44),
                 textStyle: const TextStyle(fontWeight: AppFontWeights.bold),
               ),
               child: Row(

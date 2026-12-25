@@ -9,37 +9,40 @@ class AppColors {
   AppColors._();
 
   // Brand
-  static const Color primary = Color(0xFFE53935);
-  static const Color primaryDark = Color(0xFFC62828);
-  static const Color primaryLight = Color(0xFFFFEBEE);
+  static const Color primary = Color(0xFFFF1E1E);
+  static const Color primaryDark = Color(0xFFD91414);
+  static const Color primaryLight = Color(0x14FF1E1E);
+  static const Color primaryGlow = Color(0x47FF1E1E);
   static const Color onPrimary = Colors.white;
 
   // Secondary
-  static const Color secondary = Color(0xFF111827);
+  static const Color secondary = Color(0xFF14161A);
   static const Color onSecondary = Colors.white;
 
   // App surfaces
-  static const Color background = Color(0xFFF5F5F5);
-  static const Color surface = Colors.white;
-  static const Color surfaceSubtle = Color(0xFFF7F7F8);
-  static const Color surfaceMuted = Color(0xFFF4F4F6);
-  static const Color surfaceSoft = Color(0xFFF8F8F8);
-  static const Color surfaceElevated = Color(0xFFFAFAFB);
-  static const Color inputBackground = Colors.white;
+  static const Color background = Color(0xFFF2F3F5);
+  static const Color surface = Color(0xFFF8F9FB);
+  static const Color surfaceSubtle = Color(0xFFF5F6F8);
+  static const Color surfaceMuted = Color(0xFFECEEF2);
+  static const Color surfaceSoft = Color(0xFFF6F7F9);
+  static const Color surfaceElevated = Colors.white;
+  static const Color iconBadgeBackground = Colors.white;
+  static const Color inputBackground = Color(0xFFECEEF2);
   static const Color navigationBackground = Color(0xFFF7F7F8);
-  static const Color navigationInactive = Color(0xFF8E8E93);
+  static const Color navigationInactive = Color(0xFF7B818C);
 
   // Text
-  static const Color textPrimary = Color(0xFF111827);
-  static const Color textSecondary = Color(0xFF6B7280);
+  static const Color textPrimary = Color(0xFF14161A);
+  static const Color textSecondary = Color(0xFF7B818C);
   static const Color textTertiary = Color(0xFF71717A);
   static const Color textMuted = Color(0xFF52525B);
-  static const Color textHint = Color(0xFF9CA3AF);
+  static const Color textHint = Color(0xFF8C929D);
 
   // Functional separators. Prefer spacing and surface contrast over borders.
-  static const Color border = Color(0xFFE5E7EB);
-  static const Color borderSubtle = Color(0xFFEEF0F2);
-  static const Color divider = Color(0xFFE5E7EB);
+  static const Color border = Color(0xFFE3E6EC);
+  static const Color borderSubtle = Color(0xFFEAECF0);
+  static const Color divider = Color(0xFFE3E6EC);
+  static const Color highlightWhite = Color(0xE6FFFFFF);
 
   // Status colors remain semantically independent from the brand color.
   static const Color success = Color(0xFF22C55E);

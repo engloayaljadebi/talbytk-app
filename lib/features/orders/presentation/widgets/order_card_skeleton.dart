@@ -137,12 +137,12 @@ final class _SentOrderCardSkeleton extends StatelessWidget {
                     children: [
                       SkeletonBlock(
                         width: 120,
-                        height: 30,
+                        height: 24,
                         borderRadius: BorderRadius.circular(AppRadius.tab),
                       ),
                       SkeletonBlock(
                         width: 32,
-                        height: 30,
+                        height: 24,
                         borderRadius: BorderRadius.circular(AppRadius.tab),
                       ),
                       SkeletonBlock(
@@ -171,8 +171,8 @@ final class _SentOrderCardSkeleton extends StatelessWidget {
                     spacing: AppSpacing.md,
                     runSpacing: AppSpacing.xs,
                     children: const [
-                      SkeletonBlock(width: 48, height: 16),
-                      SkeletonBlock(width: 88, height: 18),
+                      SkeletonBlock(width: 48, height: 14),
+                      SkeletonBlock(width: 88, height: 16),
                     ],
                   ),
                 ],
@@ -320,7 +320,7 @@ final class _ReceivedOrderCardSkeleton extends StatelessWidget {
                   ],
                 ),
                 SizedBox(
-                  height: 56,
+                  height: 44,
                   child: Row(
                     children: [
                       Expanded(
@@ -352,7 +352,7 @@ final class _ReceivedOrderCardSkeleton extends StatelessWidget {
             ),
             child: const SkeletonBlock(
               width: double.infinity,
-              height: 52,
+              height: 44,
               borderRadius: BorderRadius.all(Radius.circular(AppRadius.button)),
             ),
           ),

@@ -259,6 +259,11 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.text('إدارة الحضور والسجلات'), findsOneWidget);
+      await tester.tap(
+        find.byKey(const ValueKey('attendance-sync-sheet-button')),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
       expect(
         find.byKey(const ValueKey('attendance-management-sync-now')),
         findsOneWidget,
@@ -272,6 +277,11 @@ void main() {
         find.byKey(const ValueKey('attendance-full-restore')),
         findsOneWidget,
       );
+      Navigator.of(
+        tester.element(find.byKey(const ValueKey('attendance-full-restore'))),
+      ).pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('السجل'), findsOneWidget);
       expect(find.text('المراجعة'), findsOneWidget);
       expect(find.text('الجداول والإجازات'), findsOneWidget);

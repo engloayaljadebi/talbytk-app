@@ -470,4 +470,48 @@ void main() {
     expect(eventSyncCalls, 0);
     expect(driver.state.status, AttendanceAutoSyncStatus.idle);
   });
+
+  test(
+    'daily midnight mode skips auto sync on same day and catches up after midnight',
+    () async {
+      await seedMembership(
+        ownerId: ownerA,
+        businessId: businessA,
+        membershipId: memberA,
+      );
+      await seedPunch(
+        lease: fence.capture(),
+        id: localId1,
+        membershipId: memberA,
+        workDate: '2026-12-06',
+        reportedAt: DateTime.utc(2026, 12, 6, 8, 0),
+      );
+
+      // Simulate a backup that already succeeded earlier today (Dec 6).
+      final todaySuccess = DateTime.utc(2026, 12, 6, 12, 0);
+      await syncPreferences.saveLastSuccessAt(ownerA, todaySuccess);
+      driver.onSessionRestored();
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+
+      now = DateTime.utc(2026, 12, 6, 14, 0);
+      driver.onShellOpened();
+      driver.onAppResumed();
+      driver.onAppBackgrounded();
+      await driver.onPeriodicTick();
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+
+      // Still same local calendar day: automatic sync stays local.
+      expect(eventSyncCalls, 0);
+
+      // Advance past midnight into the next day: automatic sync catches up.
+      now = DateTime.utc(2026, 12, 7, 10, 0);
+      await driver.onPeriodicTick();
+      expect(eventSyncCalls, 1);
+      expect(
+        driver.state.status,
+        AttendanceAutoSyncStatus.succeeded,
+        reason: driver.state.lastFailureReason,
+      );
+    },
+  );
 }

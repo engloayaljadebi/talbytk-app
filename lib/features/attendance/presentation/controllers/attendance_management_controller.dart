@@ -68,6 +68,7 @@ final class AttendanceManagementState {
     this.restoreErrorCount = 0,
     this.selectedCalendarMembershipId,
     this.schedules = const [],
+    this.allBusinessSchedules = const [],
     this.leaves = const [],
     this.bannerMessage,
     this.isBannerError = false,
@@ -103,6 +104,7 @@ final class AttendanceManagementState {
   final int restoreErrorCount;
   final String? selectedCalendarMembershipId;
   final List<EmployeeWorkScheduleRecord> schedules;
+  final List<EmployeeWorkScheduleRecord> allBusinessSchedules;
   final List<EmployeeLeaveRecord> leaves;
   final String? bannerMessage;
   final bool isBannerError;
@@ -179,6 +181,7 @@ final class AttendanceManagementState {
     int? restoreErrorCount,
     String? selectedCalendarMembershipId,
     List<EmployeeWorkScheduleRecord>? schedules,
+    List<EmployeeWorkScheduleRecord>? allBusinessSchedules,
     List<EmployeeLeaveRecord>? leaves,
     String? bannerMessage,
     bool? isBannerError,
@@ -233,6 +236,7 @@ final class AttendanceManagementState {
           ? null
           : (selectedCalendarMembershipId ?? this.selectedCalendarMembershipId),
       schedules: schedules ?? this.schedules,
+      allBusinessSchedules: allBusinessSchedules ?? this.allBusinessSchedules,
       leaves: leaves ?? this.leaves,
       bannerMessage: clearBanner ? null : (bannerMessage ?? this.bannerMessage),
       isBannerError: clearBanner
@@ -864,12 +868,18 @@ final class AttendanceManagementController extends ChangeNotifier {
       periodRecords: allPeriodRecords,
     );
 
-    final schedules = await _local.loadSchedules(
+    final allBusinessSchedules = await _local.loadSchedules(
       lease: lease,
       businessId: businessId,
-      membershipIdFilter: calendarMembership,
+      membershipIdFilter: null,
     );
     if (_disposed || opGen != _generation || !lease.isCurrent) return;
+
+    final schedules = calendarMembership == null
+        ? allBusinessSchedules
+        : allBusinessSchedules
+              .where((s) => s.businessMembershipId == calendarMembership)
+              .toList(growable: false);
 
     final leaves = await _local.loadLeaves(
       lease: lease,
@@ -901,6 +911,7 @@ final class AttendanceManagementController extends ChangeNotifier {
         records: records,
         periodReport: periodReport,
         schedules: schedules,
+        allBusinessSchedules: allBusinessSchedules,
         leaves: leaves,
         isRestoring:
             restoreProgress?.status == AttendanceRestoreStatuses.inProgress,

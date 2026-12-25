@@ -54,6 +54,14 @@ class _MainPageState extends ConsumerState<MainPage>
       _isListeningToAttendanceSyncDriver = true;
     }
     _activeAttendanceSyncInterval = driver.syncInterval;
+    if (driver.isDailyMidnightSchedule) {
+      _attendanceSyncTimer = Timer(driver.nextScheduledDelay(), () {
+        if (!mounted) return;
+        unawaited(driver.onPeriodicTick());
+        _startAttendanceSyncTimer();
+      });
+      return;
+    }
     _attendanceSyncTimer = Timer.periodic(driver.syncInterval, (_) {
       if (mounted) {
         unawaited(driver.onPeriodicTick());
