@@ -1,16 +1,43 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:talbytk/core/theme/app_colors.dart';
+import 'package:talbytk/core/theme/app_icons.dart';
+import 'package:talbytk/core/theme/app_radius.dart';
 import 'package:talbytk/core/theme/app_spacing.dart';
+import 'package:talbytk/core/theme/app_text_styles.dart';
 import 'package:talbytk/features/attendance/data/datasources/local/attendance_management_local_datasource.dart';
 import 'package:talbytk/features/attendance/presentation/controllers/attendance_management_controller.dart';
-import 'package:talbytk/features/attendance/presentation/widgets/attendance_record_card.dart';
+import 'package:talbytk/features/attendance/presentation/widgets/attendance_ui_style.dart';
 import 'package:talbytk_api/talbytk_api.dart';
 
 class AttendanceReviewTab extends StatelessWidget {
   const AttendanceReviewTab({super.key, required this.controller});
 
   final AttendanceManagementController controller;
+
+  String _compactTime(DateTime? utcInstant) {
+    if (utcInstant == null) return '—';
+    final formatted = controller.formatInstant(utcInstant);
+    final match = RegExp(r'\d{2}:\d{2}').firstMatch(formatted);
+    return match?.group(0) ?? formatted;
+  }
+
+  static String _approvalText(String status) {
+    return switch (status) {
+      'approved' => 'معتمد',
+      'rejected' => 'مرفوض',
+      _ => 'قيد المراجعة',
+    };
+  }
+
+  static Color _approvalColor(String status, ColorScheme colors) {
+    return switch (status) {
+      'approved' => AppColors.successStrong,
+      'rejected' => colors.error,
+      _ => colors.primary,
+    };
+  }
 
   Future<void> _openDecisionSheet(
     BuildContext context,
@@ -19,7 +46,8 @@ class AttendanceReviewTab extends StatelessWidget {
   ) async {
     final hasCheckOut =
         item.record.checkOutAt != null || item.record.checkOutReportedAt != null;
-    var selectedEvent = item.record.checkInApprovalStatus == 'pending' || !hasCheckOut
+    var selectedEvent =
+        item.record.checkInApprovalStatus == 'pending' || !hasCheckOut
         ? AttendanceReviewRequestEventEnum.checkIn
         : AttendanceReviewRequestEventEnum.checkOut;
 
@@ -227,6 +255,7 @@ class AttendanceReviewTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = controller.state;
     final items = state.reviewQueueRecords;
+    final colors = Theme.of(context).colorScheme;
 
     if (items.isEmpty) {
       return Center(
@@ -235,7 +264,7 @@ class AttendanceReviewTab extends StatelessWidget {
           child: Text(
             'لا توجد سجلات تتطلب مراجعة حالياً.',
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              color: colors.onSurfaceVariant,
             ),
           ),
         ),
@@ -247,78 +276,242 @@ class AttendanceReviewTab extends StatelessWidget {
       itemCount: items.length,
       itemBuilder: (context, index) {
         final item = items[index];
+        final record = item.record;
         final canReview = item.canReview && !state.isMutating;
-        return AttendanceRecordCard(
-          item: item,
-          employeeName:
-              state.findMember(item.record.businessMembershipId)?.displayName ??
-              '#${item.record.businessMembershipId.substring(item.record.businessMembershipId.length - 6)}',
-          formatInstant: controller.formatInstant,
-          footer: Column(
+        final employeeName =
+            state.findMember(record.businessMembershipId)?.displayName ??
+            '#${record.businessMembershipId.substring(record.businessMembershipId.length - 6)}';
+        final hasCheckOut =
+            record.checkOutAt != null || record.checkOutReportedAt != null;
+        final inTime = _compactTime(
+          record.checkInAt ?? record.checkInReportedAt,
+        );
+        final outTime = _compactTime(
+          record.checkOutAt ?? record.checkOutReportedAt,
+        );
+        final (syncLabel, syncColor) = switch (item.syncState) {
+          AttendanceRecordSyncState.synced => (
+            'متزامن',
+            AppColors.successStrong,
+          ),
+          AttendanceRecordSyncState.pendingSync => (
+            'بانتظار المزامنة',
+            AppColors.warningStrong,
+          ),
+          AttendanceRecordSyncState.failedSync => (
+            'تعذرت المزامنة',
+            colors.error,
+          ),
+        };
+
+        return AttendanceElevatedCard(
+          margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+          padding: const EdgeInsets.all(AppSpacing.sm),
+          radius: AppRadius.input,
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (!item.canReview)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-                  child: Text(
-                    'بانتظار المزامنة — تتاح أزرار المراجعة بعد اعتماد السجل في الخادم.',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.error,
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      employeeName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: AppFontWeights.bold,
+                        color: AttendanceUi.textPrimary(context),
+                      ),
                     ),
                   ),
-                ),
-              Wrap(
-                spacing: AppSpacing.xs,
-                runSpacing: AppSpacing.xs,
-                children: [
-                  FilledButton.tonalIcon(
-                    key: ValueKey('review-approve-${item.record.id}'),
-                    onPressed: canReview
-                        ? () => unawaited(
-                            _openDecisionSheet(
-                              context,
-                              item,
-                              AttendanceReviewRequestDecisionEnum.approve,
-                            ),
-                          )
-                        : null,
-                    icon: const Icon(Icons.check_circle_outline, size: 18),
-                    label: const Text('اعتماد'),
-                  ),
-                  OutlinedButton.icon(
-                    key: ValueKey('review-correct-${item.record.id}'),
-                    onPressed: canReview
-                        ? () => unawaited(
-                            _openDecisionSheet(
-                              context,
-                              item,
-                              AttendanceReviewRequestDecisionEnum.correct,
-                            ),
-                          )
-                        : null,
-                    icon: const Icon(Icons.edit_calendar_outlined, size: 18),
-                    label: const Text('تصحيح'),
-                  ),
-                  TextButton.icon(
-                    key: ValueKey('review-reject-${item.record.id}'),
-                    onPressed: canReview
-                        ? () => unawaited(
-                            _openDecisionSheet(
-                              context,
-                              item,
-                              AttendanceReviewRequestDecisionEnum.reject,
-                            ),
-                          )
-                        : null,
-                    icon: const Icon(Icons.cancel_outlined, size: 18),
-                    label: const Text('رفض'),
+                  const SizedBox(width: AppSpacing.xs),
+                  Text(
+                    record.workDate,
+                    textDirection: TextDirection.ltr,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: AttendanceUi.textSecondary(context),
+                    ),
                   ),
                 ],
               ),
+              const SizedBox(height: AppSpacing.xs),
+              Wrap(
+                spacing: AppSpacing.xs,
+                runSpacing: AppSpacing.micro,
+                children: [
+                  _ReviewChipBadge(label: syncLabel, color: syncColor),
+                  _ReviewChipBadge(
+                    label: 'دخول: ${_approvalText(record.checkInApprovalStatus)}',
+                    color: _approvalColor(
+                      record.checkInApprovalStatus,
+                      colors,
+                    ),
+                  ),
+                  if (hasCheckOut)
+                    _ReviewChipBadge(
+                      label:
+                          'خروج: ${_approvalText(record.checkOutApprovalStatus)}',
+                      color: _approvalColor(
+                        record.checkOutApprovalStatus,
+                        colors,
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '$inTime → $outTime',
+                      textDirection: TextDirection.ltr,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        fontWeight: AppFontWeights.bold,
+                        color: AttendanceUi.textPrimary(context),
+                      ),
+                    ),
+                  ),
+                  Tooltip(
+                    message: 'اعتماد السجل',
+                    child: FilledButton.tonal(
+                      key: ValueKey('review-approve-${record.id}'),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(44, 44),
+                        maximumSize: const Size(44, 44),
+                        padding: EdgeInsets.zero,
+                        backgroundColor: AppColors.successStrong.withValues(
+                          alpha: 0.14,
+                        ),
+                        foregroundColor: AppColors.successStrong,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(
+                            AppRadius.iconBadge,
+                          ),
+                        ),
+                      ),
+                      onPressed: canReview
+                          ? () => unawaited(
+                              _openDecisionSheet(
+                                context,
+                                item,
+                                AttendanceReviewRequestDecisionEnum.approve,
+                              ),
+                            )
+                          : null,
+                      child: const Icon(
+                        Icons.check_rounded,
+                        size: AppIcons.medium,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                  Tooltip(
+                    message: 'تصحيح الوقت الرسمي',
+                    child: OutlinedButton(
+                      key: ValueKey('review-correct-${record.id}'),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(44, 44),
+                        maximumSize: const Size(44, 44),
+                        padding: EdgeInsets.zero,
+                        side: BorderSide.none,
+                        backgroundColor: AttendanceUi.fieldFill(context),
+                        foregroundColor: AttendanceUi.textPrimary(context),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(
+                            AppRadius.iconBadge,
+                          ),
+                        ),
+                      ),
+                      onPressed: canReview
+                          ? () => unawaited(
+                              _openDecisionSheet(
+                                context,
+                                item,
+                                AttendanceReviewRequestDecisionEnum.correct,
+                              ),
+                            )
+                          : null,
+                      child: const Icon(
+                        Icons.edit_outlined,
+                        size: AppIcons.medium,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                  Tooltip(
+                    message: 'رفض السجل',
+                    child: TextButton(
+                      key: ValueKey('review-reject-${record.id}'),
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(44, 44),
+                        maximumSize: const Size(44, 44),
+                        padding: EdgeInsets.zero,
+                        backgroundColor: colors.error.withValues(alpha: 0.12),
+                        foregroundColor: colors.error,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(
+                            AppRadius.iconBadge,
+                          ),
+                        ),
+                      ),
+                      onPressed: canReview
+                          ? () => unawaited(
+                              _openDecisionSheet(
+                                context,
+                                item,
+                                AttendanceReviewRequestDecisionEnum.reject,
+                              ),
+                            )
+                          : null,
+                      child: const Icon(
+                        Icons.close_rounded,
+                        size: AppIcons.medium,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              if (!item.canReview) ...[
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  'بانتظار المزامنة — تتاح أزرار المراجعة بعد اعتماد السجل في الخادم.',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: colors.error,
+                  ),
+                ),
+              ],
             ],
           ),
         );
       },
+    );
+  }
+}
+
+class _ReviewChipBadge extends StatelessWidget {
+  const _ReviewChipBadge({required this.label, required this.color});
+
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.xs,
+        vertical: 2,
+      ),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: color,
+          fontWeight: AppFontWeights.semiBold,
+        ),
+      ),
     );
   }
 }
