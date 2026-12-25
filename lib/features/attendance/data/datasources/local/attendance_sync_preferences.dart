@@ -3,12 +3,37 @@ import 'package:shared_preferences/shared_preferences.dart';
 final class AttendanceSyncPreferences {
   const AttendanceSyncPreferences(this._preferences);
 
-  static const defaultSyncInterval = Duration(hours: 1);
+  static const dailyMidnightSyncInterval = Duration(hours: 24);
+  static const defaultSyncInterval = dailyMidnightSyncInterval;
   static const supportedIntervals = <Duration>[
     Duration(minutes: 15),
     Duration(minutes: 30),
     Duration(hours: 1),
+    dailyMidnightSyncInterval,
   ];
+
+  /// Computes the delay until the next local 12:00 AM (+2s grace) so daily
+  /// backups trigger cleanly after midnight without drifting across restarts.
+  static Duration durationUntilNextMidnight(DateTime now) {
+    final local = now.toLocal();
+    final nextMidnight = DateTime(local.year, local.month, local.day + 1, 0, 0, 2);
+    final delay = nextMidnight.difference(local);
+    return delay.inSeconds >= 1 ? delay : const Duration(seconds: 1);
+  }
+
+  /// Returns true when no backup has succeeded yet or when the last success
+  /// occurred on an earlier local calendar date (i.e. a 12:00 AM boundary has passed).
+  static bool isDailyBackupDue({
+    required DateTime now,
+    required DateTime? lastSuccessAt,
+  }) {
+    if (lastSuccessAt == null) return true;
+    final todayLocal = now.toLocal();
+    final lastLocal = lastSuccessAt.toLocal();
+    final todayDate = DateTime(todayLocal.year, todayLocal.month, todayLocal.day);
+    final lastDate = DateTime(lastLocal.year, lastLocal.month, lastLocal.day);
+    return lastDate.isBefore(todayDate);
+  }
 
   static const _syncIntervalKey = 'attendance.sync.interval_minutes';
   static const _lastSuccessKeyPrefix = 'attendance.sync.last_success.';

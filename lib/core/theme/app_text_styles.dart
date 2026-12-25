@@ -6,91 +6,91 @@ class AppTextStyles {
 
   static final TextStyle displayLarge = TextStyle(
     fontFamily: 'IBMPlexSansArabic',
-    fontSize: 34,
+    fontSize: 28,
     fontWeight: FontWeight.bold,
     height: 1.2,
   );
 
   static final TextStyle displayMedium = TextStyle(
     fontFamily: 'IBMPlexSansArabic',
-    fontSize: 30,
+    fontSize: 24,
     fontWeight: FontWeight.bold,
     height: 1.2,
   );
 
   static final TextStyle displaySmall = TextStyle(
     fontFamily: 'IBMPlexSansArabic',
-    fontSize: 28,
+    fontSize: 22,
     fontWeight: FontWeight.bold,
     height: 1.2,
   );
 
   static final TextStyle headlineLarge = TextStyle(
     fontFamily: 'IBMPlexSansArabic',
-    fontSize: 26,
+    fontSize: 21,
     fontWeight: FontWeight.bold,
   );
 
   static final TextStyle headlineMedium = TextStyle(
     fontFamily: 'IBMPlexSansArabic',
-    fontSize: 22,
+    fontSize: 19,
     fontWeight: FontWeight.w700,
   );
 
   static final TextStyle headlineSmall = TextStyle(
     fontFamily: 'IBMPlexSansArabic',
-    fontSize: 20,
+    fontSize: 17,
     fontWeight: FontWeight.w700,
   );
 
   static final TextStyle titleLarge = TextStyle(
     fontFamily: 'IBMPlexSansArabic',
-    fontSize: 20,
+    fontSize: 16,
     fontWeight: FontWeight.w700,
   );
 
   static final TextStyle titleMedium = TextStyle(
     fontFamily: 'IBMPlexSansArabic',
-    fontSize: 18,
+    fontSize: 15.5,
     fontWeight: FontWeight.w600,
   );
 
   static final TextStyle titleSmall = TextStyle(
     fontFamily: 'IBMPlexSansArabic',
-    fontSize: 16,
+    fontSize: 14.5,
     fontWeight: FontWeight.w600,
   );
 
   static final TextStyle bodyLarge = TextStyle(
     fontFamily: 'IBMPlexSansArabic',
-    fontSize: 16,
+    fontSize: 14.5,
     fontWeight: FontWeight.w500,
-    height: 1.5,
+    height: 1.4,
   );
 
   static final TextStyle bodyMedium = TextStyle(
     fontFamily: 'IBMPlexSansArabic',
-    fontSize: 14,
-    fontWeight: FontWeight.normal,
-    height: 1.5,
-  );
-
-  static final TextStyle bodySmall = TextStyle(
-    fontFamily: 'IBMPlexSansArabic',
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: FontWeight.normal,
     height: 1.4,
   );
 
+  static final TextStyle bodySmall = TextStyle(
+    fontFamily: 'IBMPlexSansArabic',
+    fontSize: 11.5,
+    fontWeight: FontWeight.normal,
+    height: 1.35,
+  );
+
   static final TextStyle labelLarge = TextStyle(
     fontFamily: 'IBMPlexSansArabic',
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: FontWeight.bold,
   );
 
   static final TextStyle labelMedium = TextStyle(
     fontFamily: 'IBMPlexSansArabic',
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: FontWeight.w600,
   );
 
@@ -103,7 +103,7 @@ class AppTextStyles {
   // Component-specific styles are still sourced from the same IBM Plex Sans Arabic family.
   static final TextStyle button = TextStyle(
     fontFamily: 'IBMPlexSansArabic',
-    fontSize: 14,
+    fontSize: 13.5,
     fontWeight: FontWeight.w700,
   );
 

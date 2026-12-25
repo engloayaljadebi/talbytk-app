@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../theme/app_spacing.dart';
-
 /// Shared text input that inherits the centralized InputDecorationTheme.
 class AppTextField extends StatelessWidget {
   const AppTextField({
@@ -115,13 +113,14 @@ class AppTextField extends StatelessWidget {
         prefixIcon: prefixIcon,
         suffixIcon: suffixIcon,
         alignLabelWithHint: alignLabelWithHint,
+        isDense: true,
         filled: true,
         fillColor: fillColor ?? theme.inputDecorationTheme.fillColor,
         contentPadding:
             contentPadding ??
             const EdgeInsets.symmetric(
-              horizontal: AppSpacing.lg,
-              vertical: AppSpacing.md,
+              horizontal: 14,
+              vertical: 11,
             ),
       ),
     );

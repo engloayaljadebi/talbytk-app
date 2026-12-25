@@ -146,6 +146,17 @@ final class AttendanceAutoSyncDriver extends ChangeNotifier {
   AttendanceAutoSyncState _state = const AttendanceAutoSyncState();
   AttendanceAutoSyncState get state => _state;
   Duration get syncInterval => _syncInterval;
+  bool get isDailyMidnightSchedule =>
+      _syncInterval == AttendanceSyncPreferences.dailyMidnightSyncInterval;
+
+  /// Delay until the next scheduled automatic sync tick.
+  /// For the daily 12:00 AM mode this targets the next local midnight.
+  Duration nextScheduledDelay() {
+    if (isDailyMidnightSchedule) {
+      return AttendanceSyncPreferences.durationUntilNextMidnight(_clock());
+    }
+    return _syncInterval;
+  }
 
   _PendingSyncRequest? _queuedRequest;
   Future<void>? _activeRun;
@@ -371,20 +382,36 @@ final class AttendanceAutoSyncDriver extends ChangeNotifier {
   }
 
   void onSessionRestored() {
-    unawaited(_reloadLastSuccessAt());
-    unawaited(triggerNow(onlyIfDue: true));
+    unawaited(_onSessionReadyForAutoSync());
   }
 
   void onLoginSucceeded() {
-    unawaited(_reloadLastSuccessAt());
-    unawaited(triggerNow(onlyIfDue: true));
+    unawaited(_onSessionReadyForAutoSync());
   }
 
-  void onShellOpened() => unawaited(triggerNow(onlyIfDue: true));
+  void onShellOpened() => unawaited(_triggerAutomaticSync());
 
-  void onAppBackgrounded() => unawaited(triggerNow(onlyIfDue: true));
+  void onAppBackgrounded() => unawaited(_triggerAutomaticSync());
 
-  void onAppResumed() => unawaited(triggerNow(onlyIfDue: true));
+  void onAppResumed() => unawaited(_triggerAutomaticSync());
+
+  Future<void> _onSessionReadyForAutoSync() async {
+    await _reloadLastSuccessAt();
+    await _triggerAutomaticSync();
+  }
+
+  Future<void> _triggerAutomaticSync() async {
+    await _settingsReady;
+    if (_disposed) return;
+    if (isDailyMidnightSchedule &&
+        !AttendanceSyncPreferences.isDailyBackupDue(
+          now: _clock(),
+          lastSuccessAt: _state.lastSuccessAt,
+        )) {
+      return;
+    }
+    await triggerNow(onlyIfDue: true);
+  }
 
   Future<void> _reloadLastSuccessAt() async {
     await _settingsReady;
@@ -401,7 +428,7 @@ final class AttendanceAutoSyncDriver extends ChangeNotifier {
     }
   }
 
-  Future<void> onPeriodicTick() => triggerNow(onlyIfDue: true);
+  Future<void> onPeriodicTick() => _triggerAutomaticSync();
 
   /// Cancels pending debounced syncs and invalidates any in-flight generation
   /// when the user signs out or switches accounts.

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
+import 'app_icons.dart';
 import 'app_radius.dart';
 import 'app_spacing.dart';
 import 'app_text_styles.dart';
@@ -52,7 +53,7 @@ class AppTheme {
         displayColor: AppColors.onPrimary,
       ),
       appBarTheme: AppBarTheme(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.background,
         foregroundColor: AppColors.textPrimary,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -61,12 +62,19 @@ class AppTheme {
         titleTextStyle: AppTextStyles.titleLarge.copyWith(
           color: AppColors.textPrimary,
         ),
-        iconTheme: const IconThemeData(color: AppColors.textPrimary),
+        iconTheme: const IconThemeData(
+          color: AppColors.textPrimary,
+          size: AppIcons.large,
+        ),
+        actionsIconTheme: const IconThemeData(
+          color: AppColors.primary,
+          size: AppIcons.medium,
+        ),
       ),
       cardTheme: CardThemeData(
         color: AppColors.surface,
         surfaceTintColor: Colors.transparent,
-        elevation: 1,
+        elevation: 2,
         shadowColor: AppColors.shadowSoft,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
@@ -76,10 +84,13 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.inputBackground,
+        isDense: true,
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.lg,
-          vertical: AppSpacing.md,
+          horizontal: 14,
+          vertical: 11,
         ),
+        prefixIconColor: AppColors.primary,
+        suffixIconColor: AppColors.textSecondary,
         hintStyle: AppTextStyles.bodyMedium.copyWith(
           color: AppColors.textHint,
         ),
@@ -117,8 +128,8 @@ class AppTheme {
           disabledBackgroundColor: AppColors.disabled,
           disabledForegroundColor: AppColors.textSecondary,
           elevation: 0,
-          minimumSize: const Size(0, 48),
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+          minimumSize: const Size(0, 44),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
           textStyle: AppTextStyles.button,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.button),
@@ -131,8 +142,8 @@ class AppTheme {
           foregroundColor: AppColors.onPrimary,
           disabledBackgroundColor: AppColors.disabled,
           disabledForegroundColor: AppColors.textSecondary,
-          minimumSize: const Size(0, 48),
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+          minimumSize: const Size(0, 44),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
           textStyle: AppTextStyles.button,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.button),
@@ -141,14 +152,40 @@ class AppTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.primary,
-          minimumSize: const Size(0, 48),
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+          backgroundColor: AppColors.inputBackground,
+          foregroundColor: AppColors.textPrimary,
+          minimumSize: const Size(0, 44),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
           textStyle: AppTextStyles.button,
-          side: const BorderSide(color: AppColors.borderSubtle),
+          side: BorderSide.none,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.button),
           ),
+        ),
+      ),
+      tabBarTheme: TabBarThemeData(
+        labelColor: AppColors.primary,
+        unselectedLabelColor: AppColors.textSecondary,
+        indicatorColor: AppColors.primary,
+        indicatorSize: TabBarIndicatorSize.label,
+        dividerColor: AppColors.divider,
+        labelStyle: AppTextStyles.labelMedium.copyWith(
+          fontWeight: AppFontWeights.bold,
+        ),
+        unselectedLabelStyle: AppTextStyles.labelMedium.copyWith(
+          fontWeight: AppFontWeights.medium,
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: AppColors.surface,
+        selectedColor: AppColors.primaryLight,
+        checkmarkColor: AppColors.primary,
+        side: const BorderSide(color: AppColors.borderSubtle),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+        ),
+        labelStyle: AppTextStyles.labelMedium.copyWith(
+          color: AppColors.textPrimary,
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -165,7 +202,10 @@ class AppTheme {
         thickness: 1,
         space: 1,
       ),
-      iconTheme: const IconThemeData(color: AppColors.textSecondary),
+      iconTheme: const IconThemeData(
+        color: AppColors.primary,
+        size: AppIcons.medium,
+      ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
         color: AppColors.primary,
       ),

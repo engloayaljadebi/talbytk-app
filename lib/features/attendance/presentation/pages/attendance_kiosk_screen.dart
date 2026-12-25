@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:talbytk/core/theme/app_text_styles.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:talbytk/core/theme/app_spacing.dart';
 import 'package:talbytk/features/attendance/data/sync/attendance_auto_sync_driver.dart';
@@ -10,6 +11,7 @@ import 'package:talbytk/features/attendance/presentation/pages/attendance_kiosk_
 import 'package:talbytk/features/attendance/presentation/providers/attendance_providers.dart';
 import 'package:talbytk/features/attendance/presentation/widgets/attendance_sync_status.dart';
 import 'package:talbytk/features/attendance/presentation/widgets/attendance_pin_management_sheet.dart';
+import 'package:talbytk/features/attendance/presentation/widgets/attendance_ui_style.dart';
 
 /// Production Kiosk screen with local secure PIN verification and sync.
 class AttendanceKioskScreen extends ConsumerStatefulWidget {
@@ -73,8 +75,6 @@ class _AttendanceKioskScreenState extends ConsumerState<AttendanceKioskScreen> {
     final syncDriver = ref.watch(attendanceAutoSyncDriverProvider);
     final state = controller.state;
     final syncState = syncDriver.state;
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
 
     final selectedBusiness = state.selectedBusiness;
     final selectedEmployee = state.selectedEmployee;
@@ -82,8 +82,19 @@ class _AttendanceKioskScreenState extends ConsumerState<AttendanceKioskScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
+        backgroundColor: AttendanceUi.canvas(context),
         appBar: AppBar(
-          title: const Text('جهاز الحضور والانصراف (Kiosk)'),
+          backgroundColor: AttendanceUi.canvas(context),
+          surfaceTintColor: Colors.transparent,
+          titleSpacing: 0,
+          title: Text(
+            'جهاز الحضور والانصراف (Kiosk)',
+            style: TextStyle(
+              fontSize: AppFontSizes.bodyMedium,
+              fontWeight: AppFontWeights.bold,
+              color: AttendanceUi.textPrimary(context),
+            ),
+          ),
           actions: [
             if (selectedEmployee != null && state.isManagerAuthorized)
               IconButton(
@@ -94,7 +105,10 @@ class _AttendanceKioskScreenState extends ConsumerState<AttendanceKioskScreen> {
                     : () => unawaited(
                         _showPinManagementSheet(controller, selectedEmployee),
                       ),
-                icon: const Icon(Icons.vpn_key_outlined),
+                icon: const Icon(
+                  Icons.vpn_key_outlined,
+                  color: AttendanceUi.accentRed,
+                ),
               ),
             IconButton(
               key: const ValueKey('kiosk-refresh'),
@@ -104,11 +118,17 @@ class _AttendanceKioskScreenState extends ConsumerState<AttendanceKioskScreen> {
                   : () => unawaited(controller.refreshBusinessFromServer()),
               icon: state.isRefreshing
                   ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AttendanceUi.accentRed,
+                      ),
                     )
-                  : const Icon(Icons.sync_rounded),
+                  : const Icon(
+                      Icons.sync_rounded,
+                      color: AttendanceUi.accentRed,
+                    ),
             ),
             IconButton(
               key: const ValueKey('kiosk-sync-now'),
@@ -123,39 +143,49 @@ class _AttendanceKioskScreenState extends ConsumerState<AttendanceKioskScreen> {
                     ),
               icon: syncState.isSyncing
                   ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AttendanceUi.accentRed,
+                      ),
                     )
-                  : const Icon(Icons.cloud_upload_outlined),
+                  : const Icon(
+                      Icons.cloud_upload_outlined,
+                      color: AttendanceUi.accentRed,
+                    ),
             ),
           ],
         ),
         body: SafeArea(
           child: state.isLoading && state.businesses.isEmpty
-              ? const Center(child: CircularProgressIndicator())
+              ? const Center(
+                  child: CircularProgressIndicator(
+                    color: AttendanceUi.accentRed,
+                  ),
+                )
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Padding(
                       padding: const EdgeInsets.fromLTRB(
                         AppSpacing.md,
-                        AppSpacing.sm,
-                        AppSpacing.md,
                         AppSpacing.xs,
+                        AppSpacing.md,
+                        0,
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          if (state.businesses.length > 1)
+                          if (state.businesses.length > 1) ...[
                             DropdownButtonFormField<String>(
                               key: const ValueKey('kiosk-business-selector'),
                               initialValue: state.selectedBusinessId,
                               isExpanded: true,
-                              decoration: const InputDecoration(
+                              decoration: AttendanceUi.fieldDecoration(
+                                context,
                                 labelText: 'النشاط التجاري',
-                                border: OutlineInputBorder(),
-                                isDense: true,
+                                prefixIcon: Icons.storefront_outlined,
                               ),
                               items: state.businesses
                                   .map(
@@ -174,17 +204,17 @@ class _AttendanceKioskScreenState extends ConsumerState<AttendanceKioskScreen> {
                                 }
                               },
                             ),
-                          if (state.businesses.length > 1)
-                            const SizedBox(height: AppSpacing.sm),
+                            const SizedBox(height: AppSpacing.xs),
+                          ],
                           if (state.employees.isNotEmpty)
                             DropdownButtonFormField<String>(
                               key: const ValueKey('kiosk-employee-selector'),
                               initialValue: state.selectedMembershipId,
                               isExpanded: true,
-                              decoration: const InputDecoration(
+                              decoration: AttendanceUi.fieldDecoration(
+                                context,
                                 labelText: 'الموظف',
-                                border: OutlineInputBorder(),
-                                isDense: true,
+                                prefixIcon: Icons.person_outline_rounded,
                               ),
                               items: state.employees
                                   .map(
@@ -203,130 +233,80 @@ class _AttendanceKioskScreenState extends ConsumerState<AttendanceKioskScreen> {
                                 }
                               },
                             ),
-                          const SizedBox(height: AppSpacing.xs),
+                          const SizedBox(height: 10),
                           Wrap(
-                            spacing: AppSpacing.xs,
-                            runSpacing: AppSpacing.xs,
+                            spacing: 8,
+                            runSpacing: 6,
                             children: [
-                              Chip(
-                                avatar: Icon(
-                                  syncState.isSyncing
-                                      ? Icons.sync
-                                      : Icons.cloud_done_outlined,
-                                  size: 16,
-                                ),
-                                label: Text(_syncBadgeText(syncState)),
+                              AttendanceStatusPill(
+                                icon: syncState.isSyncing
+                                    ? Icons.sync_rounded
+                                    : Icons.cloud_done_outlined,
+                                label: _syncBadgeText(syncState),
                               ),
                               if (selectedEmployee != null)
-                                Chip(
-                                  avatar: const Icon(
-                                    Icons.schedule_outlined,
-                                    size: 16,
-                                  ),
-                                  label: Text(selectedEmployee.syncLabel),
+                                AttendanceStatusPill(
+                                  icon: Icons.schedule_outlined,
+                                  label: selectedEmployee.syncLabel,
                                 ),
-                              if (selectedEmployee != null &&
-                                  selectedEmployee.reviewLabel != '—')
-                                Chip(
-                                  avatar: const Icon(
-                                    Icons.verified_user_outlined,
-                                    size: 16,
-                                  ),
-                                  label: Text(selectedEmployee.reviewLabel),
+                              if (selectedEmployee != null)
+                                AttendanceStatusPill(
+                                  icon: selectedEmployee
+                                          .pinStatus
+                                          .canVerifyOffline
+                                      ? Icons.verified_user_outlined
+                                      : Icons.lock_open_outlined,
+                                  label: selectedEmployee
+                                          .pinStatus
+                                          .canVerifyOffline
+                                      ? 'PIN محلي مفعّل'
+                                      : _pinBadgeText(
+                                          selectedEmployee.pinStatus,
+                                        ),
                                 ),
                             ],
                           ),
                           Padding(
-                            padding: const EdgeInsets.only(top: AppSpacing.xs),
+                            padding: const EdgeInsets.only(top: 6),
                             child: Text(
                               attendanceLastSyncText(syncState.lastSuccessAt),
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: colors.onSurfaceVariant,
+                              style: TextStyle(
+                                fontSize: AppFontSizes.captionCompact,
+                                color: AttendanceUi.textSecondary(context),
                               ),
                             ),
                           ),
                           if (syncState.settingsError != null)
                             Padding(
-                              padding: const EdgeInsets.only(
-                                top: AppSpacing.xs,
-                              ),
-                              child: Text(
-                                syncState.settingsError!,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: colors.error,
-                                ),
+                              padding: const EdgeInsets.only(top: 6),
+                              child: AttendanceStatusPill(
+                                icon: Icons.error_outline_rounded,
+                                label: syncState.settingsError!,
+                                isAlert: true,
                               ),
                             ),
                           if (state.isCacheExpired)
-                            Padding(
-                              padding: const EdgeInsets.only(
-                                top: AppSpacing.xs,
-                              ),
-                              child: Text(
-                                'تحذير: انتهت صلاحية بيانات الكشك المحلية. حدّث عند توفر الإنترنت.',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: colors.error,
-                                ),
+                            const Padding(
+                              padding: EdgeInsets.only(top: 6),
+                              child: AttendanceStatusPill(
+                                icon: Icons.wifi_off_rounded,
+                                label: 'بيانات محلية قديمة — حدّث عند الاتصال',
+                                isAlert: true,
                               ),
                             ),
-                          if (selectedEmployee != null)
+                          if (state.bannerMessage != null &&
+                              state.isBannerError)
                             Padding(
-                              padding: const EdgeInsets.only(
-                                top: AppSpacing.xs,
-                              ),
-                              child: Text(
-                                _pinBadgeText(selectedEmployee.pinStatus),
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color:
-                                      selectedEmployee
-                                          .pinStatus
-                                          .canVerifyOffline
-                                      ? colors.primary
-                                      : colors.onSurfaceVariant,
-                                ),
-                              ),
-                            ),
-                          if (state.bannerMessage != null)
-                            Padding(
-                              padding: const EdgeInsets.only(
-                                top: AppSpacing.xs,
-                              ),
-                              child: Text(
-                                state.bannerMessage!,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: state.isBannerError
-                                      ? colors.error
-                                      : colors.primary,
-                                ),
-                              ),
-                            ),
-                          if (state.isRestoring ||
-                              state.restoreCanResume ||
-                              state.restorePagesImported > 0)
-                            Padding(
-                              padding: const EdgeInsets.only(
-                                top: AppSpacing.xs,
-                              ),
-                              child: Text(
-                                'استعادة السجل: ${state.restorePagesImported} صفحة، '
-                                '${state.restoreEventsImported} حدث.'
-                                '${state.restoreDeferredForOutbox ? ' مؤجلة حتى مزامنة العمليات المعلقة.' : ''}'
-                                '${state.restoreIssueCount > 0 ? ' سجلات/أحداث تحتاج مراجعة: ${state.restoreIssueCount}.' : ''}'
-                                '${state.restoreErrorCount > 0 ? ' الأخطاء: ${state.restoreErrorCount}.' : ''}',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color:
-                                      state.restoreErrorCount > 0 ||
-                                          state.restoreIssueCount > 0 ||
-                                          state.restoreDeferredForOutbox
-                                      ? colors.error
-                                      : colors.onSurfaceVariant,
-                                ),
+                              padding: const EdgeInsets.only(top: 6),
+                              child: AttendanceStatusPill(
+                                icon: Icons.info_outline_rounded,
+                                label: state.bannerMessage!,
+                                isAlert: true,
                               ),
                             ),
                         ],
                       ),
                     ),
-                    const Divider(height: 1),
                     Expanded(
                       child:
                           !state.isManagerAuthorized ||
@@ -335,34 +315,45 @@ class _AttendanceKioskScreenState extends ConsumerState<AttendanceKioskScreen> {
                           ? Center(
                               child: Padding(
                                 padding: const EdgeInsets.all(AppSpacing.lg),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.admin_panel_settings_outlined,
-                                      size: 48,
-                                      color: colors.onSurfaceVariant,
-                                    ),
-                                    const SizedBox(height: AppSpacing.sm),
-                                    Text(
-                                      state.employees.isEmpty
-                                          ? 'لا توجد بيانات موظفين محلية لهذا النشاط بعد.'
-                                          : 'يتطلب الكشك جلسة مالك أو مدير مخوّل لهذا النشاط.',
-                                      textAlign: TextAlign.center,
-                                    ),
-                                    const SizedBox(height: AppSpacing.md),
-                                    if (selectedBusiness != null)
-                                      FilledButton.icon(
-                                        onPressed: state.isRefreshing
-                                            ? null
-                                            : () => unawaited(
-                                                controller
-                                                    .refreshBusinessFromServer(),
-                                              ),
-                                        icon: const Icon(Icons.refresh),
-                                        label: const Text('تحديث بيانات الكشك'),
+                                child: AttendanceElevatedCard(
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const AttendanceIconBadge(
+                                        icon: Icons
+                                            .admin_panel_settings_outlined,
+                                        size: 56,
+                                        iconSize: 26,
                                       ),
-                                  ],
+                                      const SizedBox(height: 12),
+                                      Text(
+                                        state.employees.isEmpty
+                                            ? 'لا توجد بيانات موظفين محلية بعد.'
+                                            : 'يتطلب الكشك جلسة مالك أو مدير.',
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          color: AttendanceUi.textPrimary(
+                                            context,
+                                          ),
+                                          fontWeight: AppFontWeights.semiBold,
+                                        ),
+                                      ),
+                                      if (selectedBusiness != null) ...[
+                                        const SizedBox(height: 14),
+                                        AttendancePrimaryButton(
+                                          onPressed: state.isRefreshing
+                                              ? null
+                                              : () => unawaited(
+                                                  controller
+                                                      .refreshBusinessFromServer(),
+                                                ),
+                                          icon: Icons.refresh_rounded,
+                                          label: 'تحديث البيانات',
+                                          compact: true,
+                                        ),
+                                      ],
+                                    ],
+                                  ),
                                 ),
                               ),
                             )

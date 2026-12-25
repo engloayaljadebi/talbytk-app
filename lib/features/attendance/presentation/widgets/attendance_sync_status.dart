@@ -18,7 +18,15 @@ String attendanceSyncIntervalText(Duration interval) {
     15 => '15 دقيقة',
     30 => '30 دقيقة',
     60 => 'ساعة',
+    1440 => 'يوميًا الساعة 12:00 ص',
     _ => 'غير معروف',
+  };
+}
+
+String attendanceSyncIntervalLabel(Duration interval) {
+  return switch (interval.inMinutes) {
+    1440 => 'يوميًا الساعة 12:00 ص',
+    _ => 'كل ${attendanceSyncIntervalText(interval)}',
   };
 }
 

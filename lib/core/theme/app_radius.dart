@@ -10,9 +10,10 @@ class AppRadius {
   static const double full = 999;
 
   // Semantic aliases keep important component geometry explicit.
-  static const double input = md;
-  static const double button = md;
-  static const double card = lg;
+  static const double input = lg;
+  static const double button = lg;
+  static const double card = 22;
+  static const double iconBadge = 14;
   static const double dialog = 20;
   static const double navigation = 25;
   static const double navigationItem = 20;
