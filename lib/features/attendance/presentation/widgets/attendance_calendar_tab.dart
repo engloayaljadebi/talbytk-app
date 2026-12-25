@@ -13,6 +13,7 @@ import 'package:talbytk/features/attendance/presentation/widgets/attendance_crea
 import 'package:talbytk/features/attendance/presentation/widgets/attendance_pin_management_sheet.dart';
 import 'package:talbytk/features/attendance/presentation/widgets/attendance_ui_style.dart';
 import 'package:talbytk_api/talbytk_api.dart';
+import 'package:timezone/timezone.dart' as tz;
 
 class AttendanceCalendarTab extends StatefulWidget {
   const AttendanceCalendarTab({super.key, required this.controller});
@@ -76,9 +77,34 @@ class _AttendanceCalendarTabState extends State<AttendanceCalendarTab> {
       const TimeOfDay(hour: 18, minute: 0),
     );
     var endDayOffset = existing?.endDayOffset ?? 0;
-    var effectiveFrom =
-        existing?.effectiveFrom ??
-        AttendanceWorkCalendar.formatDate(DateTime.now().toUtc());
+    final nowUtc = DateTime.now().toUtc();
+    DateTime businessToday;
+    final tzName = controller.state.timezone;
+    if (tzName != null && tzName.isNotEmpty) {
+      try {
+        final localNow = tz.TZDateTime.from(nowUtc, tz.getLocation(tzName));
+        businessToday = DateTime.utc(localNow.year, localNow.month, localNow.day);
+      } catch (_) {
+        businessToday = DateTime.utc(nowUtc.year, nowUtc.month, nowUtc.day);
+      }
+    } else {
+      businessToday = DateTime.utc(nowUtc.year, nowUtc.month, nowUtc.day);
+    }
+
+    final DateTime minEffectiveDate;
+    if (existing != null) {
+      final originalStart = AttendanceWorkCalendar.parseDate(
+        existing.effectiveFrom,
+      );
+      final base = originalStart.isAfter(businessToday)
+          ? originalStart
+          : businessToday;
+      minEffectiveDate = base.add(const Duration(days: 1));
+    } else {
+      minEffectiveDate = businessToday;
+    }
+
+    var effectiveFrom = AttendanceWorkCalendar.formatDate(minEffectiveDate);
     String? localError;
     bool busy = false;
 
@@ -204,14 +230,20 @@ class _AttendanceCalendarTabState extends State<AttendanceCalendarTab> {
                       onPressed: busy
                           ? null
                           : () async {
-                              final initial = AttendanceWorkCalendar.parseDate(
+                              final parsed = AttendanceWorkCalendar.parseDate(
                                 effectiveFrom,
                               );
+                              final initial = parsed.isBefore(minEffectiveDate)
+                                  ? minEffectiveDate
+                                  : parsed;
+                              final maxDate = DateTime.utc(2030, 12, 31);
                               final picked = await showDatePicker(
                                 context: context,
-                                initialDate: initial,
-                                firstDate: DateTime.utc(2024, 1, 1),
-                                lastDate: DateTime.utc(2030, 12, 31),
+                                initialDate: initial.isAfter(maxDate)
+                                    ? maxDate
+                                    : initial,
+                                firstDate: minEffectiveDate,
+                                lastDate: maxDate,
                               );
                               if (picked != null && sheetContext.mounted) {
                                 setSheetState(
@@ -223,6 +255,15 @@ class _AttendanceCalendarTabState extends State<AttendanceCalendarTab> {
                       icon: const Icon(Icons.event_outlined),
                       label: Text('ساري من: $effectiveFrom'),
                     ),
+                    if (existing != null) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        'التعديل يسري من تاريخ جديد لحفظ سجل الحضور السابق.',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: AttendanceUi.textSecondary(context),
+                        ),
+                      ),
+                    ],
                     if (localError != null) ...[
                       const SizedBox(height: AppSpacing.sm),
                       Text(

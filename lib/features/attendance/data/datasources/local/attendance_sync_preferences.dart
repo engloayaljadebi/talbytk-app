@@ -1,5 +1,39 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
+final class AttendanceAutoCheckOutSettings {
+  const AttendanceAutoCheckOutSettings({
+    this.enabled = false,
+    this.enabledAt,
+    this.gracePeriod = AttendanceSyncPreferences.defaultAutoCheckOutGracePeriod,
+    this.excludedMembershipIds = const <String>{},
+  });
+
+  final bool enabled;
+  final DateTime? enabledAt;
+  final Duration gracePeriod;
+  final Set<String> excludedMembershipIds;
+
+  bool isExcluded(String membershipId) =>
+      excludedMembershipIds.contains(membershipId);
+
+  AttendanceAutoCheckOutSettings copyWith({
+    bool? enabled,
+    DateTime? enabledAt,
+    bool clearEnabledAt = false,
+    Duration? gracePeriod,
+    Set<String>? excludedMembershipIds,
+  }) {
+    return AttendanceAutoCheckOutSettings(
+      enabled: enabled ?? this.enabled,
+      enabledAt: clearEnabledAt ? null : (enabledAt ?? this.enabledAt),
+      gracePeriod: gracePeriod ?? this.gracePeriod,
+      excludedMembershipIds: excludedMembershipIds != null
+          ? Set<String>.unmodifiable(excludedMembershipIds)
+          : this.excludedMembershipIds,
+    );
+  }
+}
+
 final class AttendanceSyncPreferences {
   const AttendanceSyncPreferences(this._preferences);
 
@@ -10,6 +44,14 @@ final class AttendanceSyncPreferences {
     Duration(minutes: 30),
     Duration(hours: 1),
     dailyMidnightSyncInterval,
+  ];
+
+  static const defaultAutoCheckOutGracePeriod = Duration(hours: 1);
+  static const supportedAutoCheckOutGracePeriods = <Duration>[
+    Duration(minutes: 15),
+    Duration(minutes: 30),
+    defaultAutoCheckOutGracePeriod,
+    Duration(hours: 2),
   ];
 
   /// Computes the delay until the next local 12:00 AM (+2s grace) so daily
@@ -37,6 +79,10 @@ final class AttendanceSyncPreferences {
 
   static const _syncIntervalKey = 'attendance.sync.interval_minutes';
   static const _lastSuccessKeyPrefix = 'attendance.sync.last_success.';
+  static const _autoCheckOutEnabledKeyPrefix = 'attendance.auto_checkout.enabled.';
+  static const _autoCheckOutEnabledAtKeyPrefix = 'attendance.auto_checkout.enabled_at.';
+  static const _autoCheckOutGraceMinutesKeyPrefix = 'attendance.auto_checkout.grace_minutes.';
+  static const _autoCheckOutExcludedKeyPrefix = 'attendance.auto_checkout.excluded.';
 
   final Future<SharedPreferences> _preferences;
 
@@ -87,6 +133,161 @@ final class AttendanceSyncPreferences {
     if (!saved) {
       throw const AttendanceSyncPreferenceWriteException();
     }
+  }
+
+  Future<AttendanceAutoCheckOutSettings> loadAutoCheckOutSettings(
+    String ownerUserId,
+    String businessId,
+  ) async {
+    final prefs = await _preferences;
+    final scope = _autoCheckOutScope(ownerUserId, businessId);
+    final enabled = prefs.getBool('$_autoCheckOutEnabledKeyPrefix$scope') ?? false;
+    final rawEnabledAt = prefs.getString('$_autoCheckOutEnabledAtKeyPrefix$scope');
+    DateTime? enabledAt;
+    if (rawEnabledAt != null) {
+      final parsed = DateTime.tryParse(rawEnabledAt);
+      if (parsed == null) {
+        throw const FormatException('Invalid auto check-out enabledAt timestamp.');
+      }
+      enabledAt = parsed.toUtc();
+    }
+
+    final storedGraceMinutes = prefs.getInt('$_autoCheckOutGraceMinutesKeyPrefix$scope');
+    var gracePeriod = defaultAutoCheckOutGracePeriod;
+    if (storedGraceMinutes != null) {
+      Duration? matched;
+      for (final option in supportedAutoCheckOutGracePeriods) {
+        if (option.inMinutes == storedGraceMinutes) {
+          matched = option;
+          break;
+        }
+      }
+      if (matched == null) {
+        throw const FormatException('Invalid auto check-out grace period.');
+      }
+      gracePeriod = matched;
+    }
+
+    final storedExcluded =
+        prefs.getStringList('$_autoCheckOutExcludedKeyPrefix$scope') ??
+        const <String>[];
+    final excludedIds = Set<String>.unmodifiable(
+      storedExcluded.map((id) => id.trim()).where((id) => id.isNotEmpty),
+    );
+
+    return AttendanceAutoCheckOutSettings(
+      enabled: enabled,
+      enabledAt: enabledAt,
+      gracePeriod: gracePeriod,
+      excludedMembershipIds: excludedIds,
+    );
+  }
+
+  Future<AttendanceAutoCheckOutSettings> setAutoCheckOutEnabled({
+    required String ownerUserId,
+    required String businessId,
+    required bool enabled,
+    required DateTime now,
+  }) async {
+    final prefs = await _preferences;
+    final scope = _autoCheckOutScope(ownerUserId, businessId);
+    final current = await loadAutoCheckOutSettings(ownerUserId, businessId);
+
+    final nextEnabledAt = enabled
+        ? (current.enabled && current.enabledAt != null
+              ? current.enabledAt!
+              : now.toUtc())
+        : null;
+
+    final savedEnabled = await prefs.setBool(
+      '$_autoCheckOutEnabledKeyPrefix$scope',
+      enabled,
+    );
+    if (!savedEnabled) {
+      throw const AttendanceSyncPreferenceWriteException();
+    }
+
+    if (nextEnabledAt != null) {
+      final savedAt = await prefs.setString(
+        '$_autoCheckOutEnabledAtKeyPrefix$scope',
+        nextEnabledAt.toIso8601String(),
+      );
+      if (!savedAt) {
+        throw const AttendanceSyncPreferenceWriteException();
+      }
+    } else {
+      await prefs.remove('$_autoCheckOutEnabledAtKeyPrefix$scope');
+    }
+
+    return AttendanceAutoCheckOutSettings(
+      enabled: enabled,
+      enabledAt: nextEnabledAt,
+      gracePeriod: current.gracePeriod,
+      excludedMembershipIds: current.excludedMembershipIds,
+    );
+  }
+
+  Future<AttendanceAutoCheckOutSettings> saveAutoCheckOutGracePeriod({
+    required String ownerUserId,
+    required String businessId,
+    required Duration gracePeriod,
+  }) async {
+    if (!supportedAutoCheckOutGracePeriods.contains(gracePeriod)) {
+      throw ArgumentError.value(gracePeriod, 'gracePeriod');
+    }
+    final prefs = await _preferences;
+    final scope = _autoCheckOutScope(ownerUserId, businessId);
+    final current = await loadAutoCheckOutSettings(ownerUserId, businessId);
+
+    final saved = await prefs.setInt(
+      '$_autoCheckOutGraceMinutesKeyPrefix$scope',
+      gracePeriod.inMinutes,
+    );
+    if (!saved) {
+      throw const AttendanceSyncPreferenceWriteException();
+    }
+
+    return current.copyWith(gracePeriod: gracePeriod);
+  }
+
+  Future<AttendanceAutoCheckOutSettings> saveAutoCheckOutExcludedMembershipIds({
+    required String ownerUserId,
+    required String businessId,
+    required Iterable<String> excludedMembershipIds,
+  }) async {
+    final prefs = await _preferences;
+    final scope = _autoCheckOutScope(ownerUserId, businessId);
+    final current = await loadAutoCheckOutSettings(ownerUserId, businessId);
+
+    final normalized =
+        excludedMembershipIds
+            .map((id) => id.trim())
+            .where((id) => id.isNotEmpty)
+            .toSet()
+            .toList()
+          ..sort();
+
+    final saved = await prefs.setStringList(
+      '$_autoCheckOutExcludedKeyPrefix$scope',
+      normalized,
+    );
+    if (!saved) {
+      throw const AttendanceSyncPreferenceWriteException();
+    }
+
+    return current.copyWith(excludedMembershipIds: normalized.toSet());
+  }
+
+  String _autoCheckOutScope(String ownerUserId, String businessId) {
+    final owner = ownerUserId.trim();
+    final business = businessId.trim();
+    if (owner.isEmpty) {
+      throw ArgumentError.value(ownerUserId, 'ownerUserId');
+    }
+    if (business.isEmpty) {
+      throw ArgumentError.value(businessId, 'businessId');
+    }
+    return '$owner.$business';
   }
 
   String _lastSuccessKey(String ownerUserId) {

@@ -17,6 +17,7 @@ class AttendanceRecordCard extends StatefulWidget {
     required this.formatInstant,
     this.footer,
     this.compactCollapsible = false,
+    this.isAutoCheckOut = false,
   });
 
   final AttendanceManagedRecordItem item;
@@ -27,6 +28,10 @@ class AttendanceRecordCard extends StatefulWidget {
   /// When true, renders a compact single-line row that expands on tap to show
   /// all record details (used in the History tab for Design B).
   final bool compactCollapsible;
+
+  /// Derived flag indicating the check-out time matches the scheduled shift
+  /// end to the exact second.
+  final bool isAutoCheckOut;
 
   @override
   State<AttendanceRecordCard> createState() => _AttendanceRecordCardState();
@@ -176,6 +181,11 @@ class _AttendanceRecordCardState extends State<AttendanceRecordCard> {
                 label: 'يحتاج مراجعة',
                 color: AppColors.warningStrong,
               ),
+            if (widget.isAutoCheckOut)
+              const _StatusBadge(
+                label: 'تلقائي',
+                color: AppColors.info,
+              ),
             if (durationInfo.duration != null)
               _StatusBadge(
                 label:
@@ -314,6 +324,13 @@ class _AttendanceRecordCardState extends State<AttendanceRecordCard> {
                         fontWeight: AppFontWeights.medium,
                       ),
                     ),
+                    if (widget.isAutoCheckOut) ...[
+                      const SizedBox(width: AppSpacing.micro),
+                      const _StatusBadge(
+                        label: 'تلقائي',
+                        color: AppColors.info,
+                      ),
+                    ],
                     const SizedBox(width: AppSpacing.xs),
                     Tooltip(
                       message: statusVisual.tooltip,

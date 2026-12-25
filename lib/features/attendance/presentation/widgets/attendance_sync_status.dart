@@ -30,6 +30,16 @@ String attendanceSyncIntervalLabel(Duration interval) {
   };
 }
 
+String attendanceAutoCheckOutGracePeriodLabel(Duration gracePeriod) {
+  return switch (gracePeriod.inMinutes) {
+    15 => '15 دقيقة',
+    30 => '30 دقيقة',
+    60 => 'ساعة',
+    120 => 'ساعتين',
+    _ => '${gracePeriod.inMinutes} دقيقة',
+  };
+}
+
 String attendanceSyncStatusText(AttendanceAutoSyncState state) {
   if (state.isSyncing) return 'جارٍ مزامنة بصمات الحضور.';
 

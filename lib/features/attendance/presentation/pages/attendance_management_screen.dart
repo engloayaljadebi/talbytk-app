@@ -7,6 +7,7 @@ import 'package:talbytk/core/theme/app_icons.dart';
 import 'package:talbytk/core/theme/app_radius.dart';
 import 'package:talbytk/core/theme/app_spacing.dart';
 import 'package:talbytk/core/theme/app_text_styles.dart';
+import 'package:talbytk/features/attendance/data/datasources/local/attendance_management_local_datasource.dart';
 import 'package:talbytk/features/attendance/data/datasources/local/attendance_sync_preferences.dart';
 import 'package:talbytk/features/attendance/data/sync/attendance_auto_sync_driver.dart';
 import 'package:talbytk/features/attendance/presentation/controllers/attendance_management_controller.dart';
@@ -144,6 +145,17 @@ class _AttendanceManagementScreenState
   }
 
   Future<void> _openSyncSheet() async {
+    final businessId = ref
+        .read(attendanceManagementControllerProvider)
+        .state
+        .selectedBusinessId;
+    if (businessId != null) {
+      unawaited(
+        ref
+            .read(attendanceAutoSyncDriverProvider)
+            .loadAutoCheckOutSettings(businessId),
+      );
+    }
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -387,6 +399,14 @@ class _AttendanceManagementScreenState
                           ),
                         ),
                       ),
+                      if (state.selectedBusinessId != null) ...[
+                        const SizedBox(height: AppSpacing.sm),
+                        _AutoCheckOutSettingsCard(
+                          syncDriver: syncDriver,
+                          businessId: state.selectedBusinessId!,
+                          members: state.members,
+                        ),
+                      ],
                       const SizedBox(height: AppSpacing.sm),
                       AttendanceSoftButton(
                         key: const ValueKey('attendance-full-restore'),
@@ -805,6 +825,283 @@ class _SegmentTab extends StatelessWidget {
               ],
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AutoCheckOutSettingsCard extends StatelessWidget {
+  const _AutoCheckOutSettingsCard({
+    required this.syncDriver,
+    required this.businessId,
+    required this.members,
+  });
+
+  final AttendanceAutoSyncDriver syncDriver;
+  final String businessId;
+  final List<AttendanceMemberSummary> members;
+
+  Future<void> _openExclusionsPicker(
+    BuildContext context,
+    AttendanceAutoCheckOutSettings settings,
+  ) async {
+    final draft = Set<String>.from(settings.excludedMembershipIds);
+    final result = await showModalBottomSheet<Set<String>>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        return Directionality(
+          textDirection: TextDirection.rtl,
+          child: StatefulBuilder(
+            builder: (context, setModalState) {
+              return ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(context).size.height * 0.72,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.md,
+                    0,
+                    AppSpacing.md,
+                    AppSpacing.md,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'استثناء موظفين من الانصراف التلقائي',
+                              style: Theme.of(context).textTheme.titleSmall
+                                  ?.copyWith(fontWeight: AppFontWeights.bold),
+                            ),
+                          ),
+                          if (draft.isNotEmpty)
+                            TextButton(
+                              onPressed: () =>
+                                  setModalState(() => draft.clear()),
+                              child: const Text('إلغاء الكل'),
+                            ),
+                        ],
+                      ),
+                      Text(
+                        'ينطبق الانصراف التلقائي على الجميع افتراضياً. حدد الموظفين الذين تريد استثناءهم.',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: AttendanceUi.textSecondary(context),
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      if (members.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: AppSpacing.lg,
+                          ),
+                          child: Center(
+                            child: Text(
+                              'لا يوجد موظفون محمّلون حالياً.',
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(
+                                    color: AttendanceUi.textSecondary(context),
+                                  ),
+                            ),
+                          ),
+                        )
+                      else
+                        Flexible(
+                          child: ListView.builder(
+                            shrinkWrap: true,
+                            itemCount: members.length,
+                            itemBuilder: (context, index) {
+                              final member = members[index];
+                              final excluded = draft.contains(
+                                member.membershipId,
+                              );
+                              return CheckboxListTile(
+                                key: ValueKey(
+                                  'attendance-auto-checkout-exclude-${member.membershipId}',
+                                ),
+                                contentPadding: EdgeInsets.zero,
+                                value: excluded,
+                                title: Text(member.displayName),
+                                onChanged: (checked) {
+                                  setModalState(() {
+                                    if (checked == true) {
+                                      draft.add(member.membershipId);
+                                    } else {
+                                      draft.remove(member.membershipId);
+                                    }
+                                  });
+                                },
+                              );
+                            },
+                          ),
+                        ),
+                      const SizedBox(height: AppSpacing.sm),
+                      FilledButton(
+                        key: const ValueKey(
+                          'attendance-auto-checkout-exclude-save',
+                        ),
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 44),
+                        ),
+                        onPressed: () => Navigator.of(sheetContext).pop(draft),
+                        child: const Text('حفظ'),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+      },
+    );
+
+    if (result != null) {
+      await syncDriver.setAutoCheckOutExcludedMembershipIds(
+        businessId: businessId,
+        excludedMembershipIds: result,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = syncDriver.autoCheckOutSettingsFor(businessId);
+    final colors = Theme.of(context).colorScheme;
+    final excludedCount = settings.excludedMembershipIds.length;
+    final scopeLabel = excludedCount == 0
+        ? 'ينطبق على: الكل'
+        : 'ينطبق على الجميع (مستثنى: $excludedCount)';
+
+    return Material(
+      color: AttendanceUi.fieldFill(context),
+      borderRadius: BorderRadius.circular(AppRadius.input),
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sm,
+          vertical: AppSpacing.xs,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SwitchListTile(
+              key: const ValueKey('attendance-auto-checkout-switch'),
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                'انصراف تلقائي',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  fontWeight: AppFontWeights.semiBold,
+                  color: AttendanceUi.textPrimary(context),
+                ),
+              ),
+              subtitle: Text(
+                'يُسجَّل الانصراف بوقت نهاية الدوام بعد انتهاء المهلة المختارة. فعّله على جهاز الكيوسك فقط',
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: AttendanceUi.textSecondary(context),
+                ),
+              ),
+              value: settings.enabled,
+              activeThumbColor: colors.primary,
+              onChanged: (enabled) {
+                unawaited(
+                  syncDriver.setAutoCheckOutEnabled(
+                    businessId: businessId,
+                    enabled: enabled,
+                  ),
+                );
+              },
+            ),
+            if (settings.enabled) ...[
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                'مهلة الانتظار بعد نهاية الدوام',
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: AttendanceUi.textSecondary(context),
+                  fontWeight: AppFontWeights.semiBold,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Wrap(
+                spacing: AppSpacing.xs,
+                runSpacing: AppSpacing.xs,
+                children: [
+                  for (final option
+                      in AttendanceSyncPreferences
+                          .supportedAutoCheckOutGracePeriods)
+                    ChoiceChip(
+                      key: ValueKey(
+                        'attendance-auto-checkout-grace-${option.inMinutes}',
+                      ),
+                      label: Text(
+                        attendanceAutoCheckOutGracePeriodLabel(option),
+                      ),
+                      selected: settings.gracePeriod == option,
+                      onSelected: (_) {
+                        unawaited(
+                          syncDriver.setAutoCheckOutGracePeriod(
+                            businessId: businessId,
+                            gracePeriod: option,
+                          ),
+                        );
+                      },
+                    ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              InkWell(
+                key: const ValueKey('attendance-auto-checkout-exclusions'),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+                onTap: () =>
+                    unawaited(_openExclusionsPicker(context, settings)),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: AppSpacing.xs,
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.group_outlined,
+                        size: AppIcons.small,
+                        color: colors.primary,
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      Expanded(
+                        child: Text(
+                          scopeLabel,
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(
+                                color: AttendanceUi.textPrimary(context),
+                                fontWeight: AppFontWeights.semiBold,
+                              ),
+                        ),
+                      ),
+                      Text(
+                        'تعديل',
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: colors.primary,
+                          fontWeight: AppFontWeights.bold,
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      Icon(
+                        Icons.chevron_left_rounded,
+                        size: AppIcons.small,
+                        color: colors.primary,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.micro),
+            ],
+          ],
         ),
       ),
     );

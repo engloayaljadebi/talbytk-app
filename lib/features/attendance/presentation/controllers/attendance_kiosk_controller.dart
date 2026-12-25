@@ -12,6 +12,7 @@ import 'package:talbytk/features/attendance/data/datasources/remote/attendance_r
 import 'package:talbytk/features/attendance/data/repositories/attendance_repository.dart';
 import 'package:talbytk/features/attendance/data/sync/attendance_auto_sync_driver.dart';
 import 'package:talbytk/features/attendance/data/sync/attendance_full_restore_coordinator.dart';
+import 'package:talbytk/features/attendance/domain/services/attendance_auto_check_out_service.dart';
 import 'package:talbytk/features/attendance/domain/services/attendance_pin_credential_manager.dart';
 import 'package:talbytk/features/attendance/domain/services/attendance_pin_management_helper.dart';
 import 'package:talbytk/features/attendance/domain/services/attendance_work_calendar.dart';
@@ -200,6 +201,7 @@ final class AttendanceKioskController extends ChangeNotifier {
     required AttendancePinCredentialManager pinCredentialManager,
     AttendancePinManagementHelper? pinManagementHelper,
     required AttendanceAutoSyncDriver autoSyncDriver,
+    AttendanceAutoCheckOutService? autoCheckOutService,
     required this._readCurrentUser,
     required this._readLoadedBusinesses,
     DateTime Function()? clock,
@@ -220,6 +222,7 @@ final class AttendanceKioskController extends ChangeNotifier {
              pinCredentialManager: pinCredentialManager,
            ),
        _autoSync = autoSyncDriver,
+       _autoCheckOut = autoCheckOutService,
        _clock = clock ?? DateTime.now {
     if (!_tzReady) {
       tzdata.initializeTimeZones();
@@ -240,6 +243,7 @@ final class AttendanceKioskController extends ChangeNotifier {
   final AttendancePinCredentialManager _pinCredentials;
   final AttendancePinManagementHelper _pinHelper;
   final AttendanceAutoSyncDriver _autoSync;
+  final AttendanceAutoCheckOutService? _autoCheckOut;
   final AuthUserEntity? Function() _readCurrentUser;
   final List<BusinessEntity> Function() _readLoadedBusinesses;
   final DateTime Function() _clock;
@@ -536,6 +540,16 @@ final class AttendanceKioskController extends ChangeNotifier {
     } on StateError {
       _emit(_state.copyWith(isLoading: false, isManagerAuthorized: false));
       return;
+    }
+
+    final autoCheckOut = _autoCheckOut;
+    if (autoCheckOut != null) {
+      try {
+        await autoCheckOut.runForBusiness(lease: lease, businessId: businessId);
+      } on StateError {
+        // Ignore transient context errors; status loading still proceeds.
+      } catch (_) {}
+      if (_disposed || opGen != _generation || !lease.isCurrent) return;
     }
 
     final now = _clock().toUtc();

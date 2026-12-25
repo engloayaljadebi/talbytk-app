@@ -7,6 +7,7 @@ import 'package:talbytk/features/attendance/data/datasources/local/attendance_sy
 import 'package:talbytk/features/attendance/data/datasources/remote/attendance_remote_datasource.dart';
 import 'package:talbytk/features/attendance/data/sync/attendance_retry_policy.dart';
 import 'package:talbytk/features/attendance/data/sync/attendance_sync_coordinator.dart';
+import 'package:talbytk/features/attendance/domain/services/attendance_auto_check_out_service.dart';
 import 'package:talbytk/features/attendance/domain/services/attendance_work_calendar.dart';
 import 'package:talbytk/features/auth/domain/services/account_session_fence.dart';
 
@@ -120,9 +121,11 @@ final class AttendanceAutoSyncDriver extends ChangeNotifier {
     required this._sessionFence,
     required this._coordinator,
     this.preferences,
+    AttendanceAutoCheckOutService? autoCheckOutService,
     DateTime Function()? clock,
     this._batchLimit = 25,
   }) : _db = database,
+       _autoCheckOut = autoCheckOutService,
        _clock = clock ?? DateTime.now {
     _settingsReady = _restorePreferences();
   }
@@ -134,10 +137,13 @@ final class AttendanceAutoSyncDriver extends ChangeNotifier {
   final AccountSessionFence _sessionFence;
   final AttendanceSyncCoordinator _coordinator;
   final AttendanceSyncPreferences? preferences;
+  final AttendanceAutoCheckOutService? _autoCheckOut;
   final DateTime Function() _clock;
   Duration _syncInterval = defaultSyncInterval;
   final int _batchLimit;
   late final Future<void> _settingsReady;
+  final Map<String, AttendanceAutoCheckOutSettings>
+  _autoCheckOutSettingsByBusiness = {};
 
   static final _uuid = RegExp(
     r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
@@ -207,6 +213,118 @@ final class AttendanceAutoSyncDriver extends ChangeNotifier {
 
     _syncInterval = interval;
     _emit(_state.copyWith(clearSettingsError: true));
+  }
+
+  AttendanceAutoCheckOutSettings autoCheckOutSettingsFor(String businessId) {
+    return _autoCheckOutSettingsByBusiness[businessId] ??
+        const AttendanceAutoCheckOutSettings();
+  }
+
+  Future<void> loadAutoCheckOutSettings(String businessId) async {
+    final store = preferences;
+    if (store == null) return;
+    final AccountSessionLease lease;
+    try {
+      lease = _sessionFence.capture();
+    } on StateError {
+      return;
+    }
+    try {
+      final loaded = await store.loadAutoCheckOutSettings(
+        lease.ownerUserId,
+        businessId,
+      );
+      if (_disposed || !lease.isCurrent) return;
+      _autoCheckOutSettingsByBusiness[businessId] = loaded;
+      notifyListeners();
+    } on Exception {
+      if (!_disposed && lease.isCurrent) {
+        _emit(
+          _state.copyWith(
+            settingsError: 'تعذر تحميل إعدادات الانصراف التلقائي المحلية.',
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> setAutoCheckOutEnabled({
+    required String businessId,
+    required bool enabled,
+  }) async {
+    final store = preferences;
+    if (store == null) return;
+    await _settingsReady;
+    final lease = _sessionFence.capture();
+    final updated = await store.setAutoCheckOutEnabled(
+      ownerUserId: lease.ownerUserId,
+      businessId: businessId,
+      enabled: enabled,
+      now: _clock(),
+    );
+    if (_disposed || !lease.isCurrent) return;
+    _autoCheckOutSettingsByBusiness[businessId] = updated;
+    _emit(_state.copyWith(clearSettingsError: true));
+  }
+
+  Future<void> setAutoCheckOutGracePeriod({
+    required String businessId,
+    required Duration gracePeriod,
+  }) async {
+    final store = preferences;
+    if (store == null) return;
+    await _settingsReady;
+    final lease = _sessionFence.capture();
+    final updated = await store.saveAutoCheckOutGracePeriod(
+      ownerUserId: lease.ownerUserId,
+      businessId: businessId,
+      gracePeriod: gracePeriod,
+    );
+    if (_disposed || !lease.isCurrent) return;
+    _autoCheckOutSettingsByBusiness[businessId] = updated;
+    _emit(_state.copyWith(clearSettingsError: true));
+  }
+
+  Future<void> setAutoCheckOutExcludedMembershipIds({
+    required String businessId,
+    required Iterable<String> excludedMembershipIds,
+  }) async {
+    final store = preferences;
+    if (store == null) return;
+    await _settingsReady;
+    final lease = _sessionFence.capture();
+    final updated = await store.saveAutoCheckOutExcludedMembershipIds(
+      ownerUserId: lease.ownerUserId,
+      businessId: businessId,
+      excludedMembershipIds: excludedMembershipIds,
+    );
+    if (_disposed || !lease.isCurrent) return;
+    _autoCheckOutSettingsByBusiness[businessId] = updated;
+    _emit(_state.copyWith(clearSettingsError: true));
+  }
+
+  Future<void> _runAutoCheckOutBestEffort({String? businessId}) async {
+    final service = _autoCheckOut;
+    if (service == null || _disposed) return;
+
+    final AccountSessionLease lease;
+    try {
+      lease = _sessionFence.capture();
+    } on StateError {
+      return;
+    }
+
+    try {
+      if (businessId != null) {
+        await service.runForBusiness(lease: lease, businessId: businessId);
+      } else {
+        await service.runForAllCachedBusinesses(lease: lease);
+      }
+    } on StateError {
+      // Account switched or cache unavailable; never block sync cycle.
+    } catch (_) {
+      // Auto check-out is best-effort and must not fail pushing.
+    }
   }
 
   void _emit(AttendanceAutoSyncState next) {
@@ -408,6 +526,7 @@ final class AttendanceAutoSyncDriver extends ChangeNotifier {
           now: _clock(),
           lastSuccessAt: _state.lastSuccessAt,
         )) {
+      await _runAutoCheckOutBestEffort();
       return;
     }
     await triggerNow(onlyIfDue: true);
@@ -435,6 +554,7 @@ final class AttendanceAutoSyncDriver extends ChangeNotifier {
   void onAccountChangedOrSignedOut() {
     _generation++;
     _queuedRequest = null;
+    _autoCheckOutSettingsByBusiness.clear();
     if (!_disposed) {
       _emit(const AttendanceAutoSyncState());
     }
@@ -486,6 +606,17 @@ final class AttendanceAutoSyncDriver extends ChangeNotifier {
     try {
       lease = _sessionFence.capture();
     } on StateError {
+      return;
+    }
+
+    if (_disposed || runGeneration != _generation || !lease.isCurrent) {
+      return;
+    }
+
+    // Run auto check-out before inspecting due outbox rows so newly closed
+    // records are pushed in this same cycle, even if no push was due yet.
+    await _runAutoCheckOutBestEffort(businessId: request.businessId);
+    if (_disposed || runGeneration != _generation || !lease.isCurrent) {
       return;
     }
 

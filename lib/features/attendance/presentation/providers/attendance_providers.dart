@@ -16,6 +16,7 @@ import 'package:talbytk/features/attendance/data/repositories/attendance_reposit
 import 'package:talbytk/features/attendance/data/sync/attendance_auto_sync_driver.dart';
 import 'package:talbytk/features/attendance/data/sync/attendance_full_restore_coordinator.dart';
 import 'package:talbytk/features/attendance/data/sync/attendance_sync_coordinator.dart';
+import 'package:talbytk/features/attendance/domain/services/attendance_auto_check_out_service.dart';
 import 'package:talbytk/features/attendance/domain/services/attendance_pin_credential_manager.dart';
 import 'package:talbytk/features/attendance/domain/services/attendance_pin_management_helper.dart';
 import 'package:talbytk/features/attendance/domain/services/attendance_pin_verifier.dart';
@@ -120,6 +121,14 @@ final attendanceSyncPreferencesProvider = Provider<AttendanceSyncPreferences>((
   return AttendanceSyncPreferences.platform();
 });
 
+final attendanceAutoCheckOutServiceProvider =
+    Provider<AttendanceAutoCheckOutService>((ref) {
+      return AttendanceAutoCheckOutService(
+        database: ref.watch(appDatabaseProvider),
+        preferences: ref.watch(attendanceSyncPreferencesProvider),
+      );
+    });
+
 final attendanceAutoSyncDriverProvider =
     ChangeNotifierProvider<AttendanceAutoSyncDriver>((ref) {
       final driver = AttendanceAutoSyncDriver(
@@ -127,6 +136,7 @@ final attendanceAutoSyncDriverProvider =
         sessionFence: ref.watch(accountSessionFenceProvider),
         coordinator: ref.watch(attendanceSyncCoordinatorProvider),
         preferences: ref.watch(attendanceSyncPreferencesProvider),
+        autoCheckOutService: ref.watch(attendanceAutoCheckOutServiceProvider),
       );
 
       final initialAuth = ref.read(authProvider).state;
@@ -166,6 +176,7 @@ final attendanceRepositoryProvider = Provider<AttendanceRepository>((ref) {
   return AttendanceRepository(
     database: ref.watch(appDatabaseProvider),
     verifyPin: pinVerifier.verify,
+    autoCheckOutService: ref.watch(attendanceAutoCheckOutServiceProvider),
   );
 });
 
@@ -188,6 +199,7 @@ final attendanceKioskControllerProvider =
         pinCredentialManager: ref.watch(attendancePinCredentialManagerProvider),
         pinManagementHelper: ref.watch(attendancePinManagementHelperProvider),
         autoSyncDriver: ref.read(attendanceAutoSyncDriverProvider),
+        autoCheckOutService: ref.watch(attendanceAutoCheckOutServiceProvider),
         readCurrentUser: () => ref.read(authProvider).state.user,
         readLoadedBusinesses: () =>
             ref.read(businessControllerProvider).state.businesses,

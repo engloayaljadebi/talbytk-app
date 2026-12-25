@@ -6,6 +6,7 @@ import 'package:talbytk/core/theme/app_icons.dart';
 import 'package:talbytk/core/theme/app_radius.dart';
 import 'package:talbytk/core/theme/app_spacing.dart';
 import 'package:talbytk/core/theme/app_text_styles.dart';
+import 'package:talbytk/features/attendance/domain/services/attendance_auto_check_out_service.dart';
 import 'package:talbytk/features/attendance/domain/services/attendance_report_calculator.dart';
 import 'package:talbytk/features/attendance/domain/services/attendance_work_calendar.dart';
 import 'package:talbytk/features/attendance/presentation/controllers/attendance_management_controller.dart';
@@ -272,6 +273,10 @@ class _AttendanceHistoryTabState extends State<AttendanceHistoryTab> {
             AttendanceRecordCard(
               item: item,
               compactCollapsible: true,
+              isAutoCheckOut: AttendanceAutoCheckOutService.isAutoCheckOutRecord(
+                record: item.record,
+                schedules: state.allBusinessSchedules,
+              ),
               employeeName:
                   state
                       .findMember(item.record.businessMembershipId)
