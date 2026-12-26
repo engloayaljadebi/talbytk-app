@@ -51,7 +51,7 @@ class _BannerSliderState extends State<BannerSlider> {
   @override
   Widget build(BuildContext context) {
     final activeColor = _currentPage == 0
-        ? AppColors.onPrimary
+        ? AppColors.primary
         : AppColors.promotionalAccent;
     final inactiveColor = _currentPage == 0
         ? AppColors.onImage
@@ -61,9 +61,9 @@ class _BannerSliderState extends State<BannerSlider> {
       textDirection: TextDirection.rtl,
       child: Padding(
         padding: const EdgeInsetsDirectional.fromSTEB(
-          AppSpacing.md,
-          AppSpacing.smPlus,
-          AppSpacing.md,
+          AppSpacing.section,
+          AppSpacing.section,
+          AppSpacing.section,
           0,
         ),
         child: LayoutBuilder(
@@ -72,7 +72,7 @@ class _BannerSliderState extends State<BannerSlider> {
                 ? constraints.maxWidth
                 : math.max(
                     0.0,
-                    MediaQuery.sizeOf(context).width - 2 * AppSpacing.md,
+                    MediaQuery.sizeOf(context).width - 2 * AppSpacing.section,
                   );
             final layout = _BannerLayout.resolve(context, width);
 
@@ -164,7 +164,7 @@ abstract final class _BannerContent {
   );
   static final actionStyle = AppTextStyles.labelMedium.copyWith(
     inherit: false,
-    color: AppColors.primary,
+    color: AppColors.onPrimary,
     fontSize: AppFontSizes.caption,
     fontWeight: AppFontWeights.bold,
     height: 1.4,
@@ -288,7 +288,7 @@ class _ProductsBannerSlide extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.primary,
+      color: AppColors.secondary,
       child: InkWell(
         onTap: onExploreProducts,
         child: Padding(
@@ -316,11 +316,11 @@ class _ProductsBannerSlide extends StatelessWidget {
                             _BannerLayout.actionMinHeight,
                           ),
                           padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.md,
+                            horizontal: AppSpacing.lg,
                             vertical: AppSpacing.sm,
                           ),
-                          backgroundColor: AppColors.onPrimary,
-                          foregroundColor: AppColors.primary,
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: AppColors.onPrimary,
                           elevation: 0,
                           visualDensity: VisualDensity.standard,
                           shape: RoundedRectangleBorder(
