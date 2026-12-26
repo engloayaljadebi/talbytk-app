@@ -1,26 +1,25 @@
 import 'package:flutter/material.dart';
-import 'package:talbytk/core/theme/app_spacing.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../../../../core/theme/app_radius.dart';
-import '../../../../core/theme/app_shadows.dart';
-import '../../../../core/widgets/app_card.dart';
+import 'package:talbytk/core/theme/app_radius.dart';
+import 'package:talbytk/core/theme/app_shadows.dart';
+import 'package:talbytk/core/theme/app_spacing.dart';
+import 'package:talbytk/core/widgets/app_card.dart';
 
 import '../../../cart/presentation/providers/cart_provider.dart';
 import '../../domain/entities/products_entity.dart';
 import '../pages/product_details_page.dart';
 import '../utils/product_cart_action.dart';
 import 'add_to_cart_button.dart';
+import 'product_card_text_styles.dart';
 import 'product_image.dart';
 import 'product_price.dart';
-import 'product_card_text_styles.dart';
 
-/// بطاقة منتج داخل Product Discovery.
+/// بطاقة منتج داخل Product Discovery والرئيسية.
 ///
 /// المسؤولية:
-/// - عرض معلومات المنتج الأساسية.
+/// - عرض معلومات المنتج الأساسية (صورة 120، الاسم، الماركة، السعر).
 /// - فتح Product Details عند الضغط على البطاقة.
-/// - توفير Add-to-Cart مباشر مع Follow Gate.
+/// - توفير زر إضافة مباشر للسلة مع Follow Gate.
 /// - عرض كمية المنتج الحالية داخل السلة.
 ///
 /// لا تحتوي هذه البطاقة على Business Logic خاص بالمتابعة؛
@@ -57,9 +56,8 @@ class _ProductCardState extends ConsumerState<ProductCard> {
           final bool hasBoundedHeight = constraints.hasBoundedHeight;
 
           return Column(
-            mainAxisSize: hasBoundedHeight
-                ? MainAxisSize.max
-                : MainAxisSize.min,
+            mainAxisSize:
+                hasBoundedHeight ? MainAxisSize.max : MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               InkWell(
@@ -74,11 +72,11 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                       child: ProductImage(imageUrl: product.displayImagePath),
                     ),
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(
+                      padding: const EdgeInsetsDirectional.fromSTEB(
                         AppSpacing.smPlus,
                         AppSpacing.smPlus,
                         AppSpacing.smPlus,
-                        AppSpacing.compact,
+                        AppSpacing.xs,
                       ),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
@@ -90,15 +88,13 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                             overflow: TextOverflow.ellipsis,
                             style: ProductCardTextStyles.name(context),
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: AppSpacing.xs),
                           Text(
                             product.brand,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: ProductCardTextStyles.brand(context),
                           ),
-                          const SizedBox(height: 6),
-                          ProductPrice(price: product.price),
                         ],
                       ),
                     ),
@@ -106,21 +102,32 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                 ),
               ),
 
-              // في Grid نثبت زر Cart أسفل البطاقة.
-              // في ListView لا نضيف Spacer لأن الارتفاع غير محدود.
+              // في Grid نثبت صف السعر وزر الإضافة أسفل البطاقة.
               if (hasBoundedHeight) const Spacer(),
 
               Padding(
-                padding: const EdgeInsets.fromLTRB(
+                padding: const EdgeInsetsDirectional.fromSTEB(
                   AppSpacing.smPlus,
                   0,
                   AppSpacing.smPlus,
                   AppSpacing.smPlus,
                 ),
-                child: AddToCartButton(
-                  quantity: cartQuantity,
-                  isProcessing: _isProcessingCartAction,
-                  onPressed: product.isAvailable ? _handleAddToCart : null,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: InkWell(
+                        onTap: _openDetails,
+                        child: ProductPrice(price: product.price),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    AddToCartButton(
+                      quantity: cartQuantity,
+                      isProcessing: _isProcessingCartAction,
+                      onPressed: product.isAvailable ? _handleAddToCart : null,
+                    ),
+                  ],
                 ),
               ),
             ],

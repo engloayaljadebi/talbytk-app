@@ -1,19 +1,19 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:talbytk/core/theme/app_colors.dart';
 import 'package:talbytk/core/theme/app_spacing.dart';
 import 'package:talbytk/core/theme/app_text_styles.dart';
 import 'package:talbytk/features/products/presentation/providers/products_provider.dart';
 import 'package:talbytk/features/products/presentation/widgets/product_card.dart';
-import 'package:talbytk/features/products/presentation/widgets/product_grid.dart';
 
 import 'home_skeletons.dart';
 
 /// قسم أحدث المنتجات في الصفحة الرئيسية.
 ///
-/// يستخدم ProductCard الرسمية ونفس Geometry Contract المستخدم في ProductGrid.
-/// يفرض اتجاه RTL على القسم بالكامل، بما في ذلك حالات التحميل والخطأ والقائمة.
+/// يعرض شبكة بعمودين باستخدام ProductCard الرسمية مع الحفاظ على RTL
+/// وحالات التحميل والخطأ والقائمة.
 class LatestProductsSection extends ConsumerWidget {
   const LatestProductsSection({super.key, this.onViewAll});
 
@@ -46,56 +46,56 @@ class LatestProductsSection extends ConsumerWidget {
       return const SizedBox.shrink();
     }
 
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+    final safeScale = textScale.isFinite ? math.max(1.0, textScale) : 1.0;
+    final cardExtent = 256 + ((safeScale - 1) * 72);
+
     return _withRtl(
       Padding(
-        padding: const EdgeInsets.only(top: AppSpacing.mdPlus),
+        padding: const EdgeInsetsDirectional.fromSTEB(
+          AppSpacing.section,
+          AppSpacing.section,
+          AppSpacing.section,
+          0,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: ProductGrid.horizontalPadding,
-              ),
-              child: Row(
-                textDirection: TextDirection.rtl,
-                children: [
-                  const Expanded(
-                    child: Text(
-                      'أحدث المنتجات',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.start,
-                      style: TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: AppFontSizes.bodyLarge,
-                        fontWeight: AppFontWeights.extraBold,
-                      ),
+            Row(
+              textDirection: TextDirection.rtl,
+              children: [
+                Expanded(
+                  child: Text(
+                    'أحدث المنتجات',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.start,
+                    style: AppTextStyles.titleLarge.copyWith(
+                      color: AppColors.textPrimary,
                     ),
                   ),
-                  TextButton(
-                    onPressed: onViewAll,
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.xs,
-                        vertical: AppSpacing.micro,
-                      ),
-                      minimumSize: Size.zero,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                TextButton(
+                  onPressed: onViewAll,
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(44, 44),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xs,
                     ),
-                    child: const Text(
-                      'عرض الكل',
-                      textDirection: TextDirection.rtl,
-                      style: TextStyle(
-                        color: AppColors.primary,
-                        fontSize: AppFontSizes.tiny,
-                        fontWeight: AppFontWeights.medium,
-                      ),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: Text(
+                    'عرض الكل',
+                    textDirection: TextDirection.rtl,
+                    style: AppTextStyles.labelLarge.copyWith(
+                      color: AppColors.primary,
+                      fontWeight: AppFontWeights.semiBold,
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-            const SizedBox(height: AppSpacing.smPlus),
+            const SizedBox(height: AppSpacing.sm),
             if (state.errorMessage != null) ...[
               _LatestProductsInlineError(
                 message: state.errorMessage!,
@@ -103,43 +103,22 @@ class LatestProductsSection extends ConsumerWidget {
               ),
               const SizedBox(height: AppSpacing.smPlus),
             ],
-            // نفس عرض وارتفاع ProductCard داخل ProductGrid تماماً.
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final cardWidth = ProductGrid.cardWidthFor(
-                  constraints.maxWidth,
-                );
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: products.length,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                crossAxisSpacing: AppSpacing.md,
+                mainAxisSpacing: AppSpacing.md,
+                mainAxisExtent: cardExtent,
+              ),
+              itemBuilder: (context, index) {
+                final product = products[index];
 
-                final cardHeight = ProductGrid.cardHeightFor(
-                  constraints.maxWidth,
-                  textScaleFactor: MediaQuery.textScalerOf(context).scale(1),
-                );
-
-                return SizedBox(
-                  height: cardHeight,
-                  child: ListView.separated(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: ProductGrid.horizontalPadding,
-                    ),
-                    scrollDirection: Axis.horizontal,
-                    itemCount: products.length,
-                    separatorBuilder: (_, _) =>
-                        const SizedBox(width: ProductGrid.crossAxisSpacing),
-                    itemBuilder: (context, index) {
-                      final product = products[index];
-
-                      return SizedBox(
-                        width: cardWidth,
-                        height: cardHeight,
-                        child: ProductCard(
-                          key: ValueKey<String>(
-                            'home-latest-product-${product.id}',
-                          ),
-                          product: product,
-                        ),
-                      );
-                    },
-                  ),
+                return ProductCard(
+                  key: ValueKey<String>('home-latest-product-${product.id}'),
+                  product: product,
                 );
               },
             ),
@@ -163,27 +142,20 @@ class _LatestProductsInlineError extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: ProductGrid.horizontalPadding,
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.info_outline_rounded, size: 17, color: colors.error),
-          const SizedBox(width: AppSpacing.xs),
-          Expanded(
-            child: Text(
-              message,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: colors.error),
-            ),
+    return Row(
+      children: [
+        Icon(Icons.info_outline_rounded, size: 17, color: colors.error),
+        const SizedBox(width: AppSpacing.xs),
+        Expanded(
+          child: Text(
+            message,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.bodySmall.copyWith(color: colors.error),
           ),
-          TextButton(onPressed: onRetry, child: const Text('إعادة المحاولة')),
-        ],
-      ),
+        ),
+        TextButton(onPressed: onRetry, child: const Text('إعادة المحاولة')),
+      ],
     );
   }
 }
@@ -214,6 +186,9 @@ class _LatestProductsError extends StatelessWidget {
                 message,
                 textDirection: TextDirection.rtl,
                 textAlign: TextAlign.center,
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: AppColors.textMuted,
+                ),
               ),
               const SizedBox(height: AppSpacing.xs),
               TextButton(
