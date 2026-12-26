@@ -360,4 +360,129 @@ void main() {
 
     await expectEmpty();
   });
+
+  test('no schedule blocks check-in when allowFlexible is false', () async {
+    await seed();
+    await db.delete(db.employeeWorkScheduleRecords).go();
+
+    await expectLater(checkIn(), throwsStateError);
+
+    await expectEmpty();
+  });
+
+  test(
+    'flexible check-in succeeds without schedule and supports multiple periods per day',
+    () async {
+      await seed();
+      await db.delete(db.employeeWorkScheduleRecords).go();
+      now = DateTime.utc(2026, 12, 4, 8, 0);
+
+      final first = await repository.checkIn(
+        lease: fence.capture(),
+        businessId: 'business-1',
+        membershipId: 'employee-1',
+        pin: '1234',
+        allowFlexible: true,
+      );
+      expect(first.workDate, '2026-12-04');
+
+      now = now.add(const Duration(hours: 2));
+      await repository.checkOut(
+        lease: fence.capture(),
+        businessId: 'business-1',
+        membershipId: 'employee-1',
+        attendanceRecordId: first.id,
+        pin: '1234',
+      );
+
+      now = now.add(const Duration(hours: 1));
+      final second = await repository.checkIn(
+        lease: fence.capture(),
+        businessId: 'business-1',
+        membershipId: 'employee-1',
+        pin: '1234',
+        allowFlexible: true,
+      );
+      expect(second.id, isNot(first.id));
+      expect(second.workDate, '2026-12-04');
+    },
+  );
+
+  test('full-day leave blocks flexible check-in', () async {
+    await seed(leave: true);
+    await db.delete(db.employeeWorkScheduleRecords).go();
+
+    await expectLater(
+      repository.checkIn(
+        lease: fence.capture(),
+        businessId: 'business-1',
+        membershipId: 'employee-1',
+        pin: '1234',
+        allowFlexible: true,
+      ),
+      throwsStateError,
+    );
+
+    await expectEmpty();
+  });
+
+  test('rest day and out-of-shift still block even when allowFlexible is true', () async {
+    await seed(restDay: true);
+
+    await expectLater(
+      repository.checkIn(
+        lease: fence.capture(),
+        businessId: 'business-1',
+        membershipId: 'employee-1',
+        pin: '1234',
+        allowFlexible: true,
+      ),
+      throwsStateError,
+    );
+
+    await expectEmpty();
+  });
+
+  test('expired schedule allows flexible check-in', () async {
+    await seed();
+    await db.customStatement(
+      "UPDATE employee_work_schedule_records SET effective_to = '2026-12-03';",
+    );
+
+    final record = await repository.checkIn(
+      lease: fence.capture(),
+      businessId: 'business-1',
+      membershipId: 'employee-1',
+      pin: '1234',
+      allowFlexible: true,
+    );
+    expect(record.workDate, '2026-12-04');
+  });
+
+  test('flexible checkout after midnight preserves original workDate', () async {
+    await seed();
+    await db.delete(db.employeeWorkScheduleRecords).go();
+    // 23:30 Asia/Aden (20:30 UTC) on 2026-12-04.
+    now = DateTime.utc(2026, 12, 4, 20, 30);
+
+    final record = await repository.checkIn(
+      lease: fence.capture(),
+      businessId: 'business-1',
+      membershipId: 'employee-1',
+      pin: '1234',
+      allowFlexible: true,
+    );
+    expect(record.workDate, '2026-12-04');
+
+    // 02:00 Asia/Aden next day (23:00 UTC).
+    now = DateTime.utc(2026, 12, 4, 23, 0);
+    final closed = await repository.checkOut(
+      lease: fence.capture(),
+      businessId: 'business-1',
+      membershipId: 'employee-1',
+      attendanceRecordId: record.id,
+      pin: '1234',
+    );
+    expect(closed.workDate, '2026-12-04');
+  });
 }

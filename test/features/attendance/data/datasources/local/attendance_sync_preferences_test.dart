@@ -164,4 +164,93 @@ void main() {
     );
     expect(disabled.excludedMembershipIds, {'emp-a', 'emp-b'});
   });
+
+  test(
+    'persists FlexiblePeriodMetadata isolated by owner, business, and record',
+    () async {
+      final preferences = AttendanceSyncPreferences.platform();
+      final expected = DateTime.utc(2026, 12, 26, 17, 0, 0);
+
+      await preferences.saveFlexiblePeriodMetadata(
+        ownerUserId: 'owner-a',
+        businessId: 'biz-1',
+        attendanceRecordId: 'rec-1',
+        metadata: FlexiblePeriodMetadata(expectedCheckOutAt: expected),
+      );
+
+      final loaded = await preferences.loadFlexiblePeriodMetadata(
+        ownerUserId: 'owner-a',
+        businessId: 'biz-1',
+        attendanceRecordId: 'rec-1',
+      );
+      expect(loaded, isNotNull);
+      expect(loaded!.expectedCheckOutAt, expected);
+      expect(loaded.reminderSkipped, isFalse);
+
+      // Different owner, business, or record remains isolated.
+      expect(
+        await preferences.loadFlexiblePeriodMetadata(
+          ownerUserId: 'owner-b',
+          businessId: 'biz-1',
+          attendanceRecordId: 'rec-1',
+        ),
+        isNull,
+      );
+      expect(
+        await preferences.loadFlexiblePeriodMetadata(
+          ownerUserId: 'owner-a',
+          businessId: 'biz-1',
+          attendanceRecordId: 'rec-2',
+        ),
+        isNull,
+      );
+
+      // Extend & skip update cleanly, and remove clears it.
+      final extended = expected.add(const Duration(hours: 2));
+      await preferences.saveFlexiblePeriodMetadata(
+        ownerUserId: 'owner-a',
+        businessId: 'biz-1',
+        attendanceRecordId: 'rec-1',
+        metadata: loaded.copyWith(
+          expectedCheckOutAt: extended,
+          reminderSkipped: true,
+        ),
+      );
+      final updated = await preferences.loadFlexiblePeriodMetadata(
+        ownerUserId: 'owner-a',
+        businessId: 'biz-1',
+        attendanceRecordId: 'rec-1',
+      );
+      expect(updated!.expectedCheckOutAt, extended);
+      expect(updated.reminderSkipped, isTrue);
+
+      await preferences.removeFlexiblePeriodMetadata(
+        ownerUserId: 'owner-a',
+        businessId: 'biz-1',
+        attendanceRecordId: 'rec-1',
+      );
+      expect(
+        await preferences.loadFlexiblePeriodMetadata(
+          ownerUserId: 'owner-a',
+          businessId: 'biz-1',
+          attendanceRecordId: 'rec-1',
+        ),
+        isNull,
+      );
+    },
+  );
+
+  test('corrupted FlexiblePeriodMetadata JSON returns null safely', () async {
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      'attendance.flexible.period.owner-a.biz-1.rec-bad': '{invalid-json',
+    });
+    final preferences = AttendanceSyncPreferences.platform();
+
+    final loaded = await preferences.loadFlexiblePeriodMetadata(
+      ownerUserId: 'owner-a',
+      businessId: 'biz-1',
+      attendanceRecordId: 'rec-bad',
+    );
+    expect(loaded, isNull);
+  });
 }

@@ -15,6 +15,7 @@ final class AttendanceLocalContext {
     required List<String> employeeRoles,
     required List<EmployeeWorkScheduleRecord> schedules,
     required List<EmployeeLeaveRecord> leaves,
+    this.hasAnyEffectiveSchedule = false,
   }) : actorRoles = List.unmodifiable(actorRoles),
        employeeRoles = List.unmodifiable(employeeRoles),
        schedules = List.unmodifiable(schedules),
@@ -29,6 +30,7 @@ final class AttendanceLocalContext {
 
   final List<EmployeeWorkScheduleRecord> schedules;
   final List<EmployeeLeaveRecord> leaves;
+  final bool hasAnyEffectiveSchedule;
 }
 
 final class AttendanceContextLocalDataSource {
@@ -163,6 +165,22 @@ final class AttendanceContextLocalDataSource {
 
       lease.ensureCurrent();
 
+      final anyEffectiveSchedule =
+          await (_database.select(_database.employeeWorkScheduleRecords)
+                ..where(
+                  (row) =>
+                      row.ownerUserId.equals(lease.ownerUserId) &
+                      row.businessMembershipId.equals(employeeMembershipId) &
+                      row.businessLocationId.equals(location.locationId) &
+                      row.effectiveFrom.isSmallerOrEqualValue(workDate) &
+                      (row.effectiveTo.isNull() |
+                          row.effectiveTo.isBiggerOrEqualValue(workDate)),
+                )
+                ..limit(1))
+              .getSingleOrNull();
+
+      lease.ensureCurrent();
+
       final leaves =
           await (_database.select(_database.employeeLeaveRecords)..where(
                 (row) =>
@@ -184,6 +202,7 @@ final class AttendanceContextLocalDataSource {
         employeeRoles: _decodeRoles(employee.roleCodesJson),
         schedules: schedules,
         leaves: leaves,
+        hasAnyEffectiveSchedule: anyEffectiveSchedule != null,
       );
     });
 

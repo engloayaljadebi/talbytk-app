@@ -200,6 +200,7 @@ final attendanceKioskControllerProvider =
         pinManagementHelper: ref.watch(attendancePinManagementHelperProvider),
         autoSyncDriver: ref.read(attendanceAutoSyncDriverProvider),
         autoCheckOutService: ref.watch(attendanceAutoCheckOutServiceProvider),
+        preferences: ref.watch(attendanceSyncPreferencesProvider),
         readCurrentUser: () => ref.read(authProvider).state.user,
         readLoadedBusinesses: () =>
             ref.read(businessControllerProvider).state.businesses,

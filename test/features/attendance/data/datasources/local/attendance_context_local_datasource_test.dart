@@ -261,4 +261,40 @@ void main() {
 
     await expectLater(load(workDate: '2026-02-30'), throwsArgumentError);
   });
+
+  test('hasAnyEffectiveSchedule is false when no schedule exists', () async {
+    await seed();
+    await db.delete(db.employeeWorkScheduleRecords).go();
+
+    final context = await load();
+
+    expect(context.schedules, isEmpty);
+    expect(context.hasAnyEffectiveSchedule, isFalse);
+  });
+
+  test(
+    'hasAnyEffectiveSchedule is true on unscheduled weekday when another weekday is scheduled',
+    () async {
+      await seed();
+
+      // Seeded schedule is Friday (weekday 5); load Saturday (2026-12-05).
+      final context = await load(workDate: '2026-12-05');
+
+      expect(context.schedules, isEmpty);
+      expect(context.hasAnyEffectiveSchedule, isTrue);
+    },
+  );
+
+  test('hasAnyEffectiveSchedule is false when schedule has expired', () async {
+    await seed();
+    await db.customStatement(
+      "UPDATE employee_work_schedule_records SET effective_to = '2026-12-31';",
+    );
+
+    // Seeded schedule ends on 2026-12-31; check 2027-01-01 (Friday).
+    final context = await load(workDate: '2027-01-01');
+
+    expect(context.schedules, isEmpty);
+    expect(context.hasAnyEffectiveSchedule, isFalse);
+  });
 }
