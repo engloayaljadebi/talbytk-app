@@ -23,10 +23,12 @@
 import 'package:flutter/material.dart';
 import 'package:talbytk/core/widgets/order_reference_number.dart';
 import 'package:talbytk/features/orders/presentation/widgets/order_business_identity_section.dart';
+import 'package:talbytk/core/theme/app_colors.dart';
+import 'package:talbytk/core/theme/app_radius.dart';
+import 'package:talbytk/core/theme/app_shadows.dart';
 import 'package:talbytk/core/theme/app_spacing.dart';
 import 'package:talbytk/core/theme/app_text_styles.dart';
 import 'package:talbytk/core/widgets/app_card.dart';
-import 'package:talbytk/core/theme/app_radius.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../order_response_comparison/presentation/pages/order_response_comparison_page.dart';
@@ -52,6 +54,10 @@ class OrderDetailsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final controller = ref.watch(ordersProvider);
     final colors = Theme.of(context).colorScheme;
+    final isDark = colors.brightness == Brightness.dark;
+    final canvasColor = isDark
+        ? colors.surfaceContainerLowest
+        : AppColors.surface;
 
     // قراءة النسخة الأحدث من الطلبية الموجودة داخل الحالة.
     final OrderEntity currentOrder =
@@ -63,12 +69,12 @@ class OrderDetailsPage extends ConsumerWidget {
     );
 
     return Scaffold(
-      backgroundColor: colors.surfaceContainerLowest,
+      backgroundColor: canvasColor,
       appBar: AppBar(
         title: const Text('تفاصيل الطلبية'),
         centerTitle: true,
-        backgroundColor: colors.surfaceContainerLowest,
-        foregroundColor: colors.onSurface,
+        backgroundColor: canvasColor,
+        foregroundColor: isDark ? colors.onSurface : AppColors.textPrimary,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
       ),
@@ -170,8 +176,11 @@ class _OrderHeaderCard extends StatelessWidget {
     final OrderAggregateStatus status = order.aggregateStatus;
 
     return AppCard(
-      color: colors.surface,
-      radius: AppRadius.xl,
+      color: colors.brightness == Brightness.dark
+          ? colors.surface
+          : AppColors.surfaceElevated,
+      radius: AppRadius.card,
+      shadows: colors.brightness == Brightness.dark ? null : AppShadows.card,
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.lgPlus,
         AppSpacing.lgPlus,

@@ -1,26 +1,24 @@
 import 'package:flutter/material.dart';
-import 'package:talbytk/core/widgets/order_reference_number.dart';
-import 'package:talbytk/features/orders/presentation/widgets/order_business_identity_section.dart';
-import 'package:talbytk/core/theme/app_text_styles.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+import 'package:talbytk/core/theme/app_colors.dart';
 import 'package:talbytk/core/theme/app_radius.dart';
 import 'package:talbytk/core/theme/app_shadows.dart';
 import 'package:talbytk/core/theme/app_spacing.dart';
-import 'package:talbytk/core/widgets/app_card.dart';
+import 'package:talbytk/core/theme/app_text_styles.dart';
 import 'package:talbytk/core/widgets/app_empty_state.dart';
 import 'package:talbytk/core/widgets/app_status_badge.dart';
+import 'package:talbytk/core/widgets/order_reference_number.dart';
+import 'package:talbytk/features/orders/presentation/widgets/order_business_identity_section.dart';
 
 import '../../../business/presentation/providers/business_provider.dart';
 import '../../../received_orders/presentation/pages/received_orders_page.dart';
-
 import '../../domain/entities/orders_entity.dart';
 import '../extensions/order_status_presentation.dart';
-import '../providers/orders_provider.dart';
 import '../providers/order_delivery_status_provider.dart';
-import '../widgets/order_delivery_badge.dart';
-import '../widgets/order_card_surface.dart';
+import '../providers/orders_provider.dart';
 import '../widgets/order_card_skeleton.dart';
+import '../widgets/order_card_surface.dart';
+import '../widgets/order_delivery_badge.dart';
 import 'order_details_page.dart';
 
 class OrdersPage extends ConsumerStatefulWidget {
@@ -58,8 +56,7 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
     final controller = ref.watch(ordersProvider);
     final state = controller.state;
     final deliveryOperations = ref.watch(orderDeliveryOperationsProvider);
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final colors = Theme.of(context).colorScheme;
 
     final Widget body;
 
@@ -84,7 +81,9 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
         onRefresh: controller.loadOrders,
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final horizontalPadding = constraints.maxWidth >= 700 ? 24.0 : 16.0;
+            final horizontalPadding = constraints.maxWidth >= 700
+                ? AppSpacing.xl
+                : AppSpacing.section;
 
             final showFooter =
                 state.hasMoreOrders ||
@@ -95,12 +94,13 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: EdgeInsets.fromLTRB(
                 horizontalPadding,
-                AppSpacing.lg,
+                AppSpacing.md,
                 horizontalPadding,
                 108,
               ),
               itemCount: state.orders.length + (showFooter ? 1 : 0),
-              separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
+              separatorBuilder: (_, _) =>
+                  const SizedBox(height: AppSpacing.mdPlus),
               itemBuilder: (context, index) {
                 if (index == state.orders.length) {
                   if (state.isLoadingMore) {
@@ -156,88 +156,104 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
       length: 2,
       child: Scaffold(
         backgroundColor: ordersCanvasColor(colors),
-        appBar: AppBar(
-          backgroundColor: ordersCanvasColor(colors),
-          surfaceTintColor: Colors.transparent,
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          toolbarHeight: 58,
-          titleSpacing: 20,
-          title: const Text(
-            'الطلبات',
-            style: TextStyle(fontWeight: AppFontWeights.extraBold),
-          ),
-          bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(64),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                0,
-                AppSpacing.lg,
-                AppSpacing.sm,
-              ),
-              child: AppCard(
-                key: const ValueKey<String>('orders-tabs-segment'),
-                padding: const EdgeInsets.all(AppSpacing.xs),
-                color: colors.surface,
-                radius: AppRadius.card,
-                shadows: AppShadows.card,
-                child: TabBar(
-                  dividerColor: Colors.transparent,
-                  indicatorSize: TabBarIndicatorSize.tab,
-                  indicatorPadding: EdgeInsets.zero,
-                  indicator: BoxDecoration(
-                    color: colors.primaryContainer,
-                    borderRadius: BorderRadius.circular(AppRadius.tab),
-                  ),
-                  labelColor: colors.onPrimaryContainer,
-                  unselectedLabelColor: colors.onSurfaceVariant,
-                  labelStyle: const TextStyle(
-                    fontWeight: AppFontWeights.extraBold,
-                  ),
-                  unselectedLabelStyle: const TextStyle(
-                    fontWeight: AppFontWeights.semiBold,
-                  ),
-                  tabs: const [
-                    Tab(
-                      key: ValueKey<String>('orders-sent-tab'),
-                      height: 48,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.outbox_outlined, size: 18),
-                          SizedBox(width: 7),
-                          Flexible(child: Text('المرسلة')),
-                        ],
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(
+                  AppSpacing.section,
+                  AppSpacing.md,
+                  AppSpacing.section,
+                  AppSpacing.md,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'الطلبات',
+                        style: AppTextStyles.headlineLarge.copyWith(
+                          color: AppColors.textPrimary,
+                        ),
                       ),
                     ),
-                    Tab(
-                      key: ValueKey<String>('orders-received-tab'),
-                      height: 48,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.move_to_inbox_outlined, size: 18),
-                          SizedBox(width: 7),
-                          Flexible(child: Text('المستلمة')),
-                        ],
+                    DecoratedBox(
+                      decoration: const BoxDecoration(
+                        color: AppColors.surfaceElevated,
+                        shape: BoxShape.circle,
+                        boxShadow: AppShadows.iconBadge,
+                      ),
+                      child: IconButton(
+                        tooltip: 'تحديث طلباتي',
+                        constraints: const BoxConstraints.tightFor(
+                          width: 44,
+                          height: 44,
+                        ),
+                        padding: EdgeInsets.zero,
+                        onPressed:
+                            state.isLoading ? null : controller.loadOrders,
+                        icon: const Icon(
+                          Icons.refresh_rounded,
+                          color: AppColors.textPrimary,
+                          size: 22,
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
-            ),
+              Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(
+                  AppSpacing.section,
+                  0,
+                  AppSpacing.section,
+                  AppSpacing.sm,
+                ),
+                child: Container(
+                  key: const ValueKey<String>('orders-tabs-segment'),
+                  padding: const EdgeInsets.all(AppSpacing.xs),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceMuted,
+                    borderRadius: BorderRadius.circular(AppRadius.tab),
+                  ),
+                  child: TabBar(
+                    dividerColor: Colors.transparent,
+                    indicatorSize: TabBarIndicatorSize.tab,
+                    indicatorPadding: EdgeInsets.zero,
+                    indicator: BoxDecoration(
+                      color: AppColors.surfaceElevated,
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                      boxShadow: AppShadows.button,
+                    ),
+                    labelColor: AppColors.textPrimary,
+                    unselectedLabelColor: AppColors.textMuted,
+                    labelStyle: AppTextStyles.labelLarge,
+                    unselectedLabelStyle: AppTextStyles.labelLarge.copyWith(
+                      fontWeight: AppFontWeights.medium,
+                    ),
+                    tabs: const [
+                      Tab(
+                        key: ValueKey<String>('orders-sent-tab'),
+                        height: 44,
+                        child: Text('المرسلة'),
+                      ),
+                      Tab(
+                        key: ValueKey<String>('orders-received-tab'),
+                        height: 44,
+                        child: Text('المستلمة'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Expanded(
+                child: TabBarView(
+                  children: [body, const _ReceivedOrdersCenterTab()],
+                ),
+              ),
+            ],
           ),
-          actions: [
-            IconButton(
-              tooltip: 'تحديث طلباتي',
-              onPressed: state.isLoading ? null : controller.loadOrders,
-              icon: const Icon(Icons.refresh_rounded),
-            ),
-            const SizedBox(width: 6),
-          ],
         ),
-        body: TabBarView(children: [body, const _ReceivedOrdersCenterTab()]),
       ),
     );
   }
@@ -275,11 +291,8 @@ class _ReceivedOrdersCenterTabState
   @override
   Widget build(BuildContext context) {
     final businessController = ref.watch(businessControllerProvider);
-
     final businessState = businessController.state;
     final businesses = businessState.businesses;
-
-    final colors = Theme.of(context).colorScheme;
 
     if (businesses.isEmpty) {
       return _OrdersMessage(
@@ -305,19 +318,20 @@ class _ReceivedOrdersCenterTabState
       children: [
         Container(
           width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.smPlus,
-            AppSpacing.lg,
-            AppSpacing.smPlus,
+          margin: const EdgeInsetsDirectional.fromSTEB(
+            AppSpacing.section,
+            AppSpacing.sm,
+            AppSpacing.section,
+            AppSpacing.xs,
+          ),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.xs,
           ),
           decoration: BoxDecoration(
-            color: colors.surface,
-            border: Border(
-              bottom: BorderSide(
-                color: colors.outlineVariant.withValues(alpha: 0.45),
-              ),
-            ),
+            color: AppColors.surfaceElevated,
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            boxShadow: AppShadows.button,
           ),
           child: businesses.length > 1
               ? DropdownButtonHideUnderline(
@@ -327,20 +341,30 @@ class _ReceivedOrdersCenterTabState
                     ),
                     value: selectedBusinessId,
                     isExpanded: true,
-                    icon: const Icon(Icons.keyboard_arrow_down_rounded),
+                    icon: const Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      color: AppColors.textPrimary,
+                    ),
                     items: businesses
                         .map(
                           (business) => DropdownMenuItem<String>(
                             value: business.id,
                             child: Row(
                               children: [
-                                const Icon(Icons.storefront_outlined, size: 19),
-                                const SizedBox(width: 8),
+                                const Icon(
+                                  Icons.storefront_outlined,
+                                  size: 19,
+                                  color: AppColors.textPrimary,
+                                ),
+                                const SizedBox(width: AppSpacing.sm),
                                 Expanded(
                                   child: Text(
                                     business.name,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
+                                    style: AppTextStyles.titleSmall.copyWith(
+                                      color: AppColors.textPrimary,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -359,21 +383,31 @@ class _ReceivedOrdersCenterTabState
                     },
                   ),
                 )
-              : Row(
-                  children: [
-                    const Icon(Icons.storefront_outlined, size: 19),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        selectedBusiness.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: AppFontWeights.bold,
+              : Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: AppSpacing.xs,
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.storefront_outlined,
+                        size: 19,
+                        color: AppColors.textPrimary,
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: Text(
+                          selectedBusiness.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.titleSmall.copyWith(
+                            color: AppColors.textPrimary,
+                            fontWeight: AppFontWeights.bold,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
         ),
         Expanded(
@@ -403,8 +437,6 @@ class _OrderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
     final OrderAggregateStatus status = order.aggregateStatus;
 
     return OrderCardSurface(
@@ -412,30 +444,44 @@ class _OrderCard extends StatelessWidget {
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(
-                child: _OrderTopSection(
-                  order: order,
-                  status: status,
-                  deliveryStatus: deliveryStatus,
-                ),
+              _OrderTopSection(
+                order: order,
+                status: status,
+                deliveryStatus: deliveryStatus,
               ),
-              const SizedBox(width: 12),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: colors.primaryContainer,
-                  shape: BoxShape.circle,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(7),
-                  child: Icon(
-                    Icons.chevron_right_rounded,
-                    textDirection: Directionality.of(context),
-                    color: colors.onPrimaryContainer,
-                    semanticLabel: 'عرض التفاصيل',
+              const SizedBox(height: AppSpacing.md),
+              Row(
+                children: [
+                  Expanded(
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: OrderDeliveryBadge(status: deliveryStatus),
+                    ),
                   ),
-                ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'عرض التفاصيل',
+                        style: AppTextStyles.labelLarge.copyWith(
+                          color: AppColors.primary,
+                          fontWeight: AppFontWeights.bold,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.micro),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 18,
+                        textDirection: Directionality.of(context),
+                        color: AppColors.primary,
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),
@@ -458,55 +504,95 @@ class _OrderTopSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final isSent = deliveryStatus == OrderDeliveryStatus.sent;
+    final showProgress = isSent && !status.isTerminalWithoutCompletion;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        OrderReferenceNumber(
-          orderNumber: order.orderNumber,
-          awaitingSync: deliveryStatus != OrderDeliveryStatus.sent,
-        ),
-        const SizedBox(height: 8),
-        OrderBusinessIdentitySection(order: order, compact: true),
-        const SizedBox(height: 8),
-        Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: AppSpacing.md,
-          runSpacing: AppSpacing.sm,
+        Row(
           children: [
-            if (deliveryStatus == OrderDeliveryStatus.sent)
-              _OrderStatusBadge(status: status),
-            OrderDeliveryBadge(status: deliveryStatus),
+            if (isSent)
+              Flexible(child: _OrderStatusBadge(status: status))
+            else
+              const Spacer(),
+            if (isSent) const SizedBox(width: AppSpacing.sm),
             Text(
               _formatDate(order.createdAt),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: colors.onSurfaceVariant,
+              style: AppTextStyles.bodySmall.copyWith(
+                color: AppColors.textMuted,
               ),
             ),
           ],
         ),
-        const SizedBox(height: 8),
-        Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: AppSpacing.md,
-          runSpacing: AppSpacing.xs,
+        const SizedBox(height: AppSpacing.smPlus),
+        OrderReferenceNumber(
+          orderNumber: order.orderNumber,
+          awaitingSync: !isSent,
+        ),
+        const SizedBox(height: AppSpacing.smPlus),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
           children: [
+            Expanded(
+              child: Text(
+                '${_formatPrice(order.totalPrice)} ر.ي',
+                style: AppTextStyles.headlineSmall.copyWith(
+                  color: AppColors.textPrimary,
+                  fontWeight: AppFontWeights.bold,
+                ),
+              ),
+            ),
             Text(
               '${order.items.length} صنف',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
-            ),
-            Text(
-              '${_formatPrice(order.totalPrice)} ر.ي',
-              style: theme.textTheme.labelLarge?.copyWith(
-                fontWeight: AppFontWeights.bold,
+              style: AppTextStyles.bodySmall.copyWith(
+                color: AppColors.textMuted,
               ),
             ),
           ],
         ),
+        if (showProgress) ...[
+          const SizedBox(height: AppSpacing.md),
+          _SentOrderProgressBar(status: status),
+        ],
+        const SizedBox(height: AppSpacing.md),
+        OrderBusinessIdentitySection(order: order, compact: true),
+      ],
+    );
+  }
+}
+
+class _SentOrderProgressBar extends StatelessWidget {
+  const _SentOrderProgressBar({required this.status});
+
+  final OrderAggregateStatus status;
+
+  static const int _totalSteps = 5;
+
+  int get _activeSteps {
+    final index = status.progressIndex;
+    if (index < 0) return 0;
+    return (index + 1).clamp(1, _totalSteps);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final active = _activeSteps;
+    return Row(
+      children: [
+        for (var i = 0; i < _totalSteps; i++) ...[
+          if (i > 0) const SizedBox(width: AppSpacing.xs),
+          Expanded(
+            child: Container(
+              height: 4,
+              decoration: BoxDecoration(
+                color: i < active ? AppColors.primary : AppColors.surfaceMuted,
+                borderRadius: BorderRadius.circular(AppRadius.full),
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -523,7 +609,7 @@ class _OrderStatusBadge extends StatelessWidget {
       label: status.label,
       icon: Icons.circle,
       foregroundColor: status.color,
-      backgroundColor: status.color.withValues(alpha: 0.09),
+      backgroundColor: status.color.withValues(alpha: 0.1),
       compact: true,
     );
   }
