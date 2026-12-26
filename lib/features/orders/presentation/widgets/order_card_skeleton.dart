@@ -48,7 +48,9 @@ final class OrderCardsSkeleton extends StatelessWidget {
           builder: (context, constraints) {
             final horizontalPadding = !isReceived && constraints.maxWidth >= 700
                 ? AppSpacing.xl
-                : AppSpacing.lg;
+                : isReceived
+                ? AppSpacing.lg
+                : AppSpacing.section;
             final itemCount = cardCount + (isReceived ? 1 : 0);
 
             return ListView.separated(
@@ -67,13 +69,13 @@ final class OrderCardsSkeleton extends StatelessWidget {
                     )
                   : EdgeInsets.fromLTRB(
                       horizontalPadding,
-                      AppSpacing.lg,
+                      AppSpacing.md,
                       horizontalPadding,
                       108,
                     ),
               itemCount: itemCount,
               separatorBuilder: (_, _) =>
-                  SizedBox(height: isReceived ? AppSpacing.sm : AppSpacing.md),
+                  SizedBox(height: isReceived ? AppSpacing.sm : AppSpacing.mdPlus),
               itemBuilder: (context, index) {
                 if (isReceived && index == 0) {
                   return Center(
@@ -115,76 +117,67 @@ final class _SentOrderCardSkeleton extends StatelessWidget {
     return OrderCardSurface(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const _OrderReferenceSkeleton(),
-                  const SizedBox(height: 8),
-                  _BusinessIdentitySkeleton(
-                    backgroundColor: colors.surfaceContainerHighest.withValues(
-                      alpha: 0.35,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: AppSpacing.md,
-                    runSpacing: AppSpacing.sm,
-                    children: [
-                      SkeletonBlock(
-                        width: 120,
-                        height: 24,
-                        borderRadius: BorderRadius.circular(AppRadius.tab),
-                      ),
-                      SkeletonBlock(
-                        width: 32,
-                        height: 24,
-                        borderRadius: BorderRadius.circular(AppRadius.tab),
-                      ),
-                      SkeletonBlock(
-                        width: 112,
-                        height: _lineHeight(
-                          context,
-                          Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
+            Row(
+              children: [
+                SkeletonBlock(
+                  width: 120,
+                  height: 24,
+                  borderRadius: BorderRadius.circular(AppRadius.tab),
+                ),
+                const Spacer(),
+                SkeletonBlock(
+                  width: 100,
+                  height: _lineHeight(context, theme.textTheme.bodySmall),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.smPlus),
+            const _OrderReferenceSkeleton(),
+            const SizedBox(height: AppSpacing.smPlus),
+            Row(
+              children: const [
+                SkeletonBlock(width: 96, height: 22),
+                Spacer(),
+                SkeletonBlock(width: 48, height: 14),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Row(
+              children: [
+                for (var i = 0; i < 5; i++) ...[
+                  if (i > 0) const SizedBox(width: AppSpacing.xs),
+                  Expanded(
                     child: SkeletonBlock(
-                      width: 64,
-                      height: _lineHeight(
-                        context,
-                        Theme.of(context).textTheme.bodySmall,
-                      ),
+                      width: double.infinity,
+                      height: 4,
+                      borderRadius: BorderRadius.circular(AppRadius.full),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: AppSpacing.md,
-                    runSpacing: AppSpacing.xs,
-                    children: const [
-                      SkeletonBlock(width: 48, height: 14),
-                      SkeletonBlock(width: 88, height: 16),
-                    ],
                   ),
                 ],
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+            _BusinessIdentitySkeleton(
+              backgroundColor: colors.surfaceContainerHighest.withValues(
+                alpha: 0.35,
               ),
             ),
-            const SizedBox(width: 12),
-            SkeletonBlock(
-              width: 38,
-              height: 38,
-              borderRadius: BorderRadius.circular(AppRadius.full),
-              color: colors.primaryContainer,
+            const SizedBox(height: AppSpacing.md),
+            Row(
+              children: [
+                SkeletonBlock(
+                  width: 32,
+                  height: 30,
+                  borderRadius: BorderRadius.circular(AppRadius.tab),
+                ),
+                const Spacer(),
+                const SkeletonBlock(width: 92, height: 18),
+              ],
             ),
+            const SizedBox(height: 16),
           ],
         ),
       ),
@@ -405,10 +398,10 @@ final class _BusinessIdentitySkeleton extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.sm),
+      padding: const EdgeInsets.all(AppSpacing.smPlus),
       decoration: BoxDecoration(
         color: backgroundColor,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

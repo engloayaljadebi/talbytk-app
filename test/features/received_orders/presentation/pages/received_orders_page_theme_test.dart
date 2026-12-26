@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:talbytk/core/theme/app_colors.dart';
 import 'package:talbytk/core/theme/app_theme.dart';
 import 'package:talbytk/core/widgets/app_widgets.dart';
 import 'package:talbytk/features/orders/presentation/widgets/order_card_surface.dart';
@@ -112,24 +113,20 @@ void main() {
       await tester.pumpAndSettle();
 
       final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
-      final theme = AppTheme.light;
-      expect(
-        scaffold.backgroundColor,
-        equals(theme.colorScheme.surfaceContainer),
-      );
+      expect(scaffold.backgroundColor, equals(AppColors.surface));
 
-      final cardInk = tester.widget<Ink>(
+      final cardBox = tester.widget<DecoratedBox>(
         find
             .descendant(
               of: find.byType(OrderCardSurface),
-              matching: find.byType(Ink),
+              matching: find.byType(DecoratedBox),
             )
             .first,
       );
-      final gradient =
-          (cardInk.decoration as BoxDecoration).gradient! as LinearGradient;
-      expect(gradient.colors.first, equals(theme.colorScheme.surface));
-      expect(gradient.colors.last, isNot(equals(gradient.colors.first)));
+      expect(
+        (cardBox.decoration as BoxDecoration).color,
+        equals(AppColors.surfaceElevated),
+      );
 
       expect(find.text('مقدم الطلب: متجر تجريبي'), findsOneWidget);
       expect(find.text('المحافظة: صنعاء'), findsOneWidget);
@@ -182,21 +179,18 @@ void main() {
         equals(darkTheme.colorScheme.surfaceContainer),
       );
 
-      final cardInk = tester.widget<Ink>(
+      final cardBox = tester.widget<DecoratedBox>(
         find
             .descendant(
               of: find.byType(OrderCardSurface),
-              matching: find.byType(Ink),
+              matching: find.byType(DecoratedBox),
             )
             .first,
       );
-      final gradient =
-          (cardInk.decoration as BoxDecoration).gradient! as LinearGradient;
       expect(
-        gradient.colors.first,
+        (cardBox.decoration as BoxDecoration).color,
         equals(darkTheme.colorScheme.surfaceContainerHigh),
       );
-      expect(gradient.colors.last, isNot(equals(gradient.colors.first)));
 
       expect(find.text('الطلبات'), findsOneWidget);
       expect(find.text('الطلبات المستلمة'), findsOneWidget);
@@ -238,12 +232,9 @@ void main() {
         find.byType(ColoredBox),
       );
       final embeddedCanvas = coloredBoxes.firstWhere(
-        (box) => box.color == AppTheme.light.colorScheme.surfaceContainer,
+        (box) => box.color == AppColors.surface,
       );
-      expect(
-        embeddedCanvas.color,
-        equals(AppTheme.light.colorScheme.surfaceContainer),
-      );
+      expect(embeddedCanvas.color, equals(AppColors.surface));
     });
 
     for (final (width, brightness, unit) in [
