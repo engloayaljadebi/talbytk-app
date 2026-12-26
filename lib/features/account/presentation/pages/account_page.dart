@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_shadows.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../business/domain/entities/business_entity.dart';
@@ -192,169 +193,172 @@ class _AccountPageState extends ConsumerState<AccountPage> {
         : AccountType.unknown;
     final headerBusinessName = selectedBusiness?.name ?? widget.businessName;
 
-    final colors = Theme.of(context).colorScheme;
-
     return Scaffold(
-      backgroundColor: colors.surfaceContainer,
-      appBar: AppBar(
-        title: Text(
-          'حسابي',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-            fontWeight: AppFontWeights.extraBold,
-          ),
-        ),
-        centerTitle: false,
-        titleSpacing: 18,
-        backgroundColor: colors.surface,
-        foregroundColor: colors.onSurface,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        surfaceTintColor: Colors.transparent,
-        actions: [
-          IconButton(
-            tooltip: 'الإشعارات',
-            onPressed: () => _executeOrNotify(
-              context,
-              widget.onOpenNotifications,
-              'الإشعارات',
-            ),
-            icon: const Icon(Icons.notifications_none_rounded),
-          ),
-          PopupMenuButton<String>(
-            tooltip: 'خيارات الحساب',
-            icon: const Icon(Icons.more_horiz_rounded),
-            onSelected: (value) {
-              if (value == 'settings') {
-                _executeOrNotify(
-                  context,
-                  widget.onOpenSettings,
-                  'إعدادات التطبيق',
-                );
-              } else if (value == 'edit' && selectedBusiness != null) {
-                _openBusinessProfileSettings(selectedBusiness);
-              } else if (value == 'location' && selectedBusiness != null) {
-                Navigator.of(context).push<Object?>(
-                  MaterialPageRoute<Object?>(
-                    builder: (_) => BusinessLocationPage(
-                      businessId: selectedBusiness.id,
-                      businessName: selectedBusiness.name,
-                    ),
-                  ),
-                );
-              } else if (value == 'logout') {
-                _executeOrNotify(context, widget.onLogout, 'تسجيل الخروج');
-              }
-            },
-            itemBuilder: (context) => [
-              if (selectedBusiness != null)
-                const PopupMenuItem(
-                  value: 'edit',
-                  child: Text('تعديل بيانات النشاط'),
-                ),
-              if (selectedBusiness != null)
-                const PopupMenuItem(
-                  value: 'location',
-                  child: Text('موقع النشاط'),
-                ),
-              const PopupMenuItem(
-                value: 'settings',
-                child: Text('إعدادات التطبيق'),
-              ),
-              const PopupMenuItem(value: 'logout', child: Text('تسجيل الخروج')),
-            ],
-          ),
-          const SizedBox(width: 6),
-        ],
-      ),
+      backgroundColor: AppColors.surface,
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
+            AppSpacing.section,
             AppSpacing.md,
-            AppSpacing.lg,
+            AppSpacing.section,
             AppSpacing.xxl,
           ),
           children: [
-            if (businesses.length > 1)
-              AppCard(
-                margin: const EdgeInsets.only(bottom: AppSpacing.md),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md,
-                  vertical: AppSpacing.compact,
-                ),
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<String>(
-                    value: _selectedBusinessId,
-                    isExpanded: true,
-                    icon: const Icon(Icons.keyboard_arrow_down_rounded),
-                    hint: const Text('اختر النشاط'),
-                    items: businesses
-                        .map(
-                          (business) => DropdownMenuItem<String>(
-                            value: business.id,
-                            child: Text(
-                              business.name,
-                              overflow: TextOverflow.ellipsis,
-                              maxLines: 1,
-                            ),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (value) {
-                      if (value != null) {
-                        setState(() => _selectedBusinessId = value);
-                      }
-                    },
+            _AccountTopHeader(
+              onNotifications: () => _executeOrNotify(
+                context,
+                widget.onOpenNotifications,
+                'الإشعارات',
+              ),
+              menuItems: [
+                if (selectedBusiness != null)
+                  const PopupMenuItem(
+                    value: 'edit',
+                    child: Text('تعديل بيانات النشاط'),
                   ),
+                if (selectedBusiness != null)
+                  const PopupMenuItem(
+                    value: 'location',
+                    child: Text('موقع النشاط'),
+                  ),
+                const PopupMenuItem(
+                  value: 'settings',
+                  child: Text('إعدادات التطبيق'),
                 ),
-              ),
-            if (selectedBusiness != null && canManageSupplier)
-              _SupplierProfileHeader(
-                business: selectedBusiness,
-                productCount: productList.length,
-                availableCount: productList
-                    .where((product) => product.isAvailable)
-                    .length,
-                orderCount: orderList.length,
-                accountDisplayName: displayName,
-                accountUsername: user?.username.trim(),
-                onEdit: () => _openBusinessProfileSettings(selectedBusiness),
-              )
-            else
-              _ProfileCard(
-                displayName: displayName,
-                username: user?.username.trim(),
-                businessName: headerBusinessName,
-                onEdit: () => selectedBusiness != null
-                    ? _openBusinessProfileSettings(selectedBusiness)
-                    : _executeOrNotify(
-                        context,
-                        widget.onEditProfile,
-                        'تعديل البيانات',
+                const PopupMenuItem(
+                  value: 'logout',
+                  child: Text('تسجيل الخروج'),
+                ),
+              ],
+              onMenuSelected: (value) {
+                if (value == 'settings') {
+                  _executeOrNotify(
+                    context,
+                    widget.onOpenSettings,
+                    'إعدادات التطبيق',
+                  );
+                } else if (value == 'edit' && selectedBusiness != null) {
+                  _openBusinessProfileSettings(selectedBusiness);
+                } else if (value == 'location' && selectedBusiness != null) {
+                  Navigator.of(context).push<Object?>(
+                    MaterialPageRoute<Object?>(
+                      builder: (_) => BusinessLocationPage(
+                        businessId: selectedBusiness.id,
+                        businessName: selectedBusiness.name,
                       ),
+                    ),
+                  );
+                } else if (value == 'logout') {
+                  _executeOrNotify(context, widget.onLogout, 'تسجيل الخروج');
+                }
+              },
+            ),
+            const SizedBox(height: AppSpacing.md),
+            AppCard(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              color: AppColors.surfaceElevated,
+              radius: AppRadius.card,
+              shadows: AppShadows.card,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (businesses.length > 1) ...[
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md,
+                        vertical: AppSpacing.xs,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceSubtle,
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                      ),
+                      child: DropdownButtonHideUnderline(
+                        child: DropdownButton<String>(
+                          value: _selectedBusinessId,
+                          isExpanded: true,
+                          isDense: true,
+                          icon: const Icon(
+                            Icons.keyboard_arrow_down_rounded,
+                            color: AppColors.textPrimary,
+                          ),
+                          hint: const Text('اختر النشاط'),
+                          items: businesses
+                              .map(
+                                (business) => DropdownMenuItem<String>(
+                                  value: business.id,
+                                  child: Text(
+                                    business.name,
+                                    overflow: TextOverflow.ellipsis,
+                                    maxLines: 1,
+                                    style: AppTextStyles.titleSmall.copyWith(
+                                      color: AppColors.textPrimary,
+                                    ),
+                                  ),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (value) {
+                            if (value != null) {
+                              setState(() => _selectedBusinessId = value);
+                            }
+                          },
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                  ],
+                  if (selectedBusiness != null && canManageSupplier)
+                    _SupplierProfileHeader(
+                      business: selectedBusiness,
+                      productCount: productList.length,
+                      availableCount: productList
+                          .where((product) => product.isAvailable)
+                          .length,
+                      orderCount: orderList.length,
+                      accountDisplayName: displayName,
+                      accountUsername: user?.username.trim(),
+                      onEdit: () =>
+                          _openBusinessProfileSettings(selectedBusiness),
+                    )
+                  else
+                    _ProfileCard(
+                      displayName: displayName,
+                      username: user?.username.trim(),
+                      businessName: headerBusinessName,
+                      onEdit: () => selectedBusiness != null
+                          ? _openBusinessProfileSettings(selectedBusiness)
+                          : _executeOrNotify(
+                              context,
+                              widget.onEditProfile,
+                              'تعديل البيانات',
+                            ),
+                    ),
+                  if (selectedBusiness != null) ...[
+                    const SizedBox(height: AppSpacing.md),
+                    const Divider(height: 1, color: AppColors.divider),
+                    const SizedBox(height: AppSpacing.xs),
+                    ReviewStatusBar(
+                      embedded: true,
+                      approval: approval,
+                      isLoading: approvalsAsync?.isLoading == true,
+                      hasError: approvalsAsync?.hasError == true,
+                      // Same behavior as before: re-query the server only.
+                      onRefresh: user == null
+                          ? null
+                          : () {
+                              final provider = accountBusinessApprovalsProvider(
+                                user.id,
+                              );
+                              if (!ref.read(provider).isLoading) {
+                                ref.invalidate(provider);
+                              }
+                            },
+                    ),
+                  ],
+                ],
               ),
-            if (selectedBusiness != null) ...[
-              const SizedBox(height: 10),
-              ReviewStatusBar(
-                approval: approval,
-                isLoading: approvalsAsync?.isLoading == true,
-                hasError: approvalsAsync?.hasError == true,
-                // Same behavior as before: re-query the server only.
-                onRefresh: user == null
-                    ? null
-                    : () {
-                        final provider = accountBusinessApprovalsProvider(
-                          user.id,
-                        );
-                        if (!ref.read(provider).isLoading) {
-                          ref.invalidate(provider);
-                        }
-                      },
-              ),
-            ],
-            const SizedBox(height: 18),
+            ),
+            const SizedBox(height: AppSpacing.section),
             if (selectedBusiness != null && canManageSupplier)
               _SupplierProfileActions(
                 onOrders: () => _openReceivedOrders(selectedBusiness),
@@ -395,56 +399,46 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                   ),
                 ],
               ),
-            const SizedBox(height: 12),
-            if (selectedBusiness != null) ...[
-              _AccountSection(
-                title: 'موقع النشاط',
-                children: [
-                  _AccountOptionTile(
-                    icon: Icons.location_on_outlined,
-                    title: 'عرض وتعديل ومشاركة الموقع',
-                    subtitle: 'الخريطة، الاتجاهات في Google Maps، والمشاركة',
-                    onTap: () {
-                      Navigator.of(context).push<Object?>(
-                        MaterialPageRoute<Object?>(
-                          builder: (_) => BusinessLocationPage(
-                            businessId: selectedBusiness.id,
-                            businessName: selectedBusiness.name,
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-            ],
-            if (effectiveKioskBusinessId != null ||
+            if (selectedBusiness != null ||
+                effectiveKioskBusinessId != null ||
                 effectiveManagerBusinessId != null) ...[
-              _AccountSection(
-                title: 'الحضور والانصراف',
-                children: [
+              const SizedBox(height: AppSpacing.section),
+              _AccountQuickShortcuts(
+                items: [
+                  if (selectedBusiness != null)
+                    _AccountShortcutItem(
+                      icon: Icons.location_on_outlined,
+                      label: 'موقع النشاط',
+                      onTap: () {
+                        Navigator.of(context).push<Object?>(
+                          MaterialPageRoute<Object?>(
+                            builder: (_) => BusinessLocationPage(
+                              businessId: selectedBusiness.id,
+                              businessName: selectedBusiness.name,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
                   if (effectiveKioskBusinessId != null)
-                    _AccountOptionTile(
+                    _AccountShortcutItem(
                       icon: Icons.badge_outlined,
-                      title: 'جهاز الحضور (Kiosk)',
-                      subtitle: 'تسجيل حضور وانصراف الموظفين بالرقم السري',
+                      label: 'جهاز الحضور (Kiosk)',
                       onTap: () =>
                           _openAttendanceKioskById(effectiveKioskBusinessId),
                     ),
                   if (effectiveManagerBusinessId != null)
-                    _AccountOptionTile(
+                    _AccountShortcutItem(
                       icon: Icons.fact_check_outlined,
-                      title: 'إدارة الحضور والسجلات',
-                      subtitle: 'السجل والمراجعة الإدارية والجداول والإجازات',
+                      label: 'إدارة الحضور والسجلات',
                       onTap: () => _openAttendanceManagementById(
                         effectiveManagerBusinessId,
                       ),
                     ),
                 ],
               ),
-              const SizedBox(height: 12),
             ],
+            const SizedBox(height: AppSpacing.section),
             if (selectedBusiness != null && canManageSupplier)
               _SupplierContentTabs(
                 products: productList,
@@ -491,12 +485,10 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                   ),
                 ],
               ),
-            const SizedBox(height: 16),
-            ExpansionTile(
+            const SizedBox(height: AppSpacing.section),
+            _AccountSection(
               key: const PageStorageKey('account-settings'),
-              title: const Text('الإعدادات'),
-              shape: const RoundedRectangleBorder(),
-              collapsedShape: const RoundedRectangleBorder(),
+              title: 'الإعدادات',
               children: [
                 _AccountOptionTile(
                   icon: Icons.notifications_none_rounded,
@@ -526,7 +518,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.lg),
             _LogoutButton(
               onPressed: () =>
                   _executeOrNotify(context, widget.onLogout, 'تسجيل الخروج'),
@@ -648,106 +640,78 @@ class _ProfileCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
     final initial = displayName.trim().isEmpty
         ? 'ط'
         : displayName.trim().characters.first;
     final cleanUsername = username?.trim();
 
-    // Compact identity row: avatar, name + business, icon-only edit action.
-    // The account type is shown once, in the account-data section below.
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.xs,
-        vertical: AppSpacing.compact,
-      ),
-      child: Row(
-        children: [
-          _ProfileAvatar(initial: initial, diameter: 56),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+    return Row(
+      children: [
+        _ProfileAvatar(initial: initial, diameter: 56),
+        const SizedBox(width: AppSpacing.md),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                displayName,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.titleLarge.copyWith(
+                  color: AppColors.textPrimary,
+                  fontWeight: AppFontWeights.bold,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.micro),
+              Text(
+                businessName,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.bodySmall.copyWith(
+                  color: AppColors.textMuted,
+                ),
+              ),
+              if (cleanUsername != null && cleanUsername.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.micro),
                 Text(
-                  displayName,
-                  maxLines: 2,
+                  '@$cleanUsername',
+                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: AppFontWeights.extraBold,
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: AppColors.textMuted,
                   ),
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  businessName,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-                if (cleanUsername != null && cleanUsername.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    '@$cleanUsername',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
-                ],
               ],
-            ),
+            ],
           ),
-          ProfileEditIconButton(onPressed: onEdit),
-        ],
-      ),
+        ),
+        ProfileEditIconButton(onPressed: onEdit),
+      ],
     );
   }
 }
 
 class _ProfileAvatar extends StatelessWidget {
-  const _ProfileAvatar({required this.initial, this.diameter = 92});
+  const _ProfileAvatar({required this.initial, this.diameter = 56});
 
   final String initial;
   final double diameter;
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     return Container(
       width: diameter,
       height: diameter,
-      padding: const EdgeInsets.all(3),
+      alignment: Alignment.center,
       decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: LinearGradient(
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-          colors: [colors.primary, colors.primaryContainer],
-        ),
+        color: AppColors.secondary,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
-      child: Container(
-        padding: const EdgeInsets.all(AppSpacing.xs),
-        decoration: BoxDecoration(
-          color: colors.surface,
-          shape: BoxShape.circle,
-        ),
-        child: Container(
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: colors.primaryContainer,
-            shape: BoxShape.circle,
-          ),
-          child: Text(
-            initial,
-            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-              color: colors.onPrimaryContainer,
-              fontWeight: AppFontWeights.extraBold,
-            ),
-          ),
+      child: Text(
+        initial,
+        style: AppTextStyles.headlineMedium.copyWith(
+          color: AppColors.onSecondary,
+          fontWeight: AppFontWeights.bold,
         ),
       ),
     );
@@ -777,109 +741,110 @@ class _SupplierProfileHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
     final description = business.description?.trim();
     final location = business.location?.trim();
     final normalized = business.name.trim();
     final initial = normalized.isEmpty ? 'م' : normalized.characters.first;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.xs,
-        vertical: AppSpacing.compact,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              _ProfileAvatar(initial: initial, diameter: 58),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Wrap(
-                  alignment: WrapAlignment.spaceEvenly,
-                  spacing: AppSpacing.md,
-                  runSpacing: AppSpacing.xs,
-                  children: [
-                    _ProfileStatTile(label: 'المنتجات', value: '$productCount'),
-                    _ProfileStatTile(
-                      label: 'المتاحة',
-                      value: '$availableCount',
-                    ),
-                    if (orderCount != null)
-                      _ProfileStatTile(label: 'الطلبات', value: '$orderCount'),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  business.name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: AppFontWeights.extraBold,
-                    color: colors.onSurface,
-                  ),
-                ),
-              ),
-              if (onEdit != null) ProfileEditIconButton(onPressed: onEdit!),
-            ],
-          ),
-          if ((accountUsername?.trim().isNotEmpty ?? false) ||
-              (accountDisplayName?.trim().isNotEmpty ?? false)) ...[
-            const SizedBox(height: 3),
-            Text(
-              [
-                if (accountDisplayName?.trim().isNotEmpty ?? false)
-                  accountDisplayName!.trim(),
-                if (accountUsername?.trim().isNotEmpty ?? false)
-                  '@${accountUsername!.trim()}',
-              ].join(' · '),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
-            ),
-          ],
-          if (description != null && description.isNotEmpty) ...[
-            const SizedBox(height: 5),
-            Text(
-              description,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                height: 1.5,
-                color: colors.onSurface,
-              ),
-            ),
-          ],
-          if (location != null && location.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Icon(Icons.place_outlined, size: 17, color: colors.primary),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: Text(
-                    location,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            _ProfileAvatar(initial: initial, diameter: 56),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    business.name,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colors.onSurfaceVariant,
+                    style: AppTextStyles.titleLarge.copyWith(
+                      fontWeight: AppFontWeights.bold,
+                      color: AppColors.textPrimary,
                     ),
                   ),
-                ),
-              ],
+                  if ((accountUsername?.trim().isNotEmpty ?? false) ||
+                      (accountDisplayName?.trim().isNotEmpty ?? false)) ...[
+                    const SizedBox(height: AppSpacing.micro),
+                    Text(
+                      [
+                        if (accountDisplayName?.trim().isNotEmpty ?? false)
+                          accountDisplayName!.trim(),
+                        if (accountUsername?.trim().isNotEmpty ?? false)
+                          '@${accountUsername!.trim()}',
+                      ].join(' · '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.bodySmall.copyWith(
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ),
+            if (onEdit != null) ProfileEditIconButton(onPressed: onEdit!),
           ],
+        ),
+        if (description != null && description.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            description,
+            style: AppTextStyles.bodyMedium.copyWith(
+              height: 1.5,
+              color: AppColors.textPrimary,
+            ),
+          ),
         ],
-      ),
+        if (location != null && location.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.xs),
+          Row(
+            children: [
+              const Icon(
+                Icons.place_outlined,
+                size: 16,
+                color: AppColors.textMuted,
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              Expanded(
+                child: Text(
+                  location,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: AppColors.textMuted,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+        const SizedBox(height: AppSpacing.md),
+        Row(
+          children: [
+            Expanded(
+              child: _ProfileStatTile(label: 'المنتجات', value: '$productCount'),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: _ProfileStatTile(
+                label: 'المتاحة',
+                value: '$availableCount',
+              ),
+            ),
+            if (orderCount != null) ...[
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: _ProfileStatTile(label: 'الطلبات', value: '$orderCount'),
+              ),
+            ],
+          ],
+        ),
+      ],
     );
   }
 }
@@ -891,30 +856,38 @@ class _ProfileStatTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          value,
-          maxLines: 1,
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: AppFontWeights.extraBold,
-            color: colors.onSurface,
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.smPlus,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceSubtle,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            value,
+            maxLines: 1,
+            style: AppTextStyles.titleMedium.copyWith(
+              fontWeight: AppFontWeights.bold,
+              color: AppColors.textPrimary,
+            ),
           ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: colors.onSurfaceVariant,
-            fontWeight: AppFontWeights.semiBold,
+          const SizedBox(height: AppSpacing.micro),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.labelSmall.copyWith(
+              color: AppColors.textMuted,
+              fontWeight: AppFontWeights.semiBold,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -926,25 +899,66 @@ class _SupplierProfileActions extends StatelessWidget {
   });
   final VoidCallback onAddProduct;
   final VoidCallback onOrders;
+
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Expanded(
-        child: FilledButton.icon(
-          onPressed: onAddProduct,
-          icon: const Icon(Icons.add_rounded),
-          label: const Text('إضافة منتج'),
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: FilledButton.icon(
+            onPressed: onAddProduct,
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(48),
+              backgroundColor: AppColors.primary,
+              foregroundColor: AppColors.onPrimary,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.button),
+              ),
+            ),
+            icon: const Icon(Icons.add_rounded, size: 20),
+            label: Text(
+              'إضافة منتج',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.button.copyWith(color: AppColors.onPrimary),
+            ),
+          ),
         ),
-      ),
-      const SizedBox(width: 8),
-      IconButton(
-        onPressed: onOrders,
-        tooltip: 'الطلبات المستلمة',
-        constraints: const BoxConstraints.tightFor(width: 48, height: 48),
-        icon: const Icon(Icons.receipt_long_outlined),
-      ),
-    ],
-  );
+        const SizedBox(width: AppSpacing.smPlus),
+        Expanded(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: AppColors.surfaceElevated,
+              borderRadius: BorderRadius.circular(AppRadius.button),
+              boxShadow: AppShadows.card,
+            ),
+            child: Material(
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(AppRadius.button),
+              child: InkWell(
+                onTap: onOrders,
+                borderRadius: BorderRadius.circular(AppRadius.button),
+                child: SizedBox(
+                  height: 48,
+                  child: Center(
+                    child: Text(
+                      'الطلبات المستلمة',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.button.copyWith(
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class _SupplierContentTabs extends StatelessWidget {
@@ -978,22 +992,39 @@ class _SupplierContentTabs extends StatelessWidget {
 
     final tabHeight = productHeight > orderHeight ? productHeight : orderHeight;
 
-    final colors = Theme.of(context).colorScheme;
     return DefaultTabController(
       length: 3,
       child: Column(
         children: [
-          TabBar(
-            tabs: const [
-              Tab(icon: Icon(Icons.grid_on_rounded), text: 'المنتجات'),
-              Tab(icon: Icon(Icons.view_agenda_outlined), text: 'العرض'),
-              Tab(icon: Icon(Icons.receipt_long_outlined), text: 'الطلبات'),
-            ],
-            labelColor: colors.primary,
-            unselectedLabelColor: colors.onSurfaceVariant,
-            indicatorColor: colors.primary,
-            dividerColor: colors.outlineVariant.withValues(alpha: 0.4),
+          Container(
+            height: 48,
+            padding: const EdgeInsets.all(AppSpacing.xs),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceMuted,
+              borderRadius: BorderRadius.circular(AppRadius.tab),
+            ),
+            child: TabBar(
+              tabs: const [
+                Tab(text: 'المنتجات'),
+                Tab(text: 'العرض'),
+                Tab(text: 'الطلبات'),
+              ],
+              indicatorSize: TabBarIndicatorSize.tab,
+              indicator: BoxDecoration(
+                color: AppColors.surfaceElevated,
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                boxShadow: AppShadows.button,
+              ),
+              labelColor: AppColors.textPrimary,
+              labelStyle: AppTextStyles.labelLarge,
+              unselectedLabelColor: AppColors.textMuted,
+              unselectedLabelStyle: AppTextStyles.labelLarge.copyWith(
+                fontWeight: AppFontWeights.medium,
+              ),
+              dividerColor: Colors.transparent,
+            ),
           ),
+          const SizedBox(height: AppSpacing.sm),
           SizedBox(
             height: tabHeight,
             child: TabBarView(
@@ -1601,7 +1632,11 @@ String _syncLabel(ProductEntity product) {
 }
 
 class _AccountSection extends StatelessWidget {
-  const _AccountSection({required this.title, required this.children});
+  const _AccountSection({
+    super.key,
+    required this.title,
+    required this.children,
+  });
 
   final String title;
   final List<Widget> children;
@@ -1612,30 +1647,29 @@ class _AccountSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsetsDirectional.only(start: 4),
+          padding: const EdgeInsetsDirectional.only(start: AppSpacing.xs),
           child: Text(
             title,
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              fontWeight: AppFontWeights.bold,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            style: AppTextStyles.titleLarge.copyWith(
+              color: AppColors.textPrimary,
             ),
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.smPlus),
         AppCard(
           padding: EdgeInsets.zero,
-          color: Theme.of(context).colorScheme.surface,
+          color: AppColors.surfaceElevated,
+          radius: AppRadius.card,
+          shadows: AppShadows.card,
           child: Column(
             children: [
               for (var i = 0; i < children.length; i++) ...[
                 if (i > 0)
-                  Divider(
+                  const Divider(
                     height: 1,
-                    thickness: 0.6,
+                    thickness: 0.8,
                     indent: 60,
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.outlineVariant.withValues(alpha: 0.5),
+                    color: AppColors.divider,
                   ),
                 children[i],
               ],
@@ -1669,51 +1703,48 @@ class _AccountOptionTile extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.mdPlus,
-          vertical: 9,
+          vertical: AppSpacing.md,
         ),
         child: Row(
           children: [
             Container(
-              width: 36,
-              height: 36,
+              width: 38,
+              height: 38,
               decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.primaryContainer,
-                borderRadius: BorderRadius.circular(10),
+                color: AppColors.surfaceSubtle,
+                borderRadius: BorderRadius.circular(AppRadius.md),
               ),
-              child: Icon(
-                icon,
-                size: 20,
-                color: Theme.of(context).colorScheme.primary,
-              ),
+              child: Icon(icon, size: 20, color: AppColors.textPrimary),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     title,
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    style: AppTextStyles.titleSmall.copyWith(
+                      color: AppColors.textPrimary,
                       fontWeight: AppFontWeights.bold,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: AppSpacing.micro),
                   Text(
                     subtitle,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: AppColors.textMuted,
                     ),
                   ),
                 ],
               ),
             ),
             if (showArrow)
-              Icon(
+              const Icon(
                 Icons.arrow_forward_ios_rounded,
-                size: 16,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                size: 14,
+                color: AppColors.textMuted,
               ),
           ],
         ),
@@ -1729,16 +1760,169 @@ class _LogoutButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Same action as before, visually lighter than a full red block.
-    final error = Theme.of(context).colorScheme.error;
     return TextButton.icon(
       style: TextButton.styleFrom(
-        foregroundColor: error,
+        foregroundColor: AppColors.errorStrong,
         minimumSize: const Size.fromHeight(48),
       ),
       onPressed: onPressed,
       icon: const Icon(Icons.logout_rounded),
-      label: const Text('تسجيل الخروج'),
+      label: Text(
+        'تسجيل الخروج',
+        style: AppTextStyles.button.copyWith(color: AppColors.errorStrong),
+      ),
+    );
+  }
+}
+
+class _AccountTopHeader extends StatelessWidget {
+  const _AccountTopHeader({
+    required this.onNotifications,
+    required this.menuItems,
+    required this.onMenuSelected,
+  });
+
+  final VoidCallback onNotifications;
+  final List<PopupMenuEntry<String>> menuItems;
+  final ValueChanged<String> onMenuSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            'حسابي',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.headlineLarge.copyWith(
+              color: AppColors.textPrimary,
+            ),
+          ),
+        ),
+        _HeaderCircleButton(
+          child: IconButton(
+            tooltip: 'الإشعارات',
+            onPressed: onNotifications,
+            constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+            padding: EdgeInsets.zero,
+            icon: const Icon(
+              Icons.notifications_none_rounded,
+              color: AppColors.textPrimary,
+              size: 22,
+            ),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        _HeaderCircleButton(
+          child: PopupMenuButton<String>(
+            tooltip: 'خيارات الحساب',
+            padding: EdgeInsets.zero,
+            icon: const Icon(
+              Icons.more_horiz_rounded,
+              color: AppColors.textPrimary,
+              size: 22,
+            ),
+            onSelected: onMenuSelected,
+            itemBuilder: (context) => menuItems,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _HeaderCircleButton extends StatelessWidget {
+  const _HeaderCircleButton({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 44,
+      height: 44,
+      decoration: const BoxDecoration(
+        color: AppColors.surfaceElevated,
+        shape: BoxShape.circle,
+        boxShadow: AppShadows.iconBadge,
+      ),
+      alignment: Alignment.center,
+      child: child,
+    );
+  }
+}
+
+class _AccountShortcutItem {
+  const _AccountShortcutItem({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+}
+
+class _AccountQuickShortcuts extends StatelessWidget {
+  const _AccountQuickShortcuts({required this.items});
+
+  final List<_AccountShortcutItem> items;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < items.length; i++) ...[
+          if (i > 0) const SizedBox(width: AppSpacing.smPlus),
+          Expanded(
+            child: AppCard(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.sm,
+                vertical: AppSpacing.md,
+              ),
+              color: AppColors.surfaceElevated,
+              radius: AppRadius.card,
+              shadows: AppShadows.card,
+              onTap: items[i].onTap,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 72),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceSubtle,
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                      ),
+                      child: Icon(
+                        items[i].icon,
+                        size: 20,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      items[i].label,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.labelMedium.copyWith(
+                        color: AppColors.textPrimary,
+                        fontWeight: AppFontWeights.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }
