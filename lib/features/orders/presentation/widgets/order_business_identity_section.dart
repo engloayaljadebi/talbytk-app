@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:talbytk/core/theme/app_colors.dart';
+import 'package:talbytk/core/theme/app_radius.dart';
 import 'package:talbytk/core/theme/app_spacing.dart';
+import 'package:talbytk/core/theme/app_text_styles.dart';
 import 'package:talbytk/features/orders/domain/entities/orders_entity.dart';
 
 class OrderBusinessIdentitySection extends StatelessWidget {
@@ -29,22 +32,16 @@ class OrderBusinessIdentitySection extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(AppSpacing.sm),
         decoration: BoxDecoration(
-          color: Theme.of(
-            context,
-          ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.25),
-          borderRadius: BorderRadius.circular(10),
+          color: AppColors.surfaceSubtle,
+          borderRadius: BorderRadius.circular(AppRadius.md),
         ),
         child: Text(
           fallbackText,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
+          style: AppTextStyles.bodySmall.copyWith(color: AppColors.textMuted),
         ),
       );
     }
 
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
     final visibleRecipients = compact && recipients.length > 3
         ? recipients.take(3).toList(growable: false)
         : recipients;
@@ -52,10 +49,10 @@ class OrderBusinessIdentitySection extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.sm),
+      padding: const EdgeInsets.all(AppSpacing.smPlus),
       decoration: BoxDecoration(
-        color: colors.surfaceContainerHighest.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(10),
+        color: AppColors.surfaceSubtle,
+        borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -63,14 +60,17 @@ class OrderBusinessIdentitySection extends StatelessWidget {
           if (buyerName != null && buyerName.isNotEmpty) ...[
             Text(
               'مقدم الطلب',
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: colors.onSurfaceVariant,
+              style: AppTextStyles.labelSmall.copyWith(
+                color: AppColors.textMuted,
               ),
             ),
-            const SizedBox(height: 2),
+            const SizedBox(height: AppSpacing.micro),
             Text(
               buyerName,
-              style: theme.textTheme.bodyMedium,
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: AppColors.textPrimary,
+                fontWeight: AppFontWeights.semiBold,
+              ),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
@@ -82,18 +82,18 @@ class OrderBusinessIdentitySection extends StatelessWidget {
           if (recipients.isNotEmpty) ...[
             Text(
               'الجهات المستلمة (${recipients.length})',
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: colors.onSurfaceVariant,
+              style: AppTextStyles.labelSmall.copyWith(
+                color: AppColors.textMuted,
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpacing.xs),
             ...visibleRecipients.map(
               (recipient) => Padding(
-                padding: const EdgeInsets.only(bottom: 2),
+                padding: const EdgeInsets.only(bottom: AppSpacing.micro),
                 child: Text(
                   recipient.name,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.onSurface,
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: AppColors.textPrimary,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -103,8 +103,9 @@ class OrderBusinessIdentitySection extends StatelessWidget {
             if (remainingCount > 0)
               Text(
                 'و $remainingCount جهات أخرى',
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: colors.primary,
+                style: AppTextStyles.labelSmall.copyWith(
+                  color: AppColors.primary,
+                  fontWeight: AppFontWeights.semiBold,
                 ),
               ),
           ],
