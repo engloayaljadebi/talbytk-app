@@ -85,11 +85,15 @@ final class AttendanceRepository {
     return context;
   }
 
-  Future<AttendanceLocalContext> _resolveCheckIn({
+  Future<
+    ({AttendanceLocalContext context, String workDate, bool isFlexible})
+  >
+  _resolveCheckIn({
     required AccountSessionLease lease,
     required String businessId,
     required String membershipId,
     required DateTime now,
+    required bool allowFlexible,
   }) async {
     // Resolve the cached business timezone before choosing work dates.
     final initial = await _load(
@@ -101,6 +105,7 @@ final class AttendanceRepository {
     );
 
     final wallTime = _localTime(now, initial.location.timezone);
+    final todayStr = AttendanceWorkCalendar.formatDate(wallTime);
 
     final contexts = <String, AttendanceLocalContext>{};
     final windows = <AttendanceShiftWindow>[];
@@ -135,18 +140,28 @@ final class AttendanceRepository {
       windows: windows,
     );
 
-    if (workDate == null) {
+    if (workDate != null) {
+      final context = contexts[workDate]!;
+
+      if (context.leaves.isNotEmpty) {
+        throw StateError('Employee has an active full-day leave.');
+      }
+
+      lease.ensureCurrent();
+      return (context: context, workDate: workDate, isFlexible: false);
+    }
+
+    final todayContext = contexts[todayStr]!;
+    if (todayContext.hasAnyEffectiveSchedule || !allowFlexible) {
       throw StateError('No matching work shift.');
     }
 
-    final context = contexts[workDate]!;
-
-    if (context.leaves.isNotEmpty) {
+    if (todayContext.leaves.isNotEmpty) {
       throw StateError('Employee has an active full-day leave.');
     }
 
     lease.ensureCurrent();
-    return context;
+    return (context: todayContext, workDate: todayStr, isFlexible: true);
   }
 
   Future<void> _requirePin({
@@ -176,6 +191,7 @@ final class AttendanceRepository {
     required String businessId,
     required String membershipId,
     required String pin,
+    bool allowFlexible = false,
   }) async {
     lease.ensureCurrent();
 
@@ -195,6 +211,7 @@ final class AttendanceRepository {
         businessId: businessId,
         membershipId: membershipId,
         now: initialTime,
+        allowFlexible: allowFlexible,
       );
 
       await _requirePin(
@@ -211,38 +228,13 @@ final class AttendanceRepository {
         throw StateError('Device clock moved backwards.');
       }
 
-      final context = await _resolveCheckIn(
+      final resolved = await _resolveCheckIn(
         lease: lease,
         businessId: businessId,
         membershipId: membershipId,
         now: now,
+        allowFlexible: allowFlexible,
       );
-
-      final wallTime = _localTime(now, context.location.timezone);
-
-      final workDate = _calendar.resolveScheduledWorkDate(
-        localWallTime: wallTime,
-        windows: context.schedules
-            .where((schedule) => !schedule.isRestDay)
-            .map(
-              (schedule) => AttendanceShiftWindow(
-                workDate: _calendar
-                    .candidateWorkDates(wallTime)
-                    .firstWhere(
-                      (date) =>
-                          AttendanceWorkCalendar.parseDate(date).weekday ==
-                          schedule.dayOfWeek,
-                    ),
-                startsAt: schedule.startsAt!,
-                endsAt: schedule.endsAt!,
-                endDayOffset: schedule.endDayOffset,
-              ),
-            ),
-      );
-
-      if (workDate == null) {
-        throw StateError('Work date could not be resolved.');
-      }
 
       lease.ensureCurrent();
 
@@ -250,9 +242,9 @@ final class AttendanceRepository {
         lease: lease,
         id: _newId(),
         membershipId: membershipId,
-        locationId: context.location.locationId,
-        timezone: context.location.timezone,
-        workDate: workDate,
+        locationId: resolved.context.location.locationId,
+        timezone: resolved.context.location.timezone,
+        workDate: resolved.workDate,
         reportedAt: now,
       );
     });

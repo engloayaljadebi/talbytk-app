@@ -365,7 +365,22 @@ class _AttendanceKioskScreenState extends ConsumerState<AttendanceKioskScreen> {
                               businessName: selectedBusiness.name,
                               employeeName: selectedEmployee.displayName,
                               initialStatus: selectedEmployee.kioskStatus,
+                              isFlexibleMode: selectedEmployee.isFlexibleMode,
+                              hasFullDayLeave: selectedEmployee.hasFullDayLeave,
+                              timezone: state.timezone ?? selectedBusiness.timezone,
+                              flexibleExpectedCheckOutAt:
+                                  selectedEmployee.flexibleExpectedCheckOutAt,
+                              flexibleReminderSkipped:
+                                  selectedEmployee.flexibleReminderSkipped,
                               checkIn: controller.checkInWithPin,
+                              checkInFlexible: (pin, expectedCheckOutAt) =>
+                                  controller.checkInFlexibleWithPin(
+                                    pin: pin,
+                                    expectedCheckOutAt: expectedCheckOutAt,
+                                  ),
+                              onExtendFlexible:
+                                  controller.extendFlexiblePeriod,
+                              onSkipFlexible: controller.skipFlexibleReminder,
                               checkOut: controller.checkOutWithPin,
                             ),
                     ),

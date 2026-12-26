@@ -4,10 +4,12 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:talbytk/core/database/app_database.dart';
+import 'package:talbytk/features/attendance/data/datasources/local/attendance_context_local_datasource.dart';
 import 'package:talbytk/features/attendance/data/datasources/local/attendance_history_local_datasource.dart';
 import 'package:talbytk/features/attendance/data/datasources/local/attendance_local_datasource.dart';
 import 'package:talbytk/features/attendance/data/datasources/local/attendance_management_local_datasource.dart';
 import 'package:talbytk/features/attendance/data/datasources/local/attendance_snapshot_local_datasource.dart';
+import 'package:talbytk/features/attendance/data/datasources/local/attendance_sync_preferences.dart';
 import 'package:talbytk/features/attendance/data/datasources/remote/attendance_remote_datasource.dart';
 import 'package:talbytk/features/attendance/data/repositories/attendance_repository.dart';
 import 'package:talbytk/features/attendance/data/sync/attendance_auto_sync_driver.dart';
@@ -51,6 +53,10 @@ final class AttendanceKioskEmployeeOption {
     required this.reviewLabel,
     required this.hasConflict,
     required this.isManagerOrOwner,
+    this.isFlexibleMode = false,
+    this.hasFullDayLeave = false,
+    this.flexibleExpectedCheckOutAt,
+    this.flexibleReminderSkipped = false,
   });
 
   final String membershipId;
@@ -65,6 +71,10 @@ final class AttendanceKioskEmployeeOption {
   final String reviewLabel;
   final bool hasConflict;
   final bool isManagerOrOwner;
+  final bool isFlexibleMode;
+  final bool hasFullDayLeave;
+  final DateTime? flexibleExpectedCheckOutAt;
+  final bool flexibleReminderSkipped;
 }
 
 final class AttendanceKioskState {
@@ -202,6 +212,7 @@ final class AttendanceKioskController extends ChangeNotifier {
     AttendancePinManagementHelper? pinManagementHelper,
     required AttendanceAutoSyncDriver autoSyncDriver,
     AttendanceAutoCheckOutService? autoCheckOutService,
+    AttendanceSyncPreferences? preferences,
     required this._readCurrentUser,
     required this._readLoadedBusinesses,
     DateTime Function()? clock,
@@ -223,17 +234,21 @@ final class AttendanceKioskController extends ChangeNotifier {
            ),
        _autoSync = autoSyncDriver,
        _autoCheckOut = autoCheckOutService,
+       // ignore: prefer_initializing_formals
+       _preferences = preferences,
        _clock = clock ?? DateTime.now {
     if (!_tzReady) {
       tzdata.initializeTimeZones();
       _tzReady = true;
     }
     _local = AttendanceLocalDataSource(_db);
+    _contextLocal = AttendanceContextLocalDataSource(_db);
   }
 
   static bool _tzReady = false;
   final AppDatabase _db;
   late final AttendanceLocalDataSource _local;
+  late final AttendanceContextLocalDataSource _contextLocal;
   final AccountSessionFence _sessionFence;
   final AttendanceRepository _repository;
   final AttendanceRemoteDataSource _remote;
@@ -244,6 +259,7 @@ final class AttendanceKioskController extends ChangeNotifier {
   final AttendancePinManagementHelper _pinHelper;
   final AttendanceAutoSyncDriver _autoSync;
   final AttendanceAutoCheckOutService? _autoCheckOut;
+  final AttendanceSyncPreferences? _preferences;
   final AuthUserEntity? Function() _readCurrentUser;
   final List<BusinessEntity> Function() _readLoadedBusinesses;
   final DateTime Function() _clock;
@@ -617,6 +633,7 @@ final class AttendanceKioskController extends ChangeNotifier {
 
       final statusInfo = await _resolveEmployeeAttendanceStatus(
         lease: lease,
+        businessId: businessId,
         membershipId: member.businessMembershipId,
         timezone: location.timezone,
         now: now,
@@ -647,6 +664,10 @@ final class AttendanceKioskController extends ChangeNotifier {
           reviewLabel: statusInfo.reviewLabel,
           hasConflict: statusInfo.hasConflict,
           isManagerOrOwner: isMgr,
+          isFlexibleMode: statusInfo.isFlexibleMode,
+          hasFullDayLeave: statusInfo.hasFullDayLeave,
+          flexibleExpectedCheckOutAt: statusInfo.flexibleExpectedCheckOutAt,
+          flexibleReminderSkipped: statusInfo.flexibleReminderSkipped,
         ),
       );
     }
@@ -712,10 +733,15 @@ final class AttendanceKioskController extends ChangeNotifier {
       String syncLabel,
       String reviewLabel,
       bool hasConflict,
+      bool isFlexibleMode,
+      bool hasFullDayLeave,
+      DateTime? flexibleExpectedCheckOutAt,
+      bool flexibleReminderSkipped,
     })
   >
   _resolveEmployeeAttendanceStatus({
     required AccountSessionLease lease,
+    required String businessId,
     required String membershipId,
     required String timezone,
     required DateTime now,
@@ -734,6 +760,65 @@ final class AttendanceKioskController extends ChangeNotifier {
     final AttendanceRecord? openRecord = openRecords.isEmpty
         ? null
         : openRecords.first;
+
+    var isFlexibleMode = false;
+    var hasFullDayLeave = false;
+    try {
+      const calendar = AttendanceWorkCalendar();
+      final candidateDates = calendar.candidateWorkDates(wallTime);
+      AttendanceLocalContext? todayContext;
+      final windows = <AttendanceShiftWindow>[];
+      for (final date in candidateDates) {
+        final ctx = await _contextLocal.loadForWorkDate(
+          lease: lease,
+          businessId: businessId,
+          employeeMembershipId: membershipId,
+          workDate: date,
+          now: now,
+        );
+        if (date == todayStr) {
+          todayContext = ctx;
+        }
+        for (final schedule in ctx.schedules) {
+          if (schedule.isRestDay) continue;
+          final startsAt = schedule.startsAt;
+          final endsAt = schedule.endsAt;
+          if (startsAt == null || endsAt == null) continue;
+          windows.add(
+            AttendanceShiftWindow(
+              workDate: date,
+              startsAt: startsAt,
+              endsAt: endsAt,
+              endDayOffset: schedule.endDayOffset,
+            ),
+          );
+        }
+      }
+      if (todayContext != null) {
+        hasFullDayLeave = todayContext.leaves.isNotEmpty;
+        final matchedWorkDate = calendar.resolveScheduledWorkDate(
+          localWallTime: wallTime,
+          windows: windows,
+        );
+        if (matchedWorkDate == null && !todayContext.hasAnyEffectiveSchedule) {
+          isFlexibleMode = true;
+        }
+      }
+    } on StateError {
+      // Cache missing/expired or ambiguous shifts: keep flexible mode disabled.
+      isFlexibleMode = false;
+    } on ArgumentError {
+      isFlexibleMode = false;
+    }
+
+    FlexiblePeriodMetadata? flexibleMeta;
+    if (openRecord != null && _preferences != null) {
+      flexibleMeta = await _preferences.loadFlexiblePeriodMetadata(
+        ownerUserId: lease.ownerUserId,
+        businessId: businessId,
+        attendanceRecordId: openRecord.id,
+      );
+    }
     final completedTodayRecords = todayRecords.where(
       (record) => record.checkOutAt != null,
     );
@@ -751,6 +836,10 @@ final class AttendanceKioskController extends ChangeNotifier {
         syncLabel: 'لا توجد بصمة اليوم',
         reviewLabel: '—',
         hasConflict: false,
+        isFlexibleMode: isFlexibleMode,
+        hasFullDayLeave: hasFullDayLeave,
+        flexibleExpectedCheckOutAt: null,
+        flexibleReminderSkipped: false,
       );
     }
 
@@ -823,6 +912,10 @@ final class AttendanceKioskController extends ChangeNotifier {
       syncLabel: syncLabel,
       reviewLabel: reviewLabel,
       hasConflict: hasConflict,
+      isFlexibleMode: isFlexibleMode,
+      hasFullDayLeave: hasFullDayLeave,
+      flexibleExpectedCheckOutAt: flexibleMeta?.expectedCheckOutAt,
+      flexibleReminderSkipped: flexibleMeta?.reminderSkipped ?? false,
     );
   }
 
@@ -845,6 +938,115 @@ final class AttendanceKioskController extends ChangeNotifier {
       businessId: businessId,
       membershipId: employee.membershipId,
       pin: pin,
+    );
+
+    await _loadLocalBusinessContext(businessId, _generation);
+  }
+
+  Future<void> checkInFlexibleWithPin({
+    required String pin,
+    DateTime? expectedCheckOutAt,
+  }) async {
+    final businessId = _state.selectedBusinessId;
+    final employee = _state.selectedEmployee;
+    if (businessId == null || employee == null) {
+      throw StateError('اختر النشاط والموظف أولاً.');
+    }
+
+    final expectedUtc = expectedCheckOutAt?.toUtc();
+    if (expectedUtc != null && !expectedUtc.isAfter(_clock().toUtc())) {
+      throw StateError('وقت الانصراف المتوقع يجب أن يكون في المستقبل.');
+    }
+
+    final lease = _sessionFence.capture();
+    await _ensurePinAssignedLocally(
+      lease: lease,
+      businessId: businessId,
+      membershipId: employee.membershipId,
+    );
+
+    final record = await _repository.checkIn(
+      lease: lease,
+      businessId: businessId,
+      membershipId: employee.membershipId,
+      pin: pin,
+      allowFlexible: true,
+    );
+
+    if (expectedUtc != null && _preferences != null) {
+      await _preferences.saveFlexiblePeriodMetadata(
+        ownerUserId: lease.ownerUserId,
+        businessId: businessId,
+        attendanceRecordId: record.id,
+        metadata: FlexiblePeriodMetadata(expectedCheckOutAt: expectedUtc),
+      );
+    }
+
+    await _loadLocalBusinessContext(businessId, _generation);
+  }
+
+  Future<void> extendFlexiblePeriod(DateTime newExpectedCheckOutAt) async {
+    final businessId = _state.selectedBusinessId;
+    final employee = _state.selectedEmployee;
+    final attendanceRecordId = employee?.activeAttendanceId;
+    if (businessId == null ||
+        employee == null ||
+        attendanceRecordId == null ||
+        employee.kioskStatus != AttendanceKioskStatus.checkedIn) {
+      throw StateError('لا يوجد سجل حضور مفتوح لتمديده.');
+    }
+
+    final expectedUtc = newExpectedCheckOutAt.toUtc();
+    if (!expectedUtc.isAfter(_clock().toUtc())) {
+      throw StateError('وقت الانصراف المتوقع يجب أن يكون في المستقبل.');
+    }
+
+    final lease = _sessionFence.capture();
+    final preferences = _preferences;
+    if (preferences == null) {
+      throw StateError('خدمة التفضيلات المحلية غير متوفرة.');
+    }
+
+    await preferences.saveFlexiblePeriodMetadata(
+      ownerUserId: lease.ownerUserId,
+      businessId: businessId,
+      attendanceRecordId: attendanceRecordId,
+      metadata: FlexiblePeriodMetadata(
+        expectedCheckOutAt: expectedUtc,
+        reminderSkipped: false,
+      ),
+    );
+
+    await _loadLocalBusinessContext(businessId, _generation);
+  }
+
+  Future<void> skipFlexibleReminder() async {
+    final businessId = _state.selectedBusinessId;
+    final employee = _state.selectedEmployee;
+    final attendanceRecordId = employee?.activeAttendanceId;
+    if (businessId == null ||
+        employee == null ||
+        attendanceRecordId == null ||
+        employee.kioskStatus != AttendanceKioskStatus.checkedIn) {
+      throw StateError('لا يوجد سجل حضور مفتوح.');
+    }
+
+    final lease = _sessionFence.capture();
+    final preferences = _preferences;
+    if (preferences == null) return;
+
+    final existing = await preferences.loadFlexiblePeriodMetadata(
+      ownerUserId: lease.ownerUserId,
+      businessId: businessId,
+      attendanceRecordId: attendanceRecordId,
+    );
+    await preferences.saveFlexiblePeriodMetadata(
+      ownerUserId: lease.ownerUserId,
+      businessId: businessId,
+      attendanceRecordId: attendanceRecordId,
+      metadata: (existing ?? const FlexiblePeriodMetadata()).copyWith(
+        reminderSkipped: true,
+      ),
     );
 
     await _loadLocalBusinessContext(businessId, _generation);

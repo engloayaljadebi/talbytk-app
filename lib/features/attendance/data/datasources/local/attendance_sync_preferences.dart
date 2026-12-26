@@ -1,4 +1,61 @@
+import 'dart:convert';
+
 import 'package:shared_preferences/shared_preferences.dart';
+
+/// Local-only helper metadata for a flexible attendance period.
+/// Never used to close or alter official attendance check-in/check-out records.
+final class FlexiblePeriodMetadata {
+  const FlexiblePeriodMetadata({
+    this.expectedCheckOutAt,
+    this.reminderSkipped = false,
+  });
+
+  final DateTime? expectedCheckOutAt;
+  final bool reminderSkipped;
+
+  FlexiblePeriodMetadata copyWith({
+    DateTime? expectedCheckOutAt,
+    bool clearExpectedCheckOutAt = false,
+    bool? reminderSkipped,
+  }) {
+    return FlexiblePeriodMetadata(
+      expectedCheckOutAt: clearExpectedCheckOutAt
+          ? null
+          : (expectedCheckOutAt ?? this.expectedCheckOutAt),
+      reminderSkipped: reminderSkipped ?? this.reminderSkipped,
+    );
+  }
+
+  Map<String, Object?> toJson() {
+    return <String, Object?>{
+      'v': 1,
+      'expected_check_out_at': expectedCheckOutAt?.toUtc().toIso8601String(),
+      'reminder_skipped': reminderSkipped,
+    };
+  }
+
+  static FlexiblePeriodMetadata? tryFromJsonString(String raw) {
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic>) return null;
+      final rawExpected = decoded['expected_check_out_at'];
+      DateTime? expected;
+      if (rawExpected != null) {
+        if (rawExpected is! String) return null;
+        expected = DateTime.tryParse(rawExpected)?.toUtc();
+        if (expected == null) return null;
+      }
+      final rawSkipped = decoded['reminder_skipped'];
+      final skipped = rawSkipped is bool ? rawSkipped : false;
+      return FlexiblePeriodMetadata(
+        expectedCheckOutAt: expected,
+        reminderSkipped: skipped,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+}
 
 final class AttendanceAutoCheckOutSettings {
   const AttendanceAutoCheckOutSettings({
@@ -83,6 +140,7 @@ final class AttendanceSyncPreferences {
   static const _autoCheckOutEnabledAtKeyPrefix = 'attendance.auto_checkout.enabled_at.';
   static const _autoCheckOutGraceMinutesKeyPrefix = 'attendance.auto_checkout.grace_minutes.';
   static const _autoCheckOutExcludedKeyPrefix = 'attendance.auto_checkout.excluded.';
+  static const _flexiblePeriodKeyPrefix = 'attendance.flexible.period.';
 
   final Future<SharedPreferences> _preferences;
 
@@ -276,6 +334,55 @@ final class AttendanceSyncPreferences {
     }
 
     return current.copyWith(excludedMembershipIds: normalized.toSet());
+  }
+
+  Future<FlexiblePeriodMetadata?> loadFlexiblePeriodMetadata({
+    required String ownerUserId,
+    required String businessId,
+    required String attendanceRecordId,
+  }) async {
+    final prefs = await _preferences;
+    final key = _flexiblePeriodKey(ownerUserId, businessId, attendanceRecordId);
+    final raw = prefs.getString(key);
+    if (raw == null) return null;
+    return FlexiblePeriodMetadata.tryFromJsonString(raw);
+  }
+
+  Future<void> saveFlexiblePeriodMetadata({
+    required String ownerUserId,
+    required String businessId,
+    required String attendanceRecordId,
+    required FlexiblePeriodMetadata metadata,
+  }) async {
+    final prefs = await _preferences;
+    final key = _flexiblePeriodKey(ownerUserId, businessId, attendanceRecordId);
+    final saved = await prefs.setString(key, jsonEncode(metadata.toJson()));
+    if (!saved) {
+      throw const AttendanceSyncPreferenceWriteException();
+    }
+  }
+
+  Future<void> removeFlexiblePeriodMetadata({
+    required String ownerUserId,
+    required String businessId,
+    required String attendanceRecordId,
+  }) async {
+    final prefs = await _preferences;
+    final key = _flexiblePeriodKey(ownerUserId, businessId, attendanceRecordId);
+    await prefs.remove(key);
+  }
+
+  String _flexiblePeriodKey(
+    String ownerUserId,
+    String businessId,
+    String attendanceRecordId,
+  ) {
+    final scope = _autoCheckOutScope(ownerUserId, businessId);
+    final recordId = attendanceRecordId.trim();
+    if (recordId.isEmpty) {
+      throw ArgumentError.value(attendanceRecordId, 'attendanceRecordId');
+    }
+    return '$_flexiblePeriodKeyPrefix$scope.$recordId';
   }
 
   String _autoCheckOutScope(String ownerUserId, String businessId) {
