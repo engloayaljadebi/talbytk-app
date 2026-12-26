@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_radius.dart';
@@ -123,10 +121,6 @@ class _ProductCardSkeletonContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textScaleFactor = MediaQuery.textScalerOf(context).scale(1);
-    final actionHeight = (38 + ((math.max(1.0, textScaleFactor) - 1) * 18))
-        .toDouble();
-
     return SizedBox(
       width: width,
       height: height,
@@ -165,11 +159,11 @@ class _ProductCardSkeletonContent extends StatelessWidget {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(
+                  padding: const EdgeInsetsDirectional.fromSTEB(
                     AppSpacing.smPlus,
                     AppSpacing.smPlus,
                     AppSpacing.smPlus,
-                    AppSpacing.compact,
+                    AppSpacing.xs,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -178,31 +172,41 @@ class _ProductCardSkeletonContent extends StatelessWidget {
                         width: cardWidth * 0.78,
                         height: nameHeight,
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: AppSpacing.xs),
                       SkeletonBlock(
                         width: cardWidth * 0.52,
                         height: brandHeight,
-                      ),
-                      const SizedBox(height: 6),
-                      SkeletonBlock(
-                        width: cardWidth * 0.45,
-                        height: priceHeight,
                       ),
                     ],
                   ),
                 ),
                 if (isBounded) const Spacer(),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(
+                  padding: const EdgeInsetsDirectional.fromSTEB(
                     AppSpacing.smPlus,
                     0,
                     AppSpacing.smPlus,
                     AppSpacing.smPlus,
                   ),
-                  child: SkeletonBlock(
-                    width: double.infinity,
-                    height: actionHeight,
-                    borderRadius: BorderRadius.circular(10),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: SkeletonBlock(
+                            width: cardWidth * 0.42,
+                            height: priceHeight,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      SkeletonBlock(
+                        width: 44,
+                        height: 44,
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                      ),
+                    ],
                   ),
                 ),
               ],
