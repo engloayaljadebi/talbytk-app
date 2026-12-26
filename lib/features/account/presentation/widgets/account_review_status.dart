@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:talbytk/core/theme/app_colors.dart';
+import 'package:talbytk/core/theme/app_radius.dart';
 import 'package:talbytk/core/theme/app_spacing.dart';
 import 'package:talbytk/core/theme/app_text_styles.dart';
-import 'package:talbytk/core/theme/app_radius.dart';
 
 import '../providers/account_business_approvals_provider.dart';
 
@@ -23,12 +24,22 @@ class ProfileEditIconButton extends StatelessWidget {
       onTap: onPressed,
       label: label,
       excludeSemantics: true,
-      child: IconButton(
-        key: const ValueKey<String>('account-profile-edit'),
-        tooltip: label,
-        onPressed: onPressed,
-        constraints: const BoxConstraints.tightFor(width: 48, height: 48),
-        icon: const Icon(Icons.edit_outlined),
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          color: AppColors.surfaceMuted,
+          shape: BoxShape.circle,
+        ),
+        child: IconButton(
+          key: const ValueKey<String>('account-profile-edit'),
+          tooltip: label,
+          onPressed: onPressed,
+          constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+          icon: const Icon(
+            Icons.edit_outlined,
+            size: 20,
+            color: AppColors.textPrimary,
+          ),
+        ),
       ),
     );
   }
@@ -47,7 +58,6 @@ class ReviewStatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     final (
       IconData icon,
       Color background,
@@ -55,23 +65,23 @@ class ReviewStatusChip extends StatelessWidget {
     ) = switch (status) {
       'pending' => (
         Icons.hourglass_top_rounded,
-        colors.tertiaryContainer,
-        colors.onTertiaryContainer,
+        AppColors.warning.withValues(alpha: 0.14),
+        AppColors.warningStrong,
       ),
       'approved' => (
         Icons.verified_rounded,
-        colors.primaryContainer,
-        colors.onPrimaryContainer,
+        AppColors.success.withValues(alpha: 0.14),
+        AppColors.successStrong,
       ),
       'rejected' => (
         Icons.cancel_outlined,
-        colors.errorContainer,
-        colors.onErrorContainer,
+        AppColors.error.withValues(alpha: 0.14),
+        AppColors.errorStrong,
       ),
       _ => (
         Icons.info_outline_rounded,
-        colors.surfaceContainerHighest,
-        colors.onSurfaceVariant,
+        AppColors.surfaceMuted,
+        AppColors.textMuted,
       ),
     };
     final text = '$roleLabel: ${AccountBusinessApproval.statusLabel(status)}';
@@ -93,11 +103,11 @@ class ReviewStatusChip extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, size: 16, color: foreground),
-            const SizedBox(width: 6),
+            const SizedBox(width: AppSpacing.compact),
             Flexible(
               child: Text(
                 text,
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                style: AppTextStyles.labelMedium.copyWith(
                   color: foreground,
                   fontWeight: AppFontWeights.bold,
                 ),
@@ -120,6 +130,7 @@ class ReviewStatusBar extends StatelessWidget {
     required this.isLoading,
     required this.hasError,
     required this.onRefresh,
+    this.embedded = false,
     super.key,
   });
 
@@ -128,15 +139,13 @@ class ReviewStatusBar extends StatelessWidget {
   final AccountBusinessApproval? approval;
   final bool isLoading;
   final bool hasError;
+  final bool embedded;
 
   /// Null disables the action (for example when no user is signed in).
   final VoidCallback? onRefresh;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
     final chips = <Widget>[
       if (approval?.shopStatus != null)
         ReviewStatusChip(roleLabel: 'العميل', status: approval!.shopStatus!),
@@ -157,32 +166,31 @@ class ReviewStatusBar extends StatelessWidget {
     } else if (isLoading) {
       content = Text(
         'جار جلب حالة النشاط من الخادم',
-        style: theme.textTheme.bodySmall?.copyWith(
-          color: colors.onSurfaceVariant,
-        ),
+        style: AppTextStyles.bodySmall.copyWith(color: AppColors.textMuted),
       );
     } else if (hasError) {
       content = const SizedBox.shrink();
     } else {
       content = Text(
         'لا يوجد طلب اعتماد مسجل',
-        style: theme.textTheme.bodySmall?.copyWith(
-          color: colors.onSurfaceVariant,
-        ),
+        style: AppTextStyles.bodySmall.copyWith(color: AppColors.textMuted),
       );
     }
 
     return Container(
       key: const ValueKey<String>('account-review-status'),
-      padding: const EdgeInsetsDirectional.only(start: 12, end: 4),
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(AppRadius.tab),
+      padding: EdgeInsetsDirectional.only(
+        start: embedded ? 0 : AppSpacing.md,
+        end: embedded ? 0 : AppSpacing.xs,
       ),
+      decoration: embedded
+          ? null
+          : BoxDecoration(
+              color: AppColors.surfaceSubtle,
+              borderRadius: BorderRadius.circular(AppRadius.tab),
+            ),
       child: Row(
         children: [
-          Icon(Icons.verified_user_outlined, size: 20, color: colors.primary),
-          const SizedBox(width: 10),
           Expanded(
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.smPlus),
@@ -192,19 +200,20 @@ class ReviewStatusBar extends StatelessWidget {
                 children: [
                   Text(
                     'حالة المراجعة',
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: colors.onSurfaceVariant,
+                    style: AppTextStyles.labelMedium.copyWith(
+                      color: AppColors.textMuted,
                       fontWeight: AppFontWeights.semiBold,
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: AppSpacing.compact),
                   content,
                   if (hasError && !isLoading) ...[
-                    if (chips.isNotEmpty) const SizedBox(height: 6),
+                    if (chips.isNotEmpty)
+                      const SizedBox(height: AppSpacing.compact),
                     Text(
                       'تعذر تحديث حالة المراجعة. حاول مجددًا.',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colors.error,
+                      style: AppTextStyles.bodySmall.copyWith(
+                        color: AppColors.errorStrong,
                       ),
                     ),
                   ],
@@ -240,8 +249,10 @@ class ReviewStatusBar extends StatelessWidget {
                       height: 48,
                     ),
                     onPressed: onRefresh,
-                    // Server query, not a local/remote sync: Refresh icon.
-                    icon: const Icon(Icons.refresh_rounded),
+                    icon: const Icon(
+                      Icons.refresh_rounded,
+                      color: AppColors.textPrimary,
+                    ),
                   ),
           ),
         ],
