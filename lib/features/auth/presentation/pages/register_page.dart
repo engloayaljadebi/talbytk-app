@@ -542,12 +542,12 @@ final class _RegisterPageState extends ConsumerState<RegisterPage> {
   }
 
   String? get _resolvedAdministrativeArea {
-    final fromMap = _selectedLocation?.administrativeArea?.trim() ?? '';
-    if (fromMap.isNotEmpty) {
-      return fromMap;
-    }
     final manual = _manualAdministrativeArea?.trim() ?? '';
-    return manual.isNotEmpty ? manual : null;
+    if (manual.isNotEmpty) {
+      return manual;
+    }
+    final fromMap = _selectedLocation?.administrativeArea?.trim() ?? '';
+    return fromMap.isNotEmpty ? fromMap : null;
   }
 
   String? get _resolvedLocality {
@@ -560,10 +560,6 @@ final class _RegisterPageState extends ConsumerState<RegisterPage> {
     }
     return _trimmedOrNull(_locality.text, maxLength: 160);
   }
-
-  bool get _needsManualGovernorate =>
-      _selectedLocation != null &&
-      (_selectedLocation!.administrativeArea?.trim().isEmpty ?? true);
 
   bool get _needsManualLocality =>
       _selectedLocation != null &&
@@ -586,14 +582,12 @@ final class _RegisterPageState extends ConsumerState<RegisterPage> {
     setState(() {
       _selectedLocation = result;
       _locationSelectionError = false;
-      // Clear previous manual values whenever the user changes the location.
-      _manualAdministrativeArea = null;
+      // Preserve the manually selected governorate; only reset manual locality.
       _locality.clear();
       _editedServerFields.addAll(const <String>[
         'latitude',
         'longitude',
         'country_code',
-        'administrative_area',
         'locality',
         'district',
         'street_address',
@@ -617,12 +611,6 @@ final class _RegisterPageState extends ConsumerState<RegisterPage> {
         messages.add(err.trim());
       }
     }
-    if (!_needsManualGovernorate) {
-      final govErr = _serverError('administrative_area');
-      if (govErr != null && govErr.trim().isNotEmpty) {
-        messages.add(govErr.trim());
-      }
-    }
     if (!_needsManualLocality) {
       final locErr = _serverError('locality');
       if (locErr != null && locErr.trim().isNotEmpty) {
@@ -642,8 +630,39 @@ final class _RegisterPageState extends ConsumerState<RegisterPage> {
       children: [
         _heading(
           'الموقع الرئيسي للنشاط',
-          note: 'حدد موقع نشاطك على الخريطة ليتم استخراج العنوان تلقائياً.',
+          note: 'اختر المحافظة أولاً، ثم حدد موقع نشاطك على الخريطة وأكمل العنوان.',
         ),
+        DropdownButtonFormField<String>(
+          key: ValueKey(
+            'register-administrative_area-${_manualAdministrativeArea ?? 'empty'}',
+          ),
+          initialValue: kYemenGovernorates.contains(_manualAdministrativeArea)
+              ? _manualAdministrativeArea
+              : null,
+          isExpanded: true,
+          decoration: InputDecoration(
+            labelText: 'المحافظة (مطلوب)',
+            prefixIcon: const Icon(Icons.location_on_outlined),
+            errorText: _serverError('administrative_area'),
+          ),
+          items: [
+            for (final governorate in kYemenGovernorates)
+              DropdownMenuItem(
+                value: governorate,
+                child: Text(governorate, overflow: TextOverflow.ellipsis),
+              ),
+          ],
+          onChanged: busy
+              ? null
+              : (v) => setState(() {
+                  _manualAdministrativeArea = v;
+                  _editedServerFields.add('administrative_area');
+                }),
+          validator: (v) => (v == null || v.trim().isEmpty)
+              ? 'اختر المحافظة'
+              : _serverError('administrative_area'),
+        ),
+        const SizedBox(height: AppSpacing.mdPlus),
         if (selected == null) ...[
           OutlinedButton.icon(
             key: const ValueKey('register-pick-location'),
@@ -733,36 +752,6 @@ final class _RegisterPageState extends ConsumerState<RegisterPage> {
             ),
           ),
           const SizedBox(height: AppSpacing.mdPlus),
-          if (_needsManualGovernorate) ...[
-            DropdownButtonFormField<String>(
-              key: ValueKey(
-                'register-administrative_area-${_manualAdministrativeArea ?? 'empty'}',
-              ),
-              initialValue: _manualAdministrativeArea,
-              isExpanded: true,
-              decoration: InputDecoration(
-                labelText: 'المحافظة (مطلوب)',
-                errorText: _serverError('administrative_area'),
-              ),
-              items: [
-                for (final governorate in kYemenGovernorates)
-                  DropdownMenuItem(
-                    value: governorate,
-                    child: Text(governorate, overflow: TextOverflow.ellipsis),
-                  ),
-              ],
-              onChanged: busy
-                  ? null
-                  : (v) => setState(() {
-                      _manualAdministrativeArea = v;
-                      _editedServerFields.add('administrative_area');
-                    }),
-              validator: (v) => (v == null || v.trim().isEmpty)
-                  ? 'اختر المحافظة'
-                  : _serverError('administrative_area'),
-            ),
-            const SizedBox(height: AppSpacing.mdPlus),
-          ],
           if (_needsManualLocality)
             _field(
               keyName: 'locality',

@@ -117,6 +117,17 @@ void main() {
     expect(find.text('المرحلة 4 من 5 — الموقع'), findsOneWidget);
   }
 
+  Future<void> selectGovernorate(WidgetTester tester, String governorate) async {
+    final dropdown = find.byKey(
+      const ValueKey('register-administrative_area-empty'),
+    );
+    expect(dropdown, findsOneWidget);
+    await tester.tap(dropdown);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(governorate).last);
+    await tester.pumpAndSettle();
+  }
+
   Future<void> pickLocationOnMap(WidgetTester tester) async {
     final pickButton = find.byKey(const ValueKey('register-pick-location'));
     expect(pickButton, findsOneWidget);
@@ -132,8 +143,10 @@ void main() {
     WidgetTester tester, {
     bool supplier = false,
     String? addressNotes,
+    String governorate = 'أمانة العاصمة',
   }) async {
     await goToLocationStep(tester, supplier: supplier);
+    await selectGovernorate(tester, governorate);
     await pickLocationOnMap(tester);
     if (addressNotes != null) {
       await enter(tester, 'address_notes', addressNotes);
@@ -166,6 +179,7 @@ void main() {
     ) async {
       await mount(tester);
       await goToLocationStep(tester);
+      await selectGovernorate(tester, 'أمانة العاصمة');
       await advance(tester);
       expect(find.text('المرحلة 4 من 5 — الموقع'), findsOneWidget);
       expect(
@@ -209,6 +223,7 @@ void main() {
       );
       await mount(tester);
       await goToLocationStep(tester);
+      await selectGovernorate(tester, 'أمانة العاصمة');
 
       await tester.tap(find.byKey(const ValueKey('register-pick-location')));
       await tester.pumpAndSettle();
@@ -230,7 +245,7 @@ void main() {
     });
 
     testWidgets(
-      'geocoding 503 failure shows manual dropdowns and changing location clears manual values',
+      'manual governorate is selected first and preserved when changing map location',
       (tester,
     ) async {
         var failGeocoding = true;
@@ -254,6 +269,13 @@ void main() {
         await mount(tester);
         await goToLocationStep(tester);
 
+        // Governorate dropdown is visible before picking a location on the map.
+        expect(
+          find.byKey(const ValueKey('register-administrative_area-empty')),
+          findsOneWidget,
+        );
+        await selectGovernorate(tester, 'تعز');
+
         // First pick fails with 503 -> confirm stays enabled inside Yemen.
         await tester.tap(find.byKey(const ValueKey('register-pick-location')));
         await tester.pumpAndSettle();
@@ -261,23 +283,12 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('location-picker-confirm')));
         await tester.pumpAndSettle();
 
-        // Both manual governorate dropdown and locality field appear.
-        expect(
-          find.byKey(const ValueKey('register-administrative_area-empty')),
-          findsOneWidget,
-        );
+        // Manual locality field appears when geocoding fails.
         expect(find.byKey(const ValueKey('register-locality')), findsOneWidget);
-
-        // Select manual governorate and enter locality.
-        await tester.tap(
-          find.byKey(const ValueKey('register-administrative_area-empty')),
-        );
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('تعز').last);
-        await tester.pumpAndSettle();
         await enter(tester, 'locality', 'مديرية القاهرة');
 
-        // Now change location with working geocoding -> manual fields vanish & clear.
+        // Changing location with working geocoding preserves manual governorate
+        // and clears only manual locality.
         failGeocoding = false;
         await tester.tap(find.byKey(const ValueKey('register-change-location')));
         await tester.pumpAndSettle();
@@ -285,14 +296,14 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(
-          find.byKey(const ValueKey('register-administrative_area-empty')),
-          findsNothing,
+          find.byKey(const ValueKey('register-administrative_area-تعز')),
+          findsOneWidget,
         );
         expect(find.byKey(const ValueKey('register-locality')), findsNothing);
         await advance(tester); // -> Review
         await advance(tester); // Submit
         expect(repository.submissions, hasLength(1));
-        expect(repository.submissions.single['administrative_area'], 'عدن');
+        expect(repository.submissions.single['administrative_area'], 'تعز');
         expect(repository.submissions.single['locality'], 'عدن');
         expect(repository.submissions.single.containsKey('district'), isFalse);
         expect(
