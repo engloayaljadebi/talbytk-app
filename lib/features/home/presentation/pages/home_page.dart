@@ -279,12 +279,15 @@ class _HomeTopBar extends StatelessWidget {
               ),
             ),
           ),
-          _HomeTopAction(
-            key: const ValueKey<String>('home-notifications-action'),
-            icon: Icons.notifications_none_rounded,
-            tooltip: 'الإشعارات',
-            count: unreadNotifications,
-            onPressed: onOpenNotifications,
+          _CircleIconSurface(
+            child: TalbytkNotificationBell(
+              key: const ValueKey<String>('home-notifications-action'),
+              unreadCount: unreadNotifications,
+              iconColor: AppColors.textPrimary,
+              iconSize: 22,
+              tooltip: 'الإشعارات',
+              onPressed: onOpenNotifications,
+            ),
           ),
           const SizedBox(width: AppSpacing.sm),
           _HomeTopAction(

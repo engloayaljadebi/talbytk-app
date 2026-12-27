@@ -6,11 +6,11 @@ final class NotificationsState {
   const NotificationsState({
     this.status = NotificationsLoadStatus.initial,
     this.notifications = const <NotificationsEntity>[],
-    this.unreadCount = 0,
+    int unreadCount = 0,
     this.markingReadNotificationId,
     this.isMarkingAllRead = false,
     this.errorMessage,
-  });
+  }) : unreadCount = unreadCount < 0 ? 0 : unreadCount;
 
   final NotificationsLoadStatus status;
 

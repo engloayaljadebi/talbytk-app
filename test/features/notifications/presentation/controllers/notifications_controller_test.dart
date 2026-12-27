@@ -229,6 +229,16 @@ void main() {
       expect(controller.state.errorMessage, isNotEmpty);
       expect(controller.state.isMarkingAllRead, isFalse);
     });
+
+    test('NotificationsState clamps negative unreadCount to zero', () {
+      const initial = NotificationsState(unreadCount: -3);
+      expect(initial.unreadCount, 0);
+      expect(initial.hasUnread, isFalse);
+
+      final updated = initial.copyWith(unreadCount: -10);
+      expect(updated.unreadCount, 0);
+      expect(updated.hasUnread, isFalse);
+    });
   });
 }
 
