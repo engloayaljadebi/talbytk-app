@@ -81,56 +81,64 @@ class _HomePageState extends ConsumerState<HomePage> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.background,
         body: SafeArea(
           bottom: false,
-          child: CustomScrollView(
-            physics: const BouncingScrollPhysics(),
-            slivers: [
-              SliverToBoxAdapter(
-                child: _HomeTopBar(
-                  unreadNotifications: unreadNotifications,
-                  onMenuSelected: _handleMenuAction,
-                  onOpenNotifications:
-                      userId.isEmpty ? null : widget.onOpenNotifications,
-                  onOpenAccount: widget.onOpenAccount,
-                ),
+          child: RefreshIndicator(
+            key: const ValueKey<String>('home-refresh-indicator'),
+            color: AppColors.primary,
+            backgroundColor: AppColors.surfaceElevated,
+            onRefresh: () => _handleRefresh(userId),
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: BouncingScrollPhysics(),
               ),
-              SliverToBoxAdapter(
-                child: _HomeSearchRow(
-                  controller: _searchController,
-                  onSubmitted: _submitProductSearch,
-                  onOpenFilters: widget.onViewProducts,
-                ),
-              ),
-              SliverToBoxAdapter(
-                child: BannerSlider(onExploreProducts: widget.onViewProducts),
-              ),
-              if (categories.isNotEmpty)
+              slivers: [
                 SliverToBoxAdapter(
-                  child: _HomeCategoriesSection(
-                    categories: categories,
-                    selectedCategory: selectedCategory,
-                    onSelected: _openCategory,
+                  child: _HomeTopBar(
+                    unreadNotifications: unreadNotifications,
+                    onMenuSelected: _handleMenuAction,
+                    onOpenNotifications:
+                        userId.isEmpty ? null : widget.onOpenNotifications,
+                    onOpenAccount: widget.onOpenAccount,
                   ),
-                )
-              else if ((homeCategoriesAsync?.isLoading ?? false) ||
-                  (productsController.state.isLoading &&
-                      !productsController.hasLoadedProducts))
-                const SliverToBoxAdapter(child: HomeCategoriesSkeleton()),
-              SliverToBoxAdapter(
-                child: LatestProductsSection(onViewAll: widget.onViewProducts),
-              ),
-              SliverToBoxAdapter(
-                child: _HomeCartStrip(
-                  quantity: cartQuantity,
-                  onPressed: widget.onOpenCart,
                 ),
-              ),
-              const SliverPadding(
-                padding: EdgeInsets.only(bottom: AppSpacing.section),
-              ),
-            ],
+                SliverToBoxAdapter(
+                  child: _HomeSearchRow(
+                    controller: _searchController,
+                    onSubmitted: _submitProductSearch,
+                    onOpenFilters: widget.onViewProducts,
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: BannerSlider(onExploreProducts: widget.onViewProducts),
+                ),
+                if (categories.isNotEmpty)
+                  SliverToBoxAdapter(
+                    child: _HomeCategoriesSection(
+                      categories: categories,
+                      selectedCategory: selectedCategory,
+                      onSelected: _openCategory,
+                    ),
+                  )
+                else if ((homeCategoriesAsync?.isLoading ?? false) ||
+                    (productsController.state.isLoading &&
+                        !productsController.hasLoadedProducts))
+                  const SliverToBoxAdapter(child: HomeCategoriesSkeleton()),
+                SliverToBoxAdapter(
+                  child: LatestProductsSection(onViewAll: widget.onViewProducts),
+                ),
+                SliverToBoxAdapter(
+                  child: _HomeCartStrip(
+                    quantity: cartQuantity,
+                    onPressed: widget.onOpenCart,
+                  ),
+                ),
+                const SliverPadding(
+                  padding: EdgeInsets.only(bottom: AppSpacing.section),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -191,6 +199,23 @@ class _HomePageState extends ConsumerState<HomePage> {
       case _HomeMenuAction.account:
         widget.onOpenAccount?.call();
     }
+  }
+
+  Future<void> _handleRefresh(String userId) async {
+    final tasks = <Future<void>>[
+      ref.read(productDiscoveryProvider).loadProducts(),
+    ];
+
+    if (userId.isNotEmpty) {
+      tasks.add(
+        ref
+            .refresh(homeProductCategoriesProvider.future)
+            .then<void>((_) {}, onError: (Object _) {}),
+      );
+      tasks.add(ref.read(notificationsProvider(userId)).load());
+    }
+
+    await Future.wait<void>(tasks);
   }
 
   void _ensureNotificationsLoaded(String userId) {

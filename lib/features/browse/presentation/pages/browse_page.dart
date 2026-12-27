@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:talbytk/core/theme/app_spacing.dart';
 import 'package:talbytk/core/theme/app_colors.dart';
 import 'package:talbytk/core/theme/app_radius.dart';
+import 'package:talbytk/core/theme/app_shadows.dart';
+import 'package:talbytk/core/theme/app_spacing.dart';
+import 'package:talbytk/core/theme/app_text_styles.dart';
 
+import '../../../orders/presentation/widgets/order_card_surface.dart';
 import '../../../products/presentation/pages/products_page.dart';
 import '../../../stores/presentation/pages/stores_page.dart';
 
@@ -33,42 +36,60 @@ class BrowsePageState extends State<BrowsePage> {
 
   @override
   Widget build(BuildContext context) {
+    final canvasColor = ordersCanvasColor(Theme.of(context).colorScheme);
+
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
-        title: const Text('تصفح'),
-        centerTitle: true,
-        backgroundColor: Theme.of(context).colorScheme.surface,
-        surfaceTintColor: Colors.transparent,
-      ),
-      body: Column(
-        children: [
-          Container(
-            color: Theme.of(context).colorScheme.surface,
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              AppSpacing.xs,
-              AppSpacing.lg,
-              AppSpacing.md,
+      backgroundColor: canvasColor,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(
+                AppSpacing.section,
+                AppSpacing.md,
+                AppSpacing.section,
+                AppSpacing.md,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'تصفح',
+                      style: AppTextStyles.headlineLarge.copyWith(
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-            child: BrowseTabs(
-              selectedIndex: _selectedIndex,
-              onSelected: _selectTab,
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(
+                AppSpacing.section,
+                0,
+                AppSpacing.section,
+                AppSpacing.sm,
+              ),
+              child: BrowseTabs(
+                selectedIndex: _selectedIndex,
+                onSelected: _selectTab,
+              ),
             ),
-          ),
-          Expanded(
-            child: IndexedStack(
-              index: _selectedIndex,
-              children: [
-                const ProductsPage(embedded: true),
-                if (_storesVisited)
-                  const StoresPage()
-                else
-                  const SizedBox.shrink(),
-              ],
+            Expanded(
+              child: IndexedStack(
+                index: _selectedIndex,
+                children: [
+                  const ProductsPage(embedded: true),
+                  if (_storesVisited)
+                    const StoresPage()
+                  else
+                    const SizedBox.shrink(),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -87,29 +108,33 @@ class BrowseTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Row(
-      children: [
-        Expanded(
-          child: _BrowseTab(
-            label: 'المنتجات',
-            icon: Icons.inventory_2_outlined,
-            selected: selectedIndex == 0,
-            onTap: () => onSelected(0),
-            selectedColor: scheme.primary,
+    return Container(
+      key: const ValueKey<String>('browse-tabs-segment'),
+      padding: const EdgeInsets.all(AppSpacing.xs),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceMuted,
+        borderRadius: BorderRadius.circular(AppRadius.tab),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _BrowseTab(
+              label: 'المنتجات',
+              icon: Icons.inventory_2_outlined,
+              selected: selectedIndex == 0,
+              onTap: () => onSelected(0),
+            ),
           ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _BrowseTab(
-            label: 'المتاجر',
-            icon: Icons.storefront_outlined,
-            selected: selectedIndex == 1,
-            onTap: () => onSelected(1),
-            selectedColor: scheme.primary,
+          Expanded(
+            child: _BrowseTab(
+              label: 'المتاجر',
+              icon: Icons.storefront_outlined,
+              selected: selectedIndex == 1,
+              onTap: () => onSelected(1),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -120,47 +145,56 @@ class _BrowseTab extends StatelessWidget {
     required this.icon,
     required this.selected,
     required this.onTap,
-    required this.selectedColor,
   });
 
   final String label;
   final IconData icon;
   final bool selected;
   final VoidCallback onTap;
-  final Color selectedColor;
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+    final borderRadius = BorderRadius.circular(AppRadius.md);
 
-    return Material(
-      color: selected
-          ? selectedColor.withValues(alpha: 0.09)
-          : AppColors.surfaceSubtle,
-      borderRadius: BorderRadius.circular(AppRadius.tab),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.tab),
-        child: SizedBox(
-          height: 46,
-          child: Center(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  icon,
-                  size: 19,
-                  color: selected ? selectedColor : AppColors.textTertiary,
-                ),
-                const SizedBox(width: 7),
-                Text(
-                  label,
-                  style: textTheme.bodyMedium?.copyWith(
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    color: selected ? selectedColor : AppColors.textMuted,
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: selected ? AppColors.surfaceElevated : Colors.transparent,
+        borderRadius: borderRadius,
+        boxShadow: selected ? AppShadows.button : null,
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: borderRadius,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: borderRadius,
+          child: SizedBox(
+            height: 44,
+            child: Center(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    icon,
+                    size: 18,
+                    color: selected
+                        ? AppColors.textPrimary
+                        : AppColors.textMuted,
                   ),
-                ),
-              ],
+                  const SizedBox(width: 6),
+                  Text(
+                    label,
+                    style: AppTextStyles.labelLarge.copyWith(
+                      fontWeight: selected
+                          ? AppFontWeights.bold
+                          : AppFontWeights.medium,
+                      color: selected
+                          ? AppColors.textPrimary
+                          : AppColors.textMuted,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

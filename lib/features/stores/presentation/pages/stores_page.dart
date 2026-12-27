@@ -8,6 +8,7 @@ import 'package:talbytk/core/widgets/app_card.dart';
 import 'package:talbytk/core/widgets/app_empty_state.dart';
 import 'package:talbytk/core/widgets/app_text_field.dart';
 
+import '../../../orders/presentation/widgets/order_card_surface.dart';
 import '../../../supplier_discovery/domain/entities/supplier_candidate_entity.dart';
 import '../../../supplier_discovery/presentation/providers/supplier_discovery_provider.dart';
 import '../../../account/presentation/pages/account_page.dart';
@@ -55,10 +56,12 @@ class _StoresPageState extends ConsumerState<StoresPage> {
         (state.isLoading ||
             (_initialLoadPending && state.errorMessage == null));
 
+    final canvasColor = ordersCanvasColor(Theme.of(context).colorScheme);
+
     return Column(
       children: [
         ColoredBox(
-          color: AppColors.surface,
+          color: canvasColor,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.lg,

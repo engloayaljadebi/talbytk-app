@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:talbytk/core/theme/app_colors.dart';
 import 'package:talbytk/core/widgets/app_widgets.dart';
 
+import '../../../orders/presentation/widgets/order_card_surface.dart';
 import '../providers/products_provider.dart';
 import '../widgets/filter_button.dart';
 import '../widgets/product_card_skeleton.dart';
@@ -49,14 +50,15 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
         selection: TextSelection.collapsed(offset: state.search.length),
       );
     }
+    final canvasColor = ordersCanvasColor(Theme.of(context).colorScheme);
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: canvasColor,
       appBar: widget.embedded
           ? null
           : AppBar(
               title: const Text('المنتجات'),
               centerTitle: true,
-              backgroundColor: Theme.of(context).colorScheme.surface,
+              backgroundColor: canvasColor,
               surfaceTintColor: Colors.transparent,
               actions: [
                 ViewToggle(
@@ -73,7 +75,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
         children: [
           if (widget.embedded)
             Container(
-              color: Theme.of(context).colorScheme.surface,
+              color: canvasColor,
               padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 12, 4),
               child: Row(
                 children: [
@@ -94,7 +96,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
               ),
             ),
           Container(
-            color: Theme.of(context).colorScheme.surface,
+            color: canvasColor,
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.lg,
               AppSpacing.smPlus,
@@ -124,7 +126,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
           if (controller.hasActiveFilters)
             Container(
               width: double.infinity,
-              color: Theme.of(context).colorScheme.surface,
+              color: canvasColor,
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.lg,
                 0,
