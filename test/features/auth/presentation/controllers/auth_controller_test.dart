@@ -375,6 +375,159 @@ void main() {
 
       expect(controller.state.session, same(session));
     });
+
+    test(
+      'optimistic restore enters authenticated immediately and updates in background',
+      () async {
+        final serverCompleter = Completer<AuthSessionEntity?>();
+        repository.restoreCompleter = serverCompleter;
+
+        final optimisticController = AuthController(
+          useCase,
+          autoRestore: false,
+          restoreFailureLogger: restoreLogs.add,
+          readCachedSession: () async => session,
+        );
+        addTearDown(optimisticController.dispose);
+
+        await optimisticController.restoreSession();
+
+        expect(optimisticController.state.status, AuthStatus.authenticated);
+        expect(optimisticController.state.session, same(session));
+
+        const refreshedUser = AuthUserEntity(
+          id: '11111111-1111-4111-8111-111111111111',
+          username: 'test_user',
+          displayName: 'Updated Name',
+          status: 'active',
+          lastLoginAt: null,
+          contacts: <AuthContactEntity>[],
+        );
+        const refreshedSession = AuthSessionEntity(user: refreshedUser);
+        serverCompleter.complete(refreshedSession);
+        await Future<void>.delayed(Duration.zero);
+
+        expect(optimisticController.state.status, AuthStatus.authenticated);
+        expect(
+          optimisticController.state.session?.user.displayName,
+          'Updated Name',
+        );
+      },
+    );
+
+    test(
+      'background revalidation returning null signs out with expired message',
+      () async {
+        final serverCompleter = Completer<AuthSessionEntity?>();
+        repository.restoreCompleter = serverCompleter;
+
+        final optimisticController = AuthController(
+          useCase,
+          autoRestore: false,
+          restoreFailureLogger: restoreLogs.add,
+          readCachedSession: () async => session,
+        );
+        addTearDown(optimisticController.dispose);
+
+        await optimisticController.restoreSession();
+        expect(optimisticController.state.status, AuthStatus.authenticated);
+
+        serverCompleter.complete(null);
+        await Future<void>.delayed(Duration.zero);
+
+        expect(optimisticController.state.status, AuthStatus.unauthenticated);
+        expect(optimisticController.state.session, isNull);
+        expect(
+          optimisticController.state.errorMessage,
+          'انتهت جلستك. سجّل الدخول للمتابعة.',
+        );
+      },
+    );
+
+    test(
+      'background revalidation error transitions to failure and clears session',
+      () async {
+        final serverCompleter = Completer<AuthSessionEntity?>();
+        repository.restoreCompleter = serverCompleter;
+
+        final optimisticController = AuthController(
+          useCase,
+          autoRestore: false,
+          restoreFailureLogger: restoreLogs.add,
+          readCachedSession: () async => session,
+        );
+        addTearDown(optimisticController.dispose);
+
+        await optimisticController.restoreSession();
+        expect(optimisticController.state.status, AuthStatus.authenticated);
+
+        serverCompleter.completeError(Exception('forbidden'));
+        await Future<void>.delayed(Duration.zero);
+
+        expect(optimisticController.state.status, AuthStatus.failure);
+        expect(optimisticController.state.session, isNull);
+        expect(restoreLogs, isNotEmpty);
+      },
+    );
+
+    test(
+      'stale background revalidation result is ignored after logout',
+      () async {
+        final serverCompleter = Completer<AuthSessionEntity?>();
+        repository.restoreCompleter = serverCompleter;
+
+        final optimisticController = AuthController(
+          useCase,
+          autoRestore: false,
+          restoreFailureLogger: restoreLogs.add,
+          readCachedSession: () async => session,
+        );
+        addTearDown(optimisticController.dispose);
+
+        await optimisticController.restoreSession();
+        expect(optimisticController.state.status, AuthStatus.authenticated);
+
+        await optimisticController.logout();
+        expect(optimisticController.state.status, AuthStatus.unauthenticated);
+
+        serverCompleter.complete(session);
+        await Future<void>.delayed(Duration.zero);
+
+        expect(optimisticController.state.status, AuthStatus.unauthenticated);
+        expect(optimisticController.state.session, isNull);
+      },
+    );
+
+    test(
+      'retryRestoreSession bypasses optimistic cache and checks server directly',
+      () async {
+        var cachedReadCount = 0;
+        final serverCompleter = Completer<AuthSessionEntity?>();
+        repository.restoreCompleter = serverCompleter;
+
+        final optimisticController = AuthController(
+          useCase,
+          autoRestore: false,
+          restoreFailureLogger: restoreLogs.add,
+          readCachedSession: () async {
+            cachedReadCount++;
+            return session;
+          },
+        );
+        addTearDown(optimisticController.dispose);
+
+        final retryFuture = optimisticController.retryRestoreSession();
+        await Future<void>.delayed(Duration.zero);
+
+        expect(cachedReadCount, 0);
+        expect(optimisticController.state.status, AuthStatus.restoring);
+
+        serverCompleter.complete(session);
+        await retryFuture;
+
+        expect(optimisticController.state.status, AuthStatus.authenticated);
+      },
+    );
   });
 }
 

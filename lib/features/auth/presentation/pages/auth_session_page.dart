@@ -19,7 +19,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_card.dart';
-import '../../../../core/widgets/app_loading_state.dart';
+import '../../../../core/widgets/branding/talbytk_brand_splash.dart';
 import '../providers/auth_providers.dart';
 import '../states/auth_state.dart';
 
@@ -34,7 +34,9 @@ final class AuthSessionPage extends ConsumerWidget {
     final hasFailure = state.status == AuthStatus.failure;
 
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: hasFailure
+          ? Theme.of(context).scaffoldBackgroundColor
+          : Colors.white,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -72,7 +74,9 @@ final class AuthSessionPage extends ConsumerWidget {
                         ],
                       ),
                     )
-                  : const AppLoadingState(message: 'جارٍ التحقق من الجلسة...'),
+                  : const TalbytkBrandSplash(
+                      statusMessage: 'جارٍ التحقق من الجلسة...',
+                    ),
             ),
           ),
         ),

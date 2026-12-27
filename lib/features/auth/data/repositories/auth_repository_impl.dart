@@ -142,6 +142,25 @@ final class AuthRepositoryImpl implements AuthRepository {
     }
   }
 
+  /// يقرأ الجلسة المحلية الموثقة مسبقًا ويطبق Access Token دون اتصال بالشبكة.
+  ///
+  /// يعيد null إذا لم يوجد Access Token أو لم توجد جلسة موثقة محفوظة.
+  Future<AuthSessionEntity?> readCachedSession() async {
+    final String? accessToken = await _tokenStorage.readAccessToken();
+    if (accessToken == null) {
+      return null;
+    }
+
+    final AuthSessionEntity? cachedSession = await _verifiedSessionStorage
+        .readVerifiedSession();
+    if (cachedSession == null) {
+      return null;
+    }
+
+    _remoteDataSource.setAccessToken(accessToken);
+    return cachedSession;
+  }
+
   @override
   Future<AuthSessionEntity?> restoreSession() async {
     late final String? accessToken;
