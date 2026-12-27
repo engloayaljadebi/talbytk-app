@@ -41,7 +41,7 @@ void main() {
       'lib/features/orders/presentation/widgets/order_card_surface.dart',
     ).readAsStringSync();
 
-    expect(orders, contains('AppCard('));
+    expect(orders, contains('OrderCardSurface('));
     expect(orders, contains('OrderCardsSkeleton.sent()'));
     expect(receivedOrders, contains('OrderCardsSkeleton.received()'));
     expect(skeleton, contains('SkeletonShimmer('));
