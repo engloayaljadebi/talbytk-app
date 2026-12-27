@@ -9,6 +9,7 @@ class ProductsState {
     this.isGrid = false,
     this.selectedCategory = '',
     this.selectedBrand = '',
+    this.selectedGovernorate = '',
     this.availability = ProductAvailabilityFilter.all,
     this.minPrice,
     this.maxPrice,
@@ -22,6 +23,7 @@ class ProductsState {
 
   final String selectedCategory;
   final String selectedBrand;
+  final String selectedGovernorate;
   final ProductAvailabilityFilter availability;
 
   final double? minPrice;
@@ -38,6 +40,7 @@ class ProductsState {
     bool? isGrid,
     String? selectedCategory,
     String? selectedBrand,
+    String? selectedGovernorate,
     ProductAvailabilityFilter? availability,
     double? minPrice,
     double? maxPrice,
@@ -53,6 +56,7 @@ class ProductsState {
       isGrid: isGrid ?? this.isGrid,
       selectedCategory: selectedCategory ?? this.selectedCategory,
       selectedBrand: selectedBrand ?? this.selectedBrand,
+      selectedGovernorate: selectedGovernorate ?? this.selectedGovernorate,
       availability: availability ?? this.availability,
       minPrice: clearMinPrice ? null : minPrice ?? this.minPrice,
       maxPrice: clearMaxPrice ? null : maxPrice ?? this.maxPrice,

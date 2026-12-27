@@ -20,6 +20,7 @@ void main() {
           category: 'شواحن',
           brand: 'Samsung',
           isAvailable: true,
+          supplierGovernorate: 'صنعاء',
         ),
         ProductModel(
           id: 'product-2',
@@ -29,6 +30,27 @@ void main() {
           category: 'سماعات',
           brand: 'Apple',
           isAvailable: false,
+          supplierGovernorate: 'أمانة العاصمة',
+        ),
+        ProductModel(
+          id: 'product-3',
+          name: 'كابل شحن',
+          price: 2000,
+          imageUrl: '',
+          category: 'شواحن',
+          brand: 'Samsung',
+          isAvailable: true,
+          supplierGovernorate: ' صنعاء ',
+        ),
+        ProductModel(
+          id: 'product-4',
+          name: 'غطاء هاتف',
+          price: 1000,
+          imageUrl: '',
+          category: 'إكسسوارات',
+          brand: 'Other',
+          isAvailable: true,
+          supplierGovernorate: '   ',
         ),
       ]),
     );
@@ -45,9 +67,10 @@ void main() {
     await controller.loadProducts();
 
     expect(controller.state.isLoading, isFalse);
-    expect(controller.state.products, hasLength(2));
-    expect(controller.categories, ['سماعات', 'شواحن']);
-    expect(controller.brands, ['Apple', 'Samsung']);
+    expect(controller.state.products, hasLength(4));
+    expect(controller.categories, ['إكسسوارات', 'سماعات', 'شواحن']);
+    expect(controller.brands, ['Apple', 'Other', 'Samsung']);
+    expect(controller.governorates, ['أمانة العاصمة', 'صنعاء']);
   });
 
   test('applies search and availability filters to loaded products', () async {
@@ -66,6 +89,60 @@ void main() {
     );
 
     expect(controller.state.products.single.id, 'product-2');
+  });
+
+  test('filters by governorate alone, combined, and clears properly', () async {
+    await controller.loadProducts();
+
+    expect(controller.hasActiveFilters, isFalse);
+
+    controller.applyFilters(
+      category: '',
+      brand: '',
+      governorate: 'صنعاء',
+      availability: ProductAvailabilityFilter.all,
+      minPrice: controller.minimumPrice,
+      maxPrice: controller.maximumPrice,
+    );
+
+    expect(controller.hasActiveFilters, isTrue);
+    expect(
+      controller.state.products.map((product) => product.id).toList(),
+      ['product-1', 'product-3'],
+    );
+
+    controller.applyFilters(
+      category: 'شواحن',
+      brand: 'Samsung',
+      governorate: 'صنعاء',
+      availability: ProductAvailabilityFilter.available,
+      minPrice: 3000,
+      maxPrice: 6000,
+    );
+
+    expect(controller.state.products.single.id, 'product-1');
+
+    controller.clearFilters();
+    expect(controller.state.selectedGovernorate, '');
+    expect(controller.hasActiveFilters, isFalse);
+    expect(controller.state.products, hasLength(4));
+
+    controller.search('شاحن');
+    controller.applyFilters(
+      category: '',
+      brand: '',
+      governorate: 'أمانة العاصمة',
+      availability: ProductAvailabilityFilter.all,
+      minPrice: controller.minimumPrice,
+      maxPrice: controller.maximumPrice,
+    );
+    expect(controller.state.products, isEmpty);
+
+    controller.clearAll();
+    expect(controller.state.search, '');
+    expect(controller.state.selectedGovernorate, '');
+    expect(controller.hasActiveFilters, isFalse);
+    expect(controller.state.products, hasLength(4));
   });
 }
 

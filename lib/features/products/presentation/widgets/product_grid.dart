@@ -53,7 +53,7 @@ class ProductGrid extends StatelessWidget {
         ? math.max(1.0, textScaleFactor)
         : 1.0;
     final aspectHeight = cardWidthFor(availableWidth) / childAspectRatio;
-    final scaledMinimumHeight = 264 + ((safeTextScale - 1) * 88);
+    final scaledMinimumHeight = 288 + ((safeTextScale - 1) * 112);
 
     return math.max(aspectHeight, scaledMinimumHeight).toDouble();
   }

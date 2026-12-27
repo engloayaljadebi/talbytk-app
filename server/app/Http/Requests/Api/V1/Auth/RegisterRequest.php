@@ -20,6 +20,7 @@ use App\Models\User;
 use App\Models\UserContact;
 use App\Rules\MaxBytes;
 use App\Support\ContactValueNormalizer;
+use App\Support\GovernorateNormalizer;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -72,6 +73,15 @@ class RegisterRequest extends FormRequest
         if ($this->exists('location_type')) {
             $this->merge([
                 'location_type' => strtolower(trim((string) $this->input('location_type'))),
+            ]);
+        }
+
+        if ($this->exists('administrative_area')) {
+            $this->merge([
+                'administrative_area' => GovernorateNormalizer::normalizeInput(
+                    $this->input('administrative_area'),
+                    $this->effectiveCountryCode(),
+                ),
             ]);
         }
 
@@ -165,7 +175,11 @@ class RegisterRequest extends FormRequest
                 'nullable', 'string', 'size:2', 'regex:/^[A-Z]{2}$/',
             ],
             'administrative_area' => [
-                'required_with:account_type', 'string', 'min:2', 'max:160',
+                'required_with:account_type',
+                'string',
+                'min:2',
+                'max:160',
+                GovernorateNormalizer::rule($this->effectiveCountryCode()),
             ],
             'locality' => [
                 'required_with:account_type', 'string', 'min:2', 'max:160',
@@ -259,5 +273,12 @@ class RegisterRequest extends FormRequest
                 }
             },
         ];
+    }
+
+    private function effectiveCountryCode(): string
+    {
+        $countryCode = strtoupper(trim((string) $this->input('country_code')));
+
+        return $countryCode === '' ? 'YE' : $countryCode;
     }
 }

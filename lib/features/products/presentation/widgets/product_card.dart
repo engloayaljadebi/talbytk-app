@@ -43,6 +43,7 @@ class _ProductCardState extends ConsumerState<ProductCard> {
     final cartQuantity = ref.watch(
       cartProvider.select((cart) => cart.quantityOf(product.id)),
     );
+    final governorate = product.supplierGovernorate?.trim() ?? '';
 
     return AppCard(
       padding: EdgeInsets.zero,
@@ -82,6 +83,29 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          if (governorate.isNotEmpty) ...[
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.location_on_outlined,
+                                  size: 14,
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
+                                ),
+                                const SizedBox(width: AppSpacing.xs),
+                                Expanded(
+                                  child: Text(
+                                    governorate,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: ProductCardTextStyles.brand(context),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: AppSpacing.xs),
+                          ],
                           Text(
                             product.name,
                             maxLines: 1,

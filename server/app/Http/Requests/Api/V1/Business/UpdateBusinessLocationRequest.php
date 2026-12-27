@@ -16,8 +16,12 @@
 
 namespace App\Http\Requests\Api\V1\Business;
 
+use App\Models\BusinessLocation;
+use App\Support\GovernorateNormalizer;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class UpdateBusinessLocationRequest extends FormRequest
 {
@@ -72,6 +76,10 @@ class UpdateBusinessLocationRequest extends FormRequest
                 'nullable',
                 'string',
                 'max:160',
+                GovernorateNormalizer::rule(
+                    $this->effectiveCountryCode(),
+                    $this->shouldValidateGovernorate(),
+                ),
             ],
 
             'locality' => [
@@ -171,8 +179,18 @@ class UpdateBusinessLocationRequest extends FormRequest
             );
         }
 
+        if (
+            $this->has('administrative_area')
+            && is_string($this->input('administrative_area'))
+            && $this->shouldValidateGovernorate()
+        ) {
+            $normalized['administrative_area'] = GovernorateNormalizer::normalizeInput(
+                $this->input('administrative_area'),
+                $normalized['country_code'] ?? $this->effectiveCountryCode(),
+            );
+        }
+
         foreach ([
-            'administrative_area',
             'locality',
             'district',
             'street_address',
@@ -202,5 +220,87 @@ class UpdateBusinessLocationRequest extends FormRequest
         if ($normalized !== []) {
             $this->merge($normalized);
         }
+    }
+
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                if ($validator->errors()->has('administrative_area') || $this->has('administrative_area')) {
+                    return;
+                }
+
+                $existing = $this->existingLocation();
+
+                if ($existing === null || ! $this->shouldValidateGovernorate()) {
+                    return;
+                }
+
+                $effectiveCountry = $this->effectiveCountryCode();
+
+                if (
+                    ! GovernorateNormalizer::isYemen($effectiveCountry)
+                    || ! is_string($existing->administrative_area)
+                    || trim($existing->administrative_area) === ''
+                ) {
+                    return;
+                }
+
+                $normalized = GovernorateNormalizer::normalizeInput(
+                    $existing->administrative_area,
+                    $effectiveCountry,
+                );
+
+                if (! in_array($normalized, GovernorateNormalizer::CANONICAL, true)) {
+                    $validator->errors()->add(
+                        'administrative_area',
+                        GovernorateNormalizer::INVALID_MESSAGE,
+                    );
+                }
+            },
+        ];
+    }
+
+    private function effectiveCountryCode(): ?string
+    {
+        if ($this->has('country_code') && is_string($this->input('country_code'))) {
+            return strtoupper(trim($this->input('country_code')));
+        }
+
+        return $this->existingLocation()?->country_code;
+    }
+
+    private function shouldValidateGovernorate(): bool
+    {
+        $existing = $this->existingLocation();
+
+        if ($existing === null) {
+            return $this->has('administrative_area');
+        }
+
+        return GovernorateNormalizer::shouldValidateOnUpdate(
+            $this->all(),
+            $existing->country_code,
+            $existing->administrative_area,
+        );
+    }
+
+    private function existingLocation(): ?BusinessLocation
+    {
+        $businessId = $this->route('business');
+        $locationId = $this->route('location');
+
+        if (! is_string($businessId) || ! is_string($locationId)) {
+            return null;
+        }
+
+        if (! Str::isUuid($businessId) || ! Str::isUuid($locationId)) {
+            return null;
+        }
+
+        return BusinessLocation::query()
+            ->whereKey($locationId)
+            ->where('business_id', $businessId)
+            ->first(['id', 'business_id', 'country_code', 'administrative_area']);
     }
 }

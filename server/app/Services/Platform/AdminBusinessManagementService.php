@@ -10,6 +10,7 @@ use App\Models\BusinessLocation;
 use App\Models\BusinessMembership;
 use App\Models\BusinessRole;
 use App\Support\ContactValueNormalizer;
+use App\Support\GovernorateNormalizer;
 use App\Support\Platform\PlatformActionContext;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Arr;
@@ -198,7 +199,7 @@ final class AdminBusinessManagementService
                     ->lockForUpdate()
                     ->firstOrFail();
 
-                $data = $this->validateLocationInput($input, creating: false);
+                $data = $this->validateLocationInput($input, creating: false, existing: $location);
                 $attributes = Arr::only($data, self::LOCATION_MUTABLE_FIELDS);
 
                 if ($location->is_primary && ($attributes['status'] ?? $location->status) !== 'active') {
@@ -521,16 +522,45 @@ final class AdminBusinessManagementService
      * @param  array<string, mixed>  $input
      * @return array<string, mixed>
      */
-    private function validateLocationInput(array $input, bool $creating): array
-    {
+    private function validateLocationInput(
+        array $input,
+        bool $creating,
+        ?BusinessLocation $existing = null,
+    ): array {
         $req = $creating ? 'required' : 'sometimes';
+        $effectiveCountry = array_key_exists('country_code', $input) && is_string($input['country_code'])
+            ? strtoupper(trim($input['country_code']))
+            : ($existing?->country_code);
 
-        return Validator::make($input, [
+        if (array_key_exists('country_code', $input) && is_string($input['country_code'])) {
+            $input['country_code'] = $effectiveCountry;
+        }
+
+        $shouldValidateGovernorate = $existing === null
+            || GovernorateNormalizer::shouldValidateOnUpdate(
+                $input,
+                $existing->country_code,
+                $existing->administrative_area,
+            );
+
+        if ($shouldValidateGovernorate && array_key_exists('administrative_area', $input)) {
+            $input['administrative_area'] = GovernorateNormalizer::normalizeInput(
+                $input['administrative_area'],
+                $effectiveCountry,
+            );
+        }
+
+        $validator = Validator::make($input, [
             'name' => [$req, 'string', 'min:2', 'max:160'],
             'type' => [$req, Rule::in(['branch', 'office', 'warehouse', 'store'])],
             'timezone' => [$req, 'string', 'timezone', 'max:64'],
             'country_code' => [$req, 'string', 'size:2', 'alpha'],
-            'administrative_area' => ['nullable', 'string', 'max:160'],
+            'administrative_area' => [
+                'nullable',
+                'string',
+                'max:160',
+                GovernorateNormalizer::rule($effectiveCountry, $shouldValidateGovernorate),
+            ],
             'locality' => ['nullable', 'string', 'max:160'],
             'district' => ['nullable', 'string', 'max:160'],
             'street_address' => ['nullable', 'string', 'max:300'],
@@ -538,6 +568,30 @@ final class AdminBusinessManagementService
             'latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'status' => ['sometimes', Rule::in(['active', 'temporarily_closed', 'closed'])],
-        ])->validate();
+        ]);
+
+        if (
+            $existing !== null
+            && $shouldValidateGovernorate
+            && ! array_key_exists('administrative_area', $input)
+            && GovernorateNormalizer::isYemen($effectiveCountry)
+            && is_string($existing->administrative_area)
+            && trim($existing->administrative_area) !== ''
+        ) {
+            $normalizedExisting = GovernorateNormalizer::normalizeInput(
+                $existing->administrative_area,
+                $effectiveCountry,
+            );
+            $validator->after(function ($validator) use ($normalizedExisting): void {
+                if (! in_array($normalizedExisting, GovernorateNormalizer::CANONICAL, true)) {
+                    $validator->errors()->add(
+                        'administrative_area',
+                        GovernorateNormalizer::INVALID_MESSAGE,
+                    );
+                }
+            });
+        }
+
+        return $validator->validate();
     }
 }

@@ -10,6 +10,7 @@ class ProductFilterResult {
   const ProductFilterResult({
     required this.category,
     required this.brand,
+    this.governorate = '',
     required this.availability,
     required this.minPrice,
     required this.maxPrice,
@@ -17,6 +18,7 @@ class ProductFilterResult {
 
   final String category;
   final String brand;
+  final String governorate;
   final ProductAvailabilityFilter availability;
   final double minPrice;
   final double maxPrice;
@@ -27,8 +29,10 @@ class ProductFilterSheet extends StatefulWidget {
     super.key,
     required this.categories,
     required this.brands,
+    this.governorates = const [],
     required this.selectedCategory,
     required this.selectedBrand,
+    this.selectedGovernorate = '',
     required this.selectedAvailability,
     required this.minimumPrice,
     required this.maximumPrice,
@@ -38,9 +42,11 @@ class ProductFilterSheet extends StatefulWidget {
 
   final List<String> categories;
   final List<String> brands;
+  final List<String> governorates;
 
   final String selectedCategory;
   final String selectedBrand;
+  final String selectedGovernorate;
   final ProductAvailabilityFilter selectedAvailability;
 
   final double minimumPrice;
@@ -55,6 +61,7 @@ class ProductFilterSheet extends StatefulWidget {
 class _ProductFilterSheetState extends State<ProductFilterSheet> {
   late String _category;
   late String _brand;
+  late String _governorate;
   late ProductAvailabilityFilter _availability;
   late RangeValues _priceRange;
 
@@ -62,8 +69,15 @@ class _ProductFilterSheetState extends State<ProductFilterSheet> {
   void initState() {
     super.initState();
 
-    _category = widget.selectedCategory;
-    _brand = widget.selectedBrand;
+    _category = widget.categories.contains(widget.selectedCategory)
+        ? widget.selectedCategory
+        : '';
+    _brand = widget.brands.contains(widget.selectedBrand)
+        ? widget.selectedBrand
+        : '';
+    _governorate = widget.governorates.contains(widget.selectedGovernorate)
+        ? widget.selectedGovernorate
+        : '';
     _availability = widget.selectedAvailability;
 
     final start = widget.selectedMinPrice ?? widget.minimumPrice;
@@ -80,9 +94,9 @@ class _ProductFilterSheetState extends State<ProductFilterSheet> {
     final canChangePrice = widget.maximumPrice > widget.minimumPrice;
 
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: SafeArea(
         top: false,
@@ -167,6 +181,37 @@ class _ProductFilterSheetState extends State<ProductFilterSheet> {
                 onChanged: (value) {
                   setState(() {
                     _brand = value ?? '';
+                  });
+                },
+              ),
+              const SizedBox(height: 14),
+              DropdownButtonFormField<String>(
+                initialValue: _governorate,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'المحافظة',
+                  prefixIcon: Icon(Icons.location_on_outlined),
+                  border: OutlineInputBorder(),
+                ),
+                items: [
+                  const DropdownMenuItem(
+                    value: '',
+                    child: Text('كل المحافظات'),
+                  ),
+                  ...widget.governorates.map(
+                    (governorate) => DropdownMenuItem(
+                      value: governorate,
+                      child: Text(
+                        governorate,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                ],
+                onChanged: (value) {
+                  setState(() {
+                    _governorate = value ?? '';
                   });
                 },
               ),
@@ -285,6 +330,7 @@ class _ProductFilterSheetState extends State<ProductFilterSheet> {
       ProductFilterResult(
         category: '',
         brand: '',
+        governorate: '',
         availability: ProductAvailabilityFilter.all,
         minPrice: widget.minimumPrice,
         maxPrice: widget.maximumPrice,
@@ -298,6 +344,7 @@ class _ProductFilterSheetState extends State<ProductFilterSheet> {
       ProductFilterResult(
         category: _category,
         brand: _brand,
+        governorate: _governorate,
         availability: _availability,
         minPrice: _priceRange.start,
         maxPrice: _priceRange.end,

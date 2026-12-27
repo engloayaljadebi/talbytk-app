@@ -168,6 +168,21 @@ class _ProductCardSkeletonContent extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      Row(
+                        children: [
+                          SkeletonBlock(
+                            width: 14,
+                            height: 14,
+                            borderRadius: BorderRadius.circular(AppRadius.xs),
+                          ),
+                          const SizedBox(width: AppSpacing.xs),
+                          SkeletonBlock(
+                            width: cardWidth * 0.36,
+                            height: brandHeight,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
                       SkeletonBlock(
                         width: cardWidth * 0.78,
                         height: nameHeight,

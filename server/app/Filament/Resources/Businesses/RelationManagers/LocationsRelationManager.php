@@ -9,6 +9,7 @@ use App\Models\Business;
 use App\Models\BusinessLocation;
 use App\Models\User;
 use App\Services\Platform\AdminBusinessManagementService;
+use App\Support\GovernorateNormalizer;
 use App\Support\Platform\PlatformActionContext;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -18,6 +19,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -231,10 +233,39 @@ final class LocationsRelationManager extends RelationManager
                 ->label('رمز الدولة (حرفان)')
                 ->default('YE')
                 ->required($creating)
-                ->length(2),
+                ->length(2)
+                ->live(),
+            Select::make('administrative_area')
+                ->label('المحافظة')
+                ->searchable()
+                ->options(function (?BusinessLocation $record, ?string $state): array {
+                    $options = GovernorateNormalizer::options();
+                    $current = is_string($state) && trim($state) !== ''
+                        ? trim($state)
+                        : ($record?->administrative_area !== null ? trim($record->administrative_area) : '');
+
+                    if ($current !== '' && ! array_key_exists($current, $options)) {
+                        $options = [$current => $current.' (قيمة قديمة غير معتمدة)'] + $options;
+                    }
+
+                    return $options;
+                })
+                ->placeholder('اختر المحافظة')
+                ->visible(fn (Get $get): bool => GovernorateNormalizer::isYemen(
+                    is_string($get('country_code')) ? $get('country_code') : null,
+                ))
+                ->dehydrated(fn (Get $get): bool => GovernorateNormalizer::isYemen(
+                    is_string($get('country_code')) ? $get('country_code') : null,
+                )),
             TextInput::make('administrative_area')
                 ->label('المحافظة')
-                ->maxLength(160),
+                ->maxLength(160)
+                ->visible(fn (Get $get): bool => ! GovernorateNormalizer::isYemen(
+                    is_string($get('country_code')) ? $get('country_code') : null,
+                ))
+                ->dehydrated(fn (Get $get): bool => ! GovernorateNormalizer::isYemen(
+                    is_string($get('country_code')) ? $get('country_code') : null,
+                )),
             TextInput::make('locality')
                 ->label('المدينة')
                 ->maxLength(160),

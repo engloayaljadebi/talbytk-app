@@ -167,7 +167,7 @@ class AdminSupplierCategoryPanelTest extends TestCase
             'location_type' => 'warehouse',
             'timezone' => 'Asia/Aden',
             'country_code' => 'YE',
-            'administrative_area' => 'Amanat Al Asimah',
+            'administrative_area' => 'أمانة العاصمة',
             'locality' => 'Sanaa',
             'district' => 'Test District',
             'street_address' => 'Test Street',

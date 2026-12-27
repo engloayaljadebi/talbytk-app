@@ -372,6 +372,91 @@ void main() {
     expect(repository.unfollowCalls, 0);
     expect(container.read(cartProvider).quantityOf(product.id), 0);
   });
+
+  testWidgets('shows supplier governorate in card and details when present', (
+    tester,
+  ) async {
+    const productWithGovernorate = ProductEntity(
+      id: 'product-gov-1',
+      supplierId: 'supplier-123',
+      supplierName: 'مورد تعز',
+      supplierGovernorate: 'تعز',
+      name: 'زيت زيتون',
+      price: 3000,
+      imageUrl: '',
+      category: 'مواد غذائية',
+      brand: 'اليمامة',
+      isAvailable: true,
+    );
+
+    final repository = _FakeSupplierFollowRepository();
+    final container = _createContainer(repository);
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 190,
+                height: 330,
+                child: ProductCard(product: productWithGovernorate),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.byIcon(Icons.location_on_outlined), findsOneWidget);
+    expect(find.text('تعز'), findsOneWidget);
+
+    await tester.tap(find.byType(ProductCard));
+    await tester.pumpAndSettle();
+
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
+    await tester.pumpAndSettle();
+
+    expect(find.text('المحافظة'), findsOneWidget);
+    expect(find.text('تعز'), findsOneWidget);
+  });
+
+  testWidgets('hides supplier governorate in card and details when empty', (
+    tester,
+  ) async {
+    final repository = _FakeSupplierFollowRepository();
+    final container = _createContainer(repository);
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 190,
+                height: 330,
+                child: ProductCard(product: product),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.byIcon(Icons.location_on_outlined), findsNothing);
+
+    await tester.tap(find.byType(ProductCard));
+    await tester.pumpAndSettle();
+
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
+    await tester.pumpAndSettle();
+
+    expect(find.text('المحافظة'), findsNothing);
+  });
 }
 
 ProviderContainer _createContainer(SupplierFollowRepository repository) {

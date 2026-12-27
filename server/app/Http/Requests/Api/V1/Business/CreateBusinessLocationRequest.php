@@ -18,6 +18,7 @@
 
 namespace App\Http\Requests\Api\V1\Business;
 
+use App\Support\GovernorateNormalizer;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -69,6 +70,11 @@ class CreateBusinessLocationRequest extends FormRequest
                 'nullable',
                 'string',
                 'max:160',
+                GovernorateNormalizer::rule(
+                    is_string($this->input('country_code'))
+                        ? $this->input('country_code')
+                        : null,
+                ),
             ],
 
             'locality' => [
@@ -169,8 +175,17 @@ class CreateBusinessLocationRequest extends FormRequest
             );
         }
 
+        if (
+            $this->has('administrative_area')
+            && is_string($this->input('administrative_area'))
+        ) {
+            $normalized['administrative_area'] = GovernorateNormalizer::normalizeInput(
+                $this->input('administrative_area'),
+                $normalized['country_code'] ?? (is_string($this->input('country_code')) ? $this->input('country_code') : null),
+            );
+        }
+
         foreach ([
-            'administrative_area',
             'locality',
             'district',
             'street_address',

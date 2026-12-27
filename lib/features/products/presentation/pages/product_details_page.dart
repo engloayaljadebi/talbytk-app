@@ -399,6 +399,7 @@ class _ProductIdentityCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final supplierName = product.supplierName.trim();
+    final supplierGovernorate = product.supplierGovernorate?.trim() ?? '';
     final supplierId = product.supplierId.trim();
 
     return AppCard(
@@ -421,6 +422,10 @@ class _ProductIdentityCard extends StatelessWidget {
             label: 'اسم المورد',
             value: supplierName.isEmpty ? 'غير متوفر' : supplierName,
           ),
+          if (supplierGovernorate.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            _IdentityRow(label: 'المحافظة', value: supplierGovernorate),
+          ],
           const SizedBox(height: 10),
           _IdentityRow(
             label: 'معرف المورد',
