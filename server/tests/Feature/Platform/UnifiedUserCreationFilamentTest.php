@@ -92,7 +92,7 @@ final class UnifiedUserCreationFilamentTest extends TestCase
             "Textarea::make('description')",
             "FileUpload::make('business_logo')",
             "TextInput::make('location_name')",
-            "TextInput::make('administrative_area')",
+            "Select::make('administrative_area')",
             "TextInput::make('locality')",
         ] as $field) {
             $this->assertStringContainsString($field, $source);
@@ -247,7 +247,7 @@ final class UnifiedUserCreationFilamentTest extends TestCase
         $this->assertFalse($disk->exists('staging/admin-user-creation/profile.png'));
         $this->assertDatabaseHas('business_locations', [
             'business_id' => $businessId,
-            'administrative_area' => 'Amanat Al Asimah',
+            'administrative_area' => 'أمانة العاصمة',
             'locality' => 'Sanaa',
         ]);
     }
@@ -381,7 +381,7 @@ final class UnifiedUserCreationFilamentTest extends TestCase
             'category_id' => $this->categoryId,
             'description' => 'Unified user creation test.',
             'location_name' => 'Main location',
-            'administrative_area' => 'Amanat Al Asimah',
+            'administrative_area' => 'أمانة العاصمة',
             'locality' => 'Sanaa',
         ];
     }

@@ -51,6 +51,17 @@ class ProductsController extends ChangeNotifier {
     return values;
   }
 
+  List<String> get governorates {
+    final values = _allProducts
+        .map((product) => product.supplierGovernorate?.trim() ?? '')
+        .where((value) => value.isNotEmpty)
+        .toSet()
+        .toList();
+
+    values.sort();
+    return values;
+  }
+
   double get minimumPrice {
     if (_allProducts.isEmpty) return 0;
 
@@ -70,6 +81,7 @@ class ProductsController extends ChangeNotifier {
   bool get hasActiveFilters {
     return state.selectedCategory.isNotEmpty ||
         state.selectedBrand.isNotEmpty ||
+        state.selectedGovernorate.isNotEmpty ||
         state.availability != ProductAvailabilityFilter.all ||
         state.minPrice != null ||
         state.maxPrice != null;
@@ -173,6 +185,7 @@ class ProductsController extends ChangeNotifier {
   void applyFilters({
     required String category,
     required String brand,
+    String governorate = '',
     required ProductAvailabilityFilter availability,
     required double minPrice,
     required double maxPrice,
@@ -184,6 +197,7 @@ class ProductsController extends ChangeNotifier {
     state = state.copyWith(
       selectedCategory: category,
       selectedBrand: brand,
+      selectedGovernorate: governorate,
       availability: availability,
       minPrice: shouldClearMin ? null : minPrice,
       maxPrice: shouldClearMax ? null : maxPrice,
@@ -198,6 +212,7 @@ class ProductsController extends ChangeNotifier {
     state = state.copyWith(
       selectedCategory: '',
       selectedBrand: '',
+      selectedGovernorate: '',
       availability: ProductAvailabilityFilter.all,
       clearMinPrice: true,
       clearMaxPrice: true,
@@ -211,6 +226,7 @@ class ProductsController extends ChangeNotifier {
       search: '',
       selectedCategory: '',
       selectedBrand: '',
+      selectedGovernorate: '',
       availability: ProductAvailabilityFilter.all,
       clearMinPrice: true,
       clearMaxPrice: true,
@@ -246,6 +262,11 @@ class ProductsController extends ChangeNotifier {
       final matchesBrand =
           state.selectedBrand.isEmpty || product.brand == state.selectedBrand;
 
+      final matchesGovernorate =
+          state.selectedGovernorate.isEmpty ||
+          (product.supplierGovernorate?.trim() ?? '') ==
+              state.selectedGovernorate;
+
       final matchesAvailability =
           state.availability == ProductAvailabilityFilter.all ||
           state.availability == ProductAvailabilityFilter.available &&
@@ -262,6 +283,7 @@ class ProductsController extends ChangeNotifier {
       return matchesSearch &&
           matchesCategory &&
           matchesBrand &&
+          matchesGovernorate &&
           matchesAvailability &&
           matchesMinimumPrice &&
           matchesMaximumPrice;

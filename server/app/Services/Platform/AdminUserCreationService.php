@@ -11,6 +11,7 @@ use App\Services\User\PrivateUserAssetStorage;
 use App\Services\User\UserIdentityCreationService;
 use App\Services\User\UserProfileService;
 use App\Support\ContactValueNormalizer;
+use App\Support\GovernorateNormalizer;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -88,6 +89,17 @@ final class AdminUserCreationService
 
         $identityDocumentNumber = trim((string) ($input['identity_document_number'] ?? ''));
         $input['identity_document_number'] = $identityDocumentNumber === '' ? null : $identityDocumentNumber;
+
+        $businessCountryCode = strtoupper(trim((string) ($input['country_code'] ?? 'YE')));
+        $businessCountryCode = $businessCountryCode === '' ? 'YE' : $businessCountryCode;
+        $input['country_code'] = $businessCountryCode;
+
+        if (array_key_exists('administrative_area', $input)) {
+            $input['administrative_area'] = GovernorateNormalizer::normalizeInput(
+                $input['administrative_area'],
+                $businessCountryCode,
+            );
+        }
 
         try {
             $data = Validator::make($input, [

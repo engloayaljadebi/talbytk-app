@@ -120,15 +120,19 @@ void main() {
 
     final skeletonBlocks = find.byType(SkeletonBlock);
     expect(
-      tester.getSize(skeletonBlocks.at(1)).height,
-      closeTo(tester.getSize(find.text(_product.name)).height, 0.01),
-    );
-    expect(
       tester.getSize(skeletonBlocks.at(2)).height,
-      closeTo(tester.getSize(find.text(_product.brand)).height, 0.01),
+      closeTo(tester.getSize(find.text(_product.supplierGovernorate!)).height, 0.01),
     );
     expect(
       tester.getSize(skeletonBlocks.at(3)).height,
+      closeTo(tester.getSize(find.text(_product.name)).height, 0.01),
+    );
+    expect(
+      tester.getSize(skeletonBlocks.at(4)).height,
+      closeTo(tester.getSize(find.text(_product.brand)).height, 0.01),
+    );
+    expect(
+      tester.getSize(skeletonBlocks.at(5)).height,
       closeTo(tester.getSize(find.text('4500 ريال')).height, 0.01),
     );
     expect(skeletonHeight, closeTo(loadedHeight, 0.01));
@@ -327,6 +331,7 @@ const _product = ProductEntity(
   id: 'geometry-product',
   supplierId: 'supplier-1',
   supplierName: 'مورد الأجهزة',
+  supplierGovernorate: 'صنعاء',
   name: 'شاحن سريع',
   price: 4500,
   imageUrl: '',

@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:talbytk/features/cart/presentation/controllers/cart_controller.dart';
+import 'package:talbytk/features/cart/presentation/providers/cart_provider.dart';
+import 'package:talbytk/features/products/domain/entities/products_entity.dart';
 import 'package:talbytk/features/products/presentation/widgets/add_to_cart_button.dart';
 import 'package:talbytk/features/products/presentation/widgets/product_grid.dart';
 import 'package:talbytk/features/products/presentation/widgets/product_price.dart';
@@ -24,14 +28,14 @@ void main() {
     });
 
     test('keeps enough card height and expands it with text scaling', () {
-      expect(ProductGrid.cardHeightFor(320), greaterThanOrEqualTo(264));
+      expect(ProductGrid.cardHeightFor(320), greaterThanOrEqualTo(288));
       expect(
         ProductGrid.cardHeightFor(320, textScaleFactor: 2),
         greaterThan(ProductGrid.cardHeightFor(320)),
       );
       expect(
         ProductGrid.cardHeightFor(320, textScaleFactor: 2),
-        closeTo(352, 0.001),
+        closeTo(400, 0.001),
       );
     });
   });
@@ -64,7 +68,68 @@ void main() {
         grid.gridDelegate as SliverGridDelegateWithFixedCrossAxisCount;
 
     expect(delegate.crossAxisCount, 4);
-    expect(delegate.mainAxisExtent, closeTo(352, 0.001));
+    expect(delegate.mainAxisExtent, closeTo(400, 0.001));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('grid shows governorate without overflow at large text scale', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    const products = [
+      ProductEntity(
+        id: 'p-1',
+        name: 'منتج باسم طويل للاختبار',
+        price: 1500,
+        imageUrl: '',
+        category: 'مواد غذائية',
+        brand: 'ماركة تجريبية',
+        isAvailable: true,
+        supplierGovernorate: 'أمانة العاصمة',
+      ),
+      ProductEntity(
+        id: 'p-2',
+        name: 'منتج بدون محافظة',
+        price: 2000,
+        imageUrl: '',
+        category: 'مواد غذائية',
+        brand: 'ماركة',
+        isAvailable: true,
+        supplierGovernorate: '   ',
+      ),
+    ];
+
+    final container = ProviderContainer(
+      overrides: [cartProvider.overrideWith((ref) => CartController())],
+    );
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: ThemeData.dark(),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: const TextScaler.linear(2)),
+            child: Directionality(
+              textDirection: TextDirection.rtl,
+              child: child!,
+            ),
+          ),
+          home: const Scaffold(body: ProductGrid(products: products)),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('أمانة العاصمة'), findsOneWidget);
+    expect(find.byIcon(Icons.location_on_outlined), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

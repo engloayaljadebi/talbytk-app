@@ -874,4 +874,106 @@ class BusinessLocationApiTest extends TestCase
             'name' => 'الفرع',
         ]);
     }
+
+    public function test_update_location_allows_editing_name_when_legacy_governorate_is_unchanged(): void
+    {
+        $owner = User::factory()->create([
+            'status' => 'active',
+        ]);
+
+        $business = $this->createBusinessWithRole(
+            user: $owner,
+            roleCode: 'owner',
+        );
+
+        $location = BusinessLocation::query()->create([
+            'business_id' => $business->id,
+            'name' => 'فرع قديم',
+            'type' => 'branch',
+            'timezone' => 'Asia/Aden',
+            'country_code' => 'YE',
+            'administrative_area' => 'محافظة قديمة غير معتمدة',
+            'is_primary' => false,
+            'status' => 'active',
+        ]);
+
+        Sanctum::actingAs($owner);
+
+        $this
+            ->patchJson(
+                "/api/v1/businesses/{$business->id}/locations/{$location->id}",
+                [
+                    'name' => 'فرع محدّث الاسم',
+                ],
+            )
+            ->assertOk()
+            ->assertJsonPath('data.name', 'فرع محدّث الاسم')
+            ->assertJsonPath('data.address.administrative_area', 'محافظة قديمة غير معتمدة');
+
+        $this->assertDatabaseHas('business_locations', [
+            'id' => $location->id,
+            'name' => 'فرع محدّث الاسم',
+            'administrative_area' => 'محافظة قديمة غير معتمدة',
+        ]);
+    }
+
+    public function test_location_api_normalizes_and_validates_yemeni_governorate(): void
+    {
+        $owner = User::factory()->create([
+            'status' => 'active',
+        ]);
+
+        $business = $this->createBusinessWithRole(
+            user: $owner,
+            roleCode: 'owner',
+        );
+
+        Sanctum::actingAs($owner);
+
+        $this
+            ->postJson(
+                "/api/v1/businesses/{$business->id}/locations",
+                [
+                    'name' => 'فرع الأمانة',
+                    'type' => 'branch',
+                    'timezone' => 'Asia/Aden',
+                    'country_code' => 'YE',
+                    'administrative_area' => 'امانة العاصمة',
+                ],
+            )
+            ->assertCreated()
+            ->assertJsonPath('data.address.administrative_area', 'أمانة العاصمة');
+
+        $this
+            ->postJson(
+                "/api/v1/businesses/{$business->id}/locations",
+                [
+                    'name' => 'فرع غير معروف',
+                    'type' => 'branch',
+                    'timezone' => 'Asia/Aden',
+                    'country_code' => 'YE',
+                    'administrative_area' => 'منطقة غير معروفة',
+                ],
+            )
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['administrative_area'])
+            ->assertJsonPath(
+                'errors.administrative_area.0',
+                'اسم المحافظة غير معروف. يرجى اختيار محافظة يمنية معتمدة.',
+            );
+
+        $this
+            ->postJson(
+                "/api/v1/businesses/{$business->id}/locations",
+                [
+                    'name' => 'فرع الرياض',
+                    'type' => 'branch',
+                    'timezone' => 'Asia/Riyadh',
+                    'country_code' => 'SA',
+                    'administrative_area' => 'الرياض',
+                ],
+            )
+            ->assertCreated()
+            ->assertJsonPath('data.address.administrative_area', 'الرياض');
+    }
 }

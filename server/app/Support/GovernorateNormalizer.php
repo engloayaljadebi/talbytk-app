@@ -16,6 +16,8 @@ namespace App\Support;
 
 class GovernorateNormalizer
 {
+    public const INVALID_MESSAGE = 'اسم المحافظة غير معروف. يرجى اختيار محافظة يمنية معتمدة.';
+
     /**
      * @var list<string>
      */
@@ -161,6 +163,99 @@ class GovernorateNormalizer
         }
 
         return self::ALIASES[$cleaned] ?? null;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function options(): array
+    {
+        return array_combine(self::CANONICAL, self::CANONICAL);
+    }
+
+    public static function isYemen(?string $countryCode): bool
+    {
+        return strtoupper(trim((string) $countryCode)) === 'YE';
+    }
+
+    /**
+     * Trim and normalize governorate names for Yemen without silently erasing
+     * unknown values (so validation rejects them with a clear Arabic error).
+     */
+    public static function normalizeInput(mixed $value, ?string $countryCode): mixed
+    {
+        if (! is_string($value)) {
+            return $value;
+        }
+
+        $trimmed = trim($value);
+
+        if ($trimmed === '') {
+            return null;
+        }
+
+        if (! self::isYemen($countryCode)) {
+            return $trimmed;
+        }
+
+        return self::normalize($trimmed) ?? $trimmed;
+    }
+
+    /**
+     * Reusable validation closure enforcing canonical Yemen governorates when
+     * the country code is YE.
+     */
+    public static function rule(?string $countryCode, bool $enabled = true): \Closure
+    {
+        return static function (string $attribute, mixed $value, \Closure $fail) use ($countryCode, $enabled): void {
+            if (! $enabled || ! self::isYemen($countryCode) || ! is_string($value)) {
+                return;
+            }
+
+            $trimmed = trim($value);
+
+            if ($trimmed === '') {
+                return;
+            }
+
+            if (! in_array($trimmed, self::CANONICAL, true)) {
+                $fail(self::INVALID_MESSAGE);
+            }
+        };
+    }
+
+    /**
+     * Determine whether governorate validation should run on a location update.
+     * Skips validation when neither country_code nor administrative_area changed
+     * so legacy non-canonical values do not block unrelated edits.
+     *
+     * @param  array<string, mixed>  $input
+     */
+    public static function shouldValidateOnUpdate(
+        array $input,
+        ?string $existingCountryCode,
+        ?string $existingAdministrativeArea,
+    ): bool {
+        $existingCountry = strtoupper(trim((string) $existingCountryCode));
+        $incomingCountry = array_key_exists('country_code', $input)
+            ? strtoupper(trim((string) $input['country_code']))
+            : $existingCountry;
+
+        if ($incomingCountry !== $existingCountry) {
+            return true;
+        }
+
+        $existingArea = is_string($existingAdministrativeArea)
+            ? (trim($existingAdministrativeArea) === '' ? null : trim($existingAdministrativeArea))
+            : null;
+
+        $incomingArea = array_key_exists('administrative_area', $input)
+            ? (is_string($input['administrative_area'])
+                ? (trim($input['administrative_area']) === '' ? null : trim($input['administrative_area']))
+                : $input['administrative_area'])
+            : $existingArea;
+
+        return $incomingArea !== $existingArea;
     }
 
     private static function clean(string $value): string

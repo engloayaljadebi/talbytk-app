@@ -48,7 +48,7 @@ class LatestProductsSection extends ConsumerWidget {
 
     final textScale = MediaQuery.textScalerOf(context).scale(1);
     final safeScale = textScale.isFinite ? math.max(1.0, textScale) : 1.0;
-    final cardExtent = 256 + ((safeScale - 1) * 72);
+    final cardExtent = 280 + ((safeScale - 1) * 96);
 
     return _withRtl(
       Padding(

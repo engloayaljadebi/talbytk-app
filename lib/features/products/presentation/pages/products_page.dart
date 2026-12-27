@@ -124,7 +124,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
           if (controller.hasActiveFilters)
             Container(
               width: double.infinity,
-              color: Colors.white,
+              color: Theme.of(context).colorScheme.surface,
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.lg,
                 0,
@@ -227,8 +227,10 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
         return ProductFilterSheet(
           categories: controller.categories,
           brands: controller.brands,
+          governorates: controller.governorates,
           selectedCategory: state.selectedCategory,
           selectedBrand: state.selectedBrand,
+          selectedGovernorate: state.selectedGovernorate,
           selectedAvailability: state.availability,
           minimumPrice: controller.minimumPrice,
           maximumPrice: controller.maximumPrice,
@@ -243,6 +245,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
     controller.applyFilters(
       category: result.category,
       brand: result.brand,
+      governorate: result.governorate,
       availability: result.availability,
       minPrice: result.minPrice,
       maxPrice: result.maxPrice,

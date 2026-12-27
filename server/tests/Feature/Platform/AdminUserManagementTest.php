@@ -123,7 +123,7 @@ final class AdminUserManagementTest extends TestCase
             'business_id' => $businessId,
             'name' => 'Main location',
             'country_code' => 'YE',
-            'administrative_area' => 'Amanat Al Asimah',
+            'administrative_area' => 'أمانة العاصمة',
             'locality' => 'Sanaa',
             'is_primary' => true,
         ]);

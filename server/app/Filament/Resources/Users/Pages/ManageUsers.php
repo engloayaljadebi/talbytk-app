@@ -8,6 +8,7 @@ use App\Filament\Resources\Users\UserResource;
 use App\Models\User;
 use App\Services\Business\BusinessCategorySelectionService;
 use App\Services\Platform\AdminUserCreationService;
+use App\Support\GovernorateNormalizer;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\DatePicker;
@@ -189,11 +190,11 @@ final class ManageUsers extends ManageRecords
                                 ->minLength(2)
                                 ->maxLength(160),
 
-                            TextInput::make('administrative_area')
+                            Select::make('administrative_area')
                                 ->label('المحافظة أو المنطقة الإدارية')
-                                ->required()
-                                ->minLength(2)
-                                ->maxLength(160),
+                                ->options(GovernorateNormalizer::options())
+                                ->searchable()
+                                ->required(),
 
                             TextInput::make('locality')
                                 ->label('المدينة')

@@ -12,6 +12,7 @@ use App\Rules\MaxBytes;
 use App\Services\Business\BusinessOnboardingService;
 use App\Services\User\UserIdentityCreationService;
 use App\Support\ContactValueNormalizer;
+use App\Support\GovernorateNormalizer;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -104,12 +105,19 @@ final class AdminSupplierCreationService
         }
 
         foreach ([
-            'legal_name', 'description', 'administrative_area',
+            'legal_name', 'description',
             'locality', 'district', 'street_address', 'address_notes',
         ] as $field) {
             if (isset($input[$field]) && is_string($input[$field])) {
                 $input[$field] = trim($input[$field]) ?: null;
             }
+        }
+
+        if (array_key_exists('administrative_area', $input)) {
+            $input['administrative_area'] = GovernorateNormalizer::normalizeInput(
+                $input['administrative_area'],
+                $input['country_code'],
+            );
         }
 
         foreach (['latitude', 'longitude'] as $field) {
@@ -148,7 +156,13 @@ final class AdminSupplierCreationService
             ],
             'timezone' => ['required', 'string', 'timezone', 'max:64'],
             'country_code' => ['required', 'string', 'size:2', 'alpha'],
-            'administrative_area' => ['required', 'string', 'min:2', 'max:160'],
+            'administrative_area' => [
+                'required',
+                'string',
+                'min:2',
+                'max:160',
+                GovernorateNormalizer::rule($input['country_code']),
+            ],
             'locality' => ['required', 'string', 'min:2', 'max:160'],
             'district' => ['nullable', 'string', 'max:160'],
             'street_address' => ['nullable', 'string', 'max:300'],
@@ -300,10 +314,17 @@ final class AdminSupplierCreationService
                 $input[$field] = trim($input[$field]);
             }
         }
-        foreach (['legal_name', 'description', 'administrative_area', 'locality', 'district', 'street_address'] as $field) {
+        foreach (['legal_name', 'description', 'locality', 'district', 'street_address'] as $field) {
             if (isset($input[$field]) && is_string($input[$field])) {
                 $input[$field] = trim($input[$field]) ?: null;
             }
+        }
+
+        if (array_key_exists('administrative_area', $input)) {
+            $input['administrative_area'] = GovernorateNormalizer::normalizeInput(
+                $input['administrative_area'],
+                $input['country_code'],
+            );
         }
 
         $contactRules = match ($input['business_contact_type']) {
@@ -332,7 +353,12 @@ final class AdminSupplierCreationService
             'location_type' => ['required', Rule::in(['branch', 'office', 'warehouse', 'store'])],
             'timezone' => ['required', 'string', 'timezone', 'max:64'],
             'country_code' => ['required', 'string', 'size:2', 'alpha'],
-            'administrative_area' => ['nullable', 'string', 'max:160'],
+            'administrative_area' => [
+                'nullable',
+                'string',
+                'max:160',
+                GovernorateNormalizer::rule($input['country_code']),
+            ],
             'locality' => ['nullable', 'string', 'max:160'],
             'district' => ['nullable', 'string', 'max:160'],
             'street_address' => ['nullable', 'string', 'max:300'],
