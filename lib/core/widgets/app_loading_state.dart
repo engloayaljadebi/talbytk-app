@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_spacing.dart';
+import 'branding/talbytk_logo_loader.dart';
 
-/// Consistent loading indicator for page-level and section-level loading.
+/// Consistent brand loading indicator for page-level and section-level loading.
 class AppLoadingState extends StatelessWidget {
   const AppLoadingState({super.key, this.message, this.compact = false});
 
@@ -11,29 +11,10 @@ class AppLoadingState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final indicator = SizedBox.square(
-      dimension: compact ? 22 : 30,
-      child: CircularProgressIndicator(
-        strokeWidth: compact ? 2 : 2.5,
-        color: colors.primary,
-        semanticsLabel: message ?? 'جارٍ التحميل',
-      ),
-    );
-
-    if (message == null) {
-      return Center(child: indicator);
+    if (compact) {
+      return TalbytkLogoLoader.compact(message: message);
     }
 
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          indicator,
-          const SizedBox(height: AppSpacing.md),
-          Text(message!, style: Theme.of(context).textTheme.bodyMedium),
-        ],
-      ),
-    );
+    return TalbytkLogoLoader(message: message);
   }
 }
