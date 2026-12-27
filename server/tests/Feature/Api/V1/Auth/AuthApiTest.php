@@ -820,16 +820,22 @@ class AuthApiTest extends TestCase
                 'status' => 'active',
             ]);
 
-            $this->assertDatabaseHas('verifications', [
-                'business_id' => $business->id,
-                'verification_type_code' => 'supplier_approval',
-                'status' => 'pending',
-            ]);
+            $expectedApprovalType = $type === 'supplier'
+                ? 'supplier_approval'
+                : 'shop_approval';
+            $unexpectedApprovalType = $type === 'supplier'
+                ? 'shop_approval'
+                : 'supplier_approval';
 
             $this->assertDatabaseHas('verifications', [
                 'business_id' => $business->id,
-                'verification_type_code' => 'shop_approval',
+                'verification_type_code' => $expectedApprovalType,
                 'status' => 'pending',
+            ]);
+
+            $this->assertDatabaseMissing('verifications', [
+                'business_id' => $business->id,
+                'verification_type_code' => $unexpectedApprovalType,
             ]);
 
             $this->assertDatabaseMissing('business_capability_assignments', [
