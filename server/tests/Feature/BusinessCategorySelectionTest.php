@@ -31,9 +31,22 @@ class BusinessCategorySelectionTest extends TestCase
         app(BusinessCategorySelectionService::class)->validate([]);
     }
 
-    public function test_parent_category_is_rejected(): void
+    public function test_active_top_level_category_is_accepted(): void
     {
-        $parent = $this->category('parent_rejected_test');
+        $root = $this->category('root_accepted_test');
+        $this->category('child_of_root_test', $root->id);
+
+        $result = app(BusinessCategorySelectionService::class)
+            ->validate([$root->id]);
+
+        $this->assertCount(1, $result);
+        $this->assertSame($root->id, $result->first()->id);
+    }
+
+    public function test_intermediate_parent_category_is_rejected(): void
+    {
+        $root = $this->category('root_rejected_test');
+        $parent = $this->category('parent_rejected_test', $root->id);
         $this->category('child_of_parent_test', $parent->id);
 
         $this->expectException(ValidationException::class);

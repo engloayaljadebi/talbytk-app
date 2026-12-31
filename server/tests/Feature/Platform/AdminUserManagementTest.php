@@ -134,10 +134,9 @@ final class AdminUserManagementTest extends TestCase
             'status' => 'pending',
         ]);
 
-        $this->assertDatabaseHas('verifications', [
+        $this->assertDatabaseMissing('verifications', [
             'business_id' => $businessId,
             'verification_type_code' => 'supplier_approval',
-            'status' => 'pending',
         ]);
 
         $this->assertDatabaseMissing('business_capability_assignments', [

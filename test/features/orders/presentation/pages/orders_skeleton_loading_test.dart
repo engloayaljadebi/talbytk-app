@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:talbytk/core/theme/app_theme.dart';
 import 'package:talbytk/core/widgets/skeleton/skeleton_shimmer.dart';
 import 'package:talbytk/features/business/domain/entities/business_entity.dart';
+import 'package:talbytk/features/business/domain/entities/create_business_params.dart';
 import 'package:talbytk/features/business/domain/repositories/business_repository.dart';
 import 'package:talbytk/features/business/domain/usecases/business_usecase.dart';
 import 'package:talbytk/features/business/presentation/controllers/business_controller.dart';
@@ -432,4 +433,9 @@ final class _FakeReceivedOrdersRepository implements ReceivedOrdersRepository {
 final class _EmptyBusinessRepository implements BusinessRepository {
   @override
   Future<List<BusinessEntity>> getAccessibleBusinesses() async => const [];
+
+  @override
+  Future<BusinessEntity> createBusiness(CreateBusinessParams params) {
+    throw UnimplementedError('createBusiness not used here.');
+  }
 }

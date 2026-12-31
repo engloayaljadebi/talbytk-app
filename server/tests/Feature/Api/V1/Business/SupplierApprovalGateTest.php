@@ -115,7 +115,7 @@ class SupplierApprovalGateTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_shop_only_registration_creates_pending_supplier_and_shop_verifications(): void
+    public function test_shop_only_registration_creates_only_pending_shop_verification(): void
     {
         $business = $this->createBusiness(['shop']);
 
@@ -127,10 +127,9 @@ class SupplierApprovalGateTest extends TestCase
             'status' => 'pending',
         ]);
 
-        $this->assertDatabaseHas('verifications', [
+        $this->assertDatabaseMissing('verifications', [
             'business_id' => $business->id,
             'verification_type_code' => 'supplier_approval',
-            'status' => 'pending',
         ]);
 
         $this->assertDatabaseMissing('business_capability_assignments', [
