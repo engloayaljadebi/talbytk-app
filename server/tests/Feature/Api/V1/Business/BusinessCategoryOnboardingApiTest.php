@@ -149,16 +149,54 @@ class BusinessCategoryOnboardingApiTest extends TestCase
 
     public function test_parent_category_is_rejected(): void
     {
-        $parent = $this->category('api_parent');
-        $this->category('api_child', $parent);
+        $root = $this->category('api_root');
+        $intermediate = $this->category('api_intermediate', $root);
+        $this->category('api_child', $intermediate);
 
         $this->login();
 
-        $this->postJson('/api/v1/businesses', $this->payload([$parent->id]))
+        $this->postJson('/api/v1/businesses', $this->payload([$intermediate->id]))
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['category_ids']);
 
         $this->assertNoBusinessCreated();
+    }
+
+    public function test_registration_root_category_can_be_used_in_business_creation_without_contact_and_stays_pending(): void
+    {
+        $root = $this->category('api_registration_root');
+        $this->category('api_registration_child', $root);
+
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $payload = $this->payload([$root->id]);
+        unset($payload['contact']);
+
+        $this->postJson('/api/v1/businesses', $payload)
+            ->assertCreated();
+
+        $business = Business::query()->sole();
+
+        $this->assertDatabaseHas('business_category_assignments', [
+            'business_id' => $business->id,
+            'category_id' => $root->id,
+        ]);
+
+        $this->assertDatabaseCount('business_contacts', 0);
+
+        $this->assertDatabaseHas('verifications', [
+            'business_id' => $business->id,
+            'verification_type_code' => 'shop_approval',
+            'requested_by_user_id' => $user->id,
+            'status' => 'pending',
+        ]);
+
+        $this->assertDatabaseMissing('business_capability_assignments', [
+            'business_id' => $business->id,
+            'capability_code' => 'shop',
+            'disabled_at' => null,
+        ]);
     }
 
     public function test_inactive_leaf_is_rejected(): void

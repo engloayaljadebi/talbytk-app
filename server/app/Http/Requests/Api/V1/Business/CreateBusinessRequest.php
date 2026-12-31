@@ -49,7 +49,8 @@ class CreateBusinessRequest extends FormRequest
         $contactType = $this->string('contact.type')->toString();
 
         $contactValueRules = [
-            'required',
+            'nullable',
+            'required_with:contact.type',
             'string',
             'max:500',
         ];
@@ -237,19 +238,20 @@ class CreateBusinessRequest extends FormRequest
 
             /*
              * ----------------------------------------------------------------
-             * وسيلة الاتصال الرئيسية للنشاط
+             * وسيلة الاتصال الرئيسية للنشاط (اختيارية)
              * ----------------------------------------------------------------
              *
              * هذه الوسيلة ستكون مرتبطة بـ business_id،
              * وليست مرتبطة بالفرع الرئيسي.
              */
             'contact' => [
-                'required',
+                'nullable',
                 'array',
             ],
 
             'contact.type' => [
-                'required',
+                'nullable',
+                'required_with:contact.value',
                 Rule::in([
                     'phone',
                     'whatsapp',
@@ -273,14 +275,22 @@ class CreateBusinessRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
-        $contactType = strtolower(
-            trim((string) $this->input('contact.type')),
-        );
+        $rawContact = $this->input('contact');
+        $hasContact = is_array($rawContact) && array_filter(
+            $rawContact,
+            static fn (mixed $value): bool => $value !== null && trim((string) $value) !== '',
+        ) !== [];
 
-        $contactValue = ContactValueNormalizer::contact(
-            $contactType,
-            $this->input('contact.value'),
-        );
+        $contactType = $hasContact
+            ? strtolower(trim((string) $this->input('contact.type')))
+            : '';
+
+        $contactValue = $hasContact
+            ? ContactValueNormalizer::contact(
+                $contactType,
+                $this->input('contact.value'),
+            )
+            : '';
 
         /*
          * website لا يحتاج lowercase بشكل عام،
@@ -297,7 +307,7 @@ class CreateBusinessRequest extends FormRequest
             ->values()
             ->all();
 
-        $this->merge([
+        $merged = [
             'name' => trim((string) $this->input('name')),
 
             'legal_name' => $this->nullableTrimmed(
@@ -362,19 +372,22 @@ class CreateBusinessRequest extends FormRequest
                     $this->input('location.address_notes'),
                 ),
             ],
+        ];
 
-            'contact' => [
-                ...((array) $this->input('contact', [])),
-
+        if ($hasContact) {
+            $merged['contact'] = [
+                ...$rawContact,
                 'type' => $contactType,
-
                 'value' => $contactValue,
-
                 'label' => $this->nullableTrimmed(
                     $this->input('contact.label'),
                 ),
-            ],
-        ]);
+            ];
+        } else {
+            $merged['contact'] = null;
+        }
+
+        $this->merge($merged);
     }
 
     /**

@@ -10,6 +10,8 @@ import 'package:talbytk/core/theme/app_text_styles.dart';
 
 import '../../../../core/widgets/app_widgets.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
+import '../../../business/presentation/providers/business_provider.dart';
+import '../../../business/presentation/state/business_state.dart';
 import '../../../cart/presentation/providers/cart_provider.dart';
 import '../../../notifications/presentation/providers/notifications_provider.dart';
 import '../../../products/presentation/providers/products_provider.dart';
@@ -23,12 +25,14 @@ class HomePage extends ConsumerStatefulWidget {
     required this.onOpenCart,
     required this.onOpenNotifications,
     this.onOpenAccount,
+    this.onCompleteBusiness,
   });
 
   final VoidCallback onViewProducts;
   final VoidCallback onOpenCart;
   final VoidCallback onOpenNotifications;
   final VoidCallback? onOpenAccount;
+  final VoidCallback? onCompleteBusiness;
 
   @override
   ConsumerState<HomePage> createState() => _HomePageState();
@@ -56,6 +60,11 @@ class _HomePageState extends ConsumerState<HomePage> {
     );
 
     final productsController = ref.watch(productDiscoveryProvider);
+    final businessState = ref.watch(businessControllerProvider).state;
+    final showCompleteBusinessBanner =
+        userId.isNotEmpty &&
+        businessState.status == BusinessLoadStatus.loaded &&
+        businessState.businesses.isEmpty;
     final selectedCategory = productsController.state.selectedCategory;
     final homeCategoriesAsync = userId.isNotEmpty
         ? ref.watch(homeProductCategoriesProvider)
@@ -110,6 +119,12 @@ class _HomePageState extends ConsumerState<HomePage> {
                     onOpenFilters: widget.onViewProducts,
                   ),
                 ),
+                if (showCompleteBusinessBanner)
+                  SliverToBoxAdapter(
+                    child: _CompleteBusinessBanner(
+                      onPressed: widget.onCompleteBusiness,
+                    ),
+                  ),
                 SliverToBoxAdapter(
                   child: BannerSlider(onExploreProducts: widget.onViewProducts),
                 ),
@@ -643,6 +658,57 @@ class _HomeCartStrip extends StatelessWidget {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CompleteBusinessBanner extends StatelessWidget {
+  const _CompleteBusinessBanner({required this.onPressed});
+
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        AppSpacing.section,
+        AppSpacing.md,
+        AppSpacing.section,
+        0,
+      ),
+      child: AppCard(
+        key: const ValueKey<String>('home-complete-business-banner'),
+        color: AppColors.warning.withValues(alpha: 0.12),
+        padding: const EdgeInsets.all(AppSpacing.md),
+        shadows: const [],
+        child: Row(
+          children: [
+            const Icon(
+              Icons.storefront_outlined,
+              color: AppColors.warningStrong,
+              size: 24,
+            ),
+            const SizedBox(width: AppSpacing.smPlus),
+            Expanded(
+              child: Text(
+                'أكمل بيانات نشاطك التجاري لتتمكن من إرسال الطلبات والبيع.',
+                style: AppTextStyles.bodySmall.copyWith(
+                  color: AppColors.textPrimary,
+                  fontWeight: AppFontWeights.medium,
+                ),
+              ),
+            ),
+            if (onPressed != null) ...[
+              const SizedBox(width: AppSpacing.sm),
+              FilledButton(
+                key: const ValueKey<String>('home-complete-business-button'),
+                onPressed: onPressed,
+                child: const Text('أكمل نشاطك'),
+              ),
+            ],
+          ],
         ),
       ),
     );

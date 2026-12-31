@@ -238,6 +238,10 @@ class _MainPageState extends ConsumerState<MainPage>
     unawaited(GoRouter.of(context).push<void>(RouteNames.notifications));
   }
 
+  void _openCompleteBusiness() {
+    unawaited(GoRouter.of(context).push<void>(RouteNames.completeBusiness));
+  }
+
   /// صفحات التطبيق.  ///
   /// يجب أن يتطابق ترتيب الصفحات مع ترتيب عناصر
   /// شريط التنقل السفلي.
@@ -251,6 +255,7 @@ class _MainPageState extends ConsumerState<MainPage>
       onOpenCart: () => _changePage(2),
       onOpenAccount: () => _changePage(4),
       onOpenNotifications: _openNotifications,
+      onCompleteBusiness: _openCompleteBusiness,
     ),
     BrowsePage(key: _browsePageKey),
     const CartPage(),

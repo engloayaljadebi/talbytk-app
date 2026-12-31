@@ -7,7 +7,7 @@
     },
     "servers": [
         {
-            "url": "http://localhost/api/v1"
+            "url": "http://127.0.0.1:8000/api/v1"
         }
     ],
     "security": [
@@ -8542,19 +8542,26 @@
                     },
                     "contact": {
                         "type": "object",
-                        "description": "----------------------------------------------------------------\n\u0648\u0633\u064a\u0644\u0629 \u0627\u0644\u0627\u062a\u0635\u0627\u0644 \u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629 \u0644\u0644\u0646\u0634\u0627\u0637\n---------------------------------------------------------------- \u0647\u0630\u0647 \u0627\u0644\u0648\u0633\u064a\u0644\u0629 \u0633\u062a\u0643\u0648\u0646 \u0645\u0631\u062a\u0628\u0637\u0629 \u0628\u0640 business_id\u060c\n\u0648\u0644\u064a\u0633\u062a \u0645\u0631\u062a\u0628\u0637\u0629 \u0628\u0627\u0644\u0641\u0631\u0639 \u0627\u0644\u0631\u0626\u064a\u0633\u064a.",
+                        "description": "----------------------------------------------------------------\n\u0648\u0633\u064a\u0644\u0629 \u0627\u0644\u0627\u062a\u0635\u0627\u0644 \u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629 \u0644\u0644\u0646\u0634\u0627\u0637 (\u0627\u062e\u062a\u064a\u0627\u0631\u064a\u0629)\n---------------------------------------------------------------- \u0647\u0630\u0647 \u0627\u0644\u0648\u0633\u064a\u0644\u0629 \u0633\u062a\u0643\u0648\u0646 \u0645\u0631\u062a\u0628\u0637\u0629 \u0628\u0640 business_id\u060c\n\u0648\u0644\u064a\u0633\u062a \u0645\u0631\u062a\u0628\u0637\u0629 \u0628\u0627\u0644\u0641\u0631\u0639 \u0627\u0644\u0631\u0626\u064a\u0633\u064a.",
                         "properties": {
                             "type": {
-                                "type": "string",
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
                                 "enum": [
                                     "phone",
                                     "whatsapp",
                                     "email",
-                                    "website"
+                                    "website",
+                                    null
                                 ]
                             },
                             "value": {
-                                "type": "string",
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
                                 "maxLength": 500
                             },
                             "label": {
@@ -8564,19 +8571,14 @@
                                 ],
                                 "maxLength": 100
                             }
-                        },
-                        "required": [
-                            "type",
-                            "value"
-                        ]
+                        }
                     }
                 },
                 "required": [
                     "name",
                     "category_ids",
                     "capabilities",
-                    "location",
-                    "contact"
+                    "location"
                 ],
                 "title": "CreateBusinessRequest"
             },
@@ -9723,7 +9725,10 @@
                 "type": "object",
                 "properties": {
                     "username": {
-                        "type": "string",
+                        "type": [
+                            "string",
+                            "null"
+                        ],
                         "pattern": "^[A-Za-z0-9]+$",
                         "minLength": 3,
                         "maxLength": 50
@@ -9759,10 +9764,14 @@
                         ]
                     },
                     "account_type": {
-                        "type": "string",
+                        "type": [
+                            "string",
+                            "null"
+                        ],
                         "enum": [
                             "shop",
-                            "supplier"
+                            "supplier",
+                            null
                         ]
                     },
                     "nationality_country_code": {
@@ -9922,12 +9931,10 @@
                     }
                 },
                 "required": [
-                    "username",
                     "display_name",
                     "password",
                     "contact_type",
                     "contact_value",
-                    "account_type",
                     "device_name",
                     "password_confirmation"
                 ],

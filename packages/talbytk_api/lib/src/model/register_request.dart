@@ -45,7 +45,7 @@ part 'register_request.g.dart';
 @BuiltValue()
 abstract class RegisterRequest implements Built<RegisterRequest, RegisterRequestBuilder> {
   @BuiltValueField(wireName: r'username')
-  String get username;
+  String? get username;
 
   @BuiltValueField(wireName: r'display_name')
   String get displayName;
@@ -61,8 +61,8 @@ abstract class RegisterRequest implements Built<RegisterRequest, RegisterRequest
   RegisterRequestContactValue get contactValue;
 
   @BuiltValueField(wireName: r'account_type')
-  RegisterRequestAccountTypeEnum get accountType;
-  // enum accountTypeEnum {  shop,  supplier,  };
+  RegisterRequestAccountTypeEnum? get accountType;
+  // enum accountTypeEnum {  shop,  supplier,  ,  };
 
   @BuiltValueField(wireName: r'nationality_country_code')
   String? get nationalityCountryCode;
@@ -155,11 +155,13 @@ class _$RegisterRequestSerializer implements PrimitiveSerializer<RegisterRequest
     RegisterRequest object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    yield r'username';
-    yield serializers.serialize(
-      object.username,
-      specifiedType: const FullType(String),
-    );
+    if (object.username != null) {
+      yield r'username';
+      yield serializers.serialize(
+        object.username,
+        specifiedType: const FullType.nullable(String),
+      );
+    }
     yield r'display_name';
     yield serializers.serialize(
       object.displayName,
@@ -180,11 +182,13 @@ class _$RegisterRequestSerializer implements PrimitiveSerializer<RegisterRequest
       object.contactValue,
       specifiedType: const FullType(RegisterRequestContactValue),
     );
-    yield r'account_type';
-    yield serializers.serialize(
-      object.accountType,
-      specifiedType: const FullType(RegisterRequestAccountTypeEnum),
-    );
+    if (object.accountType != null) {
+      yield r'account_type';
+      yield serializers.serialize(
+        object.accountType,
+        specifiedType: const FullType.nullable(RegisterRequestAccountTypeEnum),
+      );
+    }
     if (object.nationalityCountryCode != null) {
       yield r'nationality_country_code';
       yield serializers.serialize(
@@ -361,8 +365,9 @@ class _$RegisterRequestSerializer implements PrimitiveSerializer<RegisterRequest
         case r'username':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
           result.username = valueDes;
           break;
         case r'display_name':
@@ -396,8 +401,9 @@ class _$RegisterRequestSerializer implements PrimitiveSerializer<RegisterRequest
         case r'account_type':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(RegisterRequestAccountTypeEnum),
-          ) as RegisterRequestAccountTypeEnum;
+            specifiedType: const FullType.nullable(RegisterRequestAccountTypeEnum),
+          ) as RegisterRequestAccountTypeEnum?;
+          if (valueDes == null) continue;
           result.accountType = valueDes;
           break;
         case r'nationality_country_code':

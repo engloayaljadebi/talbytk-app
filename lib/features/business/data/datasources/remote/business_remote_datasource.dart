@@ -19,6 +19,7 @@
 */
 
 import 'package:built_collection/built_collection.dart';
+import 'package:dio/dio.dart';
 import 'package:talbytk/core/network/generated_api_client.dart';
 import 'package:talbytk_api/talbytk_api.dart';
 
@@ -32,6 +33,11 @@ abstract interface class BusinessRemoteDataSource {
 
   /// ينشئ نشاطًا جديدًا.
   Future<BusinessResource> store({required CreateBusinessRequest request});
+
+  /// ينشئ نشاطًا جديدًا باستخدام حمولة JSON مرنة (مثل تجاهل contact الاختياري).
+  Future<BusinessResource> storeFromPayload({
+    required Map<String, Object?> payload,
+  });
 }
 
 /// تنفيذ مصدر بيانات Business باستخدام Generated OpenAPI Client.
@@ -109,5 +115,35 @@ final class BusinessRemoteDataSourceImpl implements BusinessRemoteDataSource {
     }
 
     return responseBody.data;
+  }
+
+  @override
+  Future<BusinessResource> storeFromPayload({
+    required Map<String, Object?> payload,
+  }) async {
+    final authExtra = _apiClient.captureProtectedRequestAuthExtra();
+
+    final response = await _apiClient.client.dio.post<Object?>(
+      '/businesses',
+      data: payload,
+      options: Options(
+        contentType: Headers.jsonContentType,
+        headers: const <String, String>{'Accept': 'application/json'},
+        extra: authExtra,
+      ),
+    );
+
+    _apiClient.ensureProtectedRequestAuthCurrent(authExtra);
+
+    final parsed = _apiClient.client.serializers.deserializeWith(
+      BusinessStore201Response.serializer,
+      response.data,
+    );
+
+    if (parsed == null) {
+      throw StateError('استجابة إنشاء النشاط فارغة أو غير صالحة.');
+    }
+
+    return parsed.data;
   }
 }

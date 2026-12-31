@@ -8,12 +8,12 @@ import 'package:talbytk_api/api.dart';
 ## Properties
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**username** | **String** |  | 
+**username** | **String** |  | [optional] 
 **displayName** | **String** |  | 
 **password** | **String** |  | 
 **contactType** | **String** |  | 
 **contactValue** | [**RegisterRequestContactValue**](RegisterRequestContactValue.md) |  | 
-**accountType** | **String** |  | 
+**accountType** | **String** |  | [optional] 
 **nationalityCountryCode** | **String** |  | [optional] 
 **birthDate** | [**Date**](Date.md) |  | [optional] 
 **name** | **String** |  | [optional] 

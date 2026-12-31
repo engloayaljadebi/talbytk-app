@@ -484,6 +484,26 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                         ref.read(businessControllerProvider).loadBusinesses(),
                   ),
                 ],
+              )
+            else if (selectedBusiness == null && !businessState.isLoading)
+              _AccountSection(
+                title: 'مساحة الأعمال',
+                children: [
+                  _AccountOptionTile(
+                    key: const ValueKey<String>(
+                      'account-complete-business-tile',
+                    ),
+                    icon: Icons.storefront_outlined,
+                    title: 'أكمل نشاطك التجاري',
+                    subtitle: 'أضف متجرك أو نشاط التوريد للبدء بالطلبات',
+                    onTap: () {
+                      final router = GoRouter.maybeOf(context);
+                      if (router != null) {
+                        router.push<void>(RouteNames.completeBusiness);
+                      }
+                    },
+                  ),
+                ],
               ),
             const SizedBox(height: AppSpacing.section),
             _AccountSection(
@@ -1683,6 +1703,7 @@ class _AccountSection extends StatelessWidget {
 
 class _AccountOptionTile extends StatelessWidget {
   const _AccountOptionTile({
+    super.key,
     required this.icon,
     required this.title,
     required this.subtitle,

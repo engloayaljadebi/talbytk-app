@@ -13,6 +13,7 @@ abstract final class RouteNames {
   static const String onboarding = '/onboarding';
   static const String login = '/login';
   static const String register = '/register';
+  static const String completeBusiness = '/business/complete';
   static const String profile = '/profile';
   static const String products = '/products';
   static const String orders = '/orders';

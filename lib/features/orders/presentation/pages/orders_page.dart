@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:talbytk/core/router/route_names.dart';
 import 'package:talbytk/core/theme/app_colors.dart';
 import 'package:talbytk/core/theme/app_radius.dart';
 import 'package:talbytk/core/theme/app_shadows.dart';
@@ -295,12 +297,15 @@ class _ReceivedOrdersCenterTabState
     final businesses = businessState.businesses;
 
     if (businesses.isEmpty) {
+      final router = GoRouter.maybeOf(context);
       return _OrdersMessage(
         icon: Icons.storefront_outlined,
         title: 'لا يوجد نشاط تجاري',
-        subtitle: 'الطلبات المستلمة تظهر هنا عندما يكون لديك نشاط تجاري.',
-        buttonText: 'تحديث الأنشطة',
-        onPressed: businessController.loadBusinesses,
+        subtitle: 'أكمل بيانات نشاطك التجاري لتتمكن من استقبال الطلبات.',
+        buttonText: router != null ? 'أكمل نشاطك' : 'تحديث الأنشطة',
+        onPressed: router != null
+            ? () => router.push<void>(RouteNames.completeBusiness)
+            : businessController.loadBusinesses,
       );
     }
 

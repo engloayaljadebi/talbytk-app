@@ -149,6 +149,12 @@ class BusinessCategorySelectionService
                 continue;
             }
 
+            // Active top-level registration categories are also allowed in POST /businesses
+            // so the "complete your business" flow accepts the exact same list as registration.
+            if ($category->parent_id === null) {
+                continue;
+            }
+
             if ($category->children()->exists()) {
                 throw ValidationException::withMessages([
                     $field => 'يجب اختيار الفئات النهائية فقط.',

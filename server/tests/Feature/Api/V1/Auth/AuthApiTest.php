@@ -38,21 +38,75 @@ class AuthApiTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_registration_requires_account_type(): void
+    public function test_user_can_register_without_business_and_gets_generated_username(): void
+    {
+        $response = $this->postJson('/api/v1/auth/register', [
+            'display_name' => 'مستخدم بسيط',
+            'contact_type' => 'phone',
+            'contact_value' => '777123456',
+            'password' => 'StrongPass123!',
+            'password_confirmation' => 'StrongPass123!',
+            'device_name' => 'Android Phone',
+        ]);
+
+        $response
+            ->assertCreated()
+            ->assertJsonPath('data.user.display_name', 'مستخدم بسيط')
+            ->assertJsonPath('data.user.contacts.0.type', 'phone')
+            ->assertJsonPath('data.user.contacts.0.value', '777123456')
+            ->assertJsonPath('data.business', null)
+            ->assertJsonPath('data.token_type', 'Bearer');
+
+        $generatedUsername = (string) $response->json('data.user.username');
+        $this->assertMatchesRegularExpression('/^[a-z0-9]+$/', $generatedUsername);
+        $this->assertDoesNotMatchRegularExpression('/^[0-9]{9}$/', $generatedUsername);
+        $this->assertDatabaseCount('businesses', 0);
+        $this->assertDatabaseCount('personal_access_tokens', 1);
+    }
+
+    public function test_duplicate_phone_is_rejected(): void
+    {
+        $existing = User::factory()->create([
+            'username' => 'existingphone',
+        ]);
+
+        $existing->contacts()->create([
+            'type' => 'phone',
+            'value' => '777654321',
+            'is_primary' => true,
+        ]);
+
+        $this->postJson('/api/v1/auth/register', [
+            'display_name' => 'مستخدم مكرر',
+            'contact_type' => 'phone',
+            'contact_value' => '777654321',
+            'password' => 'StrongPass123!',
+            'password_confirmation' => 'StrongPass123!',
+            'device_name' => 'Android Phone',
+        ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['contact_value']);
+    }
+
+    public function test_registration_without_account_type_still_creates_user_when_username_is_sent(): void
     {
         $payload = $this->registrationPayload([
             'username' => 'missingtype',
+            'contact_type' => 'email',
+            'contact_value' => 'missingtype@example.com',
         ]);
 
         unset($payload['account_type']);
 
         $this->postJson('/api/v1/auth/register', $payload)
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(['account_type']);
+            ->assertCreated()
+            ->assertJsonPath('data.user.username', 'missingtype')
+            ->assertJsonPath('data.business', null);
 
-        $this->assertDatabaseMissing('users', [
+        $this->assertDatabaseHas('users', [
             'username' => 'missingtype',
         ]);
+        $this->assertDatabaseCount('businesses', 0);
     }
 
     public function test_registration_rejects_customer_account_type(): void
