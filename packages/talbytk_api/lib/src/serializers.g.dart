@@ -179,9 +179,6 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(InlineObject.serializer)
       ..add(LoginRequest.serializer)
       ..add(NotificationIndex200Response.serializer)
-      ..add(NotificationIndex200ResponseLinks.serializer)
-      ..add(NotificationIndex200ResponseMeta.serializer)
-      ..add(NotificationIndex200ResponseMetaLinksInner.serializer)
       ..add(NotificationMarkAllRead200Response.serializer)
       ..add(NotificationMarkAllRead200ResponseData.serializer)
       ..add(NotificationMarkRead200Response.serializer)
@@ -206,6 +203,9 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(OrderResponseComparisonShow200Response.serializer)
       ..add(OrderStore201Response.serializer)
       ..add(ProductIndex200Response.serializer)
+      ..add(ProductIndex200ResponseLinks.serializer)
+      ..add(ProductIndex200ResponseMeta.serializer)
+      ..add(ProductIndex200ResponseMetaLinksInner.serializer)
       ..add(ProductResource.serializer)
       ..add(ProductResourceAttributesInner.serializer)
       ..add(ProductResourceAttributesInnerValue.serializer)
@@ -325,11 +325,6 @@ Serializers _$serializers = (Serializers().toBuilder()
               const [const FullType(CreateProductRequestAttributesInner)]),
           () => ListBuilder<CreateProductRequestAttributesInner>())
       ..addBuilderFactory(
-          const FullType(BuiltList, const [
-            const FullType(NotificationIndex200ResponseMetaLinksInner)
-          ]),
-          () => ListBuilder<NotificationIndex200ResponseMetaLinksInner>())
-      ..addBuilderFactory(
           const FullType(
               BuiltList, const [const FullType(NotificationResource)]),
           () => ListBuilder<NotificationResource>())
@@ -362,6 +357,10 @@ Serializers _$serializers = (Serializers().toBuilder()
           const FullType(BuiltList,
               const [const FullType(OrderResponseComparisonItemResource)]),
           () => ListBuilder<OrderResponseComparisonItemResource>())
+      ..addBuilderFactory(
+          const FullType(BuiltList,
+              const [const FullType(ProductIndex200ResponseMetaLinksInner)]),
+          () => ListBuilder<ProductIndex200ResponseMetaLinksInner>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(ProductResource)]),
           () => ListBuilder<ProductResource>())

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:talbytk/core/theme/app_theme.dart';
 import 'package:talbytk/core/widgets/app_widgets.dart';
+import 'package:talbytk/core/widgets/branding/talbytk_logo_loader.dart';
 
 Widget _testApp(Widget child) {
   return MaterialApp(
@@ -205,7 +206,7 @@ void main() {
         _testApp(const AppLoadingState(message: 'Loading products')),
       );
 
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(TalbytkLogoLoader), findsOneWidget);
       expect(find.text('Loading products'), findsOneWidget);
     });
   });

@@ -7,6 +7,10 @@ import 'package:talbytk/features/auth/presentation/controllers/auth_controller.d
 import 'package:talbytk/features/auth/presentation/providers/auth_providers.dart';
 import 'package:talbytk/features/cart/presentation/controllers/cart_controller.dart';
 import 'package:talbytk/features/cart/presentation/providers/cart_provider.dart';
+import 'package:talbytk/features/business/domain/entities/business_entity.dart';
+import 'package:talbytk/features/business/domain/entities/create_business_params.dart';
+import 'package:talbytk/features/business/domain/repositories/business_repository.dart';
+import 'package:talbytk/features/business/presentation/providers/business_provider.dart';
 import 'package:talbytk/features/home/presentation/pages/home_page.dart';
 import 'package:talbytk/features/products/data/datasources/products_datasource.dart';
 import 'package:talbytk/features/products/data/models/products_model.dart';
@@ -57,6 +61,9 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           authProvider.overrideWith((ref) => authController),
+          businessRepositoryProvider.overrideWithValue(
+            const _EmptyBusinessRepository(),
+          ),
           cartProvider.overrideWith((ref) => CartController()),
           productDiscoveryProvider.overrideWith((ref) => productsController),
         ],
@@ -127,5 +134,17 @@ final class _UnusedAuthRepository implements AuthRepository {
   @override
   dynamic noSuchMethod(Invocation invocation) {
     return super.noSuchMethod(invocation);
+  }
+}
+
+final class _EmptyBusinessRepository implements BusinessRepository {
+  const _EmptyBusinessRepository();
+
+  @override
+  Future<List<BusinessEntity>> getAccessibleBusinesses() async => const [];
+
+  @override
+  Future<BusinessEntity> createBusiness(CreateBusinessParams params) {
+    throw UnimplementedError('createBusiness not used here.');
   }
 }

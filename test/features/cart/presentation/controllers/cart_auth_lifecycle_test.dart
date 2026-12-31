@@ -5,7 +5,6 @@ import 'package:talbytk/core/database/app_database.dart';
 import 'package:talbytk/core/database/database_provider.dart';
 import 'package:talbytk/features/auth/domain/entities/auth_entity.dart';
 import 'package:talbytk/features/auth/domain/repositories/auth_repository.dart';
-import 'package:talbytk/features/auth/domain/usecases/auth_usecase.dart';
 import 'package:talbytk/features/auth/presentation/providers/auth_providers.dart';
 import 'package:talbytk/features/cart/presentation/controllers/cart_controller.dart';
 import 'package:talbytk/features/cart/presentation/providers/cart_provider.dart';
@@ -19,7 +18,7 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         appDatabaseProvider.overrideWithValue(database),
-        authUseCaseProvider.overrideWithValue(AuthUseCase(repository)),
+        authRepositoryProvider.overrideWithValue(repository),
       ],
     );
 

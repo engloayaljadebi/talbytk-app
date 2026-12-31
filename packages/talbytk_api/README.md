@@ -88,7 +88,7 @@ try {
 
 ## Documentation for API Endpoints
 
-All URIs are relative to *http://127.0.0.1:8000/api/v1*
+All URIs are relative to *http://localhost/api/v1*
 
 Class | Method | HTTP request | Description
 ------------ | ------------- | ------------- | -------------
@@ -264,9 +264,6 @@ Class | Method | HTTP request | Description
  - [InlineObject](doc/InlineObject.md)
  - [LoginRequest](doc/LoginRequest.md)
  - [NotificationIndex200Response](doc/NotificationIndex200Response.md)
- - [NotificationIndex200ResponseLinks](doc/NotificationIndex200ResponseLinks.md)
- - [NotificationIndex200ResponseMeta](doc/NotificationIndex200ResponseMeta.md)
- - [NotificationIndex200ResponseMetaLinksInner](doc/NotificationIndex200ResponseMetaLinksInner.md)
  - [NotificationMarkAllRead200Response](doc/NotificationMarkAllRead200Response.md)
  - [NotificationMarkAllRead200ResponseData](doc/NotificationMarkAllRead200ResponseData.md)
  - [NotificationMarkRead200Response](doc/NotificationMarkRead200Response.md)
@@ -291,6 +288,9 @@ Class | Method | HTTP request | Description
  - [OrderResponseComparisonShow200Response](doc/OrderResponseComparisonShow200Response.md)
  - [OrderStore201Response](doc/OrderStore201Response.md)
  - [ProductIndex200Response](doc/ProductIndex200Response.md)
+ - [ProductIndex200ResponseLinks](doc/ProductIndex200ResponseLinks.md)
+ - [ProductIndex200ResponseMeta](doc/ProductIndex200ResponseMeta.md)
+ - [ProductIndex200ResponseMetaLinksInner](doc/ProductIndex200ResponseMetaLinksInner.md)
  - [ProductResource](doc/ProductResource.md)
  - [ProductResourceAttributesInner](doc/ProductResourceAttributesInner.md)
  - [ProductResourceAttributesInnerValue](doc/ProductResourceAttributesInnerValue.md)
