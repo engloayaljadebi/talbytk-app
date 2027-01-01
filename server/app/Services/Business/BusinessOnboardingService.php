@@ -32,10 +32,12 @@ namespace App\Services\Business;
 
 use App\Models\Business;
 use App\Models\BusinessCapability;
+use App\Models\BusinessMembership;
 use App\Models\BusinessRole;
 use App\Models\User;
 use App\Models\VerificationEvent;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 class BusinessOnboardingService
@@ -52,6 +54,21 @@ class BusinessOnboardingService
     public function create(User $user, array $data, bool $registration = false): Business
     {
         return DB::transaction(function () use ($user, $data, $registration): Business {
+            // Serialize concurrent business creation / membership attempts per user.
+            User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+
+            $hasCurrentMembership = BusinessMembership::query()
+                ->where('user_id', $user->id)
+                ->where('status', '!=', 'left')
+                ->whereNull('left_at')
+                ->exists();
+
+            if ($hasCurrentMembership) {
+                throw ValidationException::withMessages([
+                    'business' => 'لا يمكن إنشاء نشاط تجاري جديد أثناء وجود عضوية نشطة أو موقوفة في نشاط آخر.',
+                ]);
+            }
+
             $categories = $this->categorySelection->validate($data['category_ids'] ?? [], $registration);
 
             /*

@@ -407,6 +407,27 @@ final class AdminBusinessManagementService
                     ->pluck('business_roles.code')
                     ->all();
 
+                // Enforce single current (active or suspended) business per user.
+                if ($status !== 'left') {
+                    User::query()
+                        ->whereKey($membership->user_id)
+                        ->lockForUpdate()
+                        ->first();
+
+                    $hasOtherCurrentMembership = BusinessMembership::query()
+                        ->where('user_id', $membership->user_id)
+                        ->whereKeyNot($membership->id)
+                        ->where('status', '!=', 'left')
+                        ->whereNull('left_at')
+                        ->exists();
+
+                    if ($hasOtherCurrentMembership) {
+                        throw ValidationException::withMessages([
+                            'status' => 'لا يمكن تفعيل أو إبقاء هذه العضوية لأن المستخدم مرتبط بعضوية نشطة أو موقوفة في نشاط آخر.',
+                        ]);
+                    }
+                }
+
                 // Protect the last active owner from suspension/removal or role stripping.
                 $wasActiveOwner = $beforeStatus === 'active' && in_array('owner', $beforeRoles, true);
                 $remainsActiveOwner = $status === 'active' && in_array('owner', $validRoles, true);

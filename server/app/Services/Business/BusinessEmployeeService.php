@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\User\UserIdentityCreationService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 /**
@@ -91,6 +92,20 @@ final class BusinessEmployeeService
                 'display_name' => $data['display_name'],
                 'password' => $data['password'],
             ]);
+
+            User::query()->whereKey($employeeUser->id)->lockForUpdate()->firstOrFail();
+
+            $hasCurrentMembership = BusinessMembership::query()
+                ->where('user_id', $employeeUser->id)
+                ->where('status', '!=', 'left')
+                ->whereNull('left_at')
+                ->exists();
+
+            if ($hasCurrentMembership) {
+                throw ValidationException::withMessages([
+                    'username' => 'لا يمكن ربط المستخدم بأكثر من نشاط تجاري واحد.',
+                ]);
+            }
 
             $membership = BusinessMembership::query()->create([
                 'user_id' => $employeeUser->id,
