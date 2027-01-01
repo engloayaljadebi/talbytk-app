@@ -844,8 +844,22 @@ class _SupplierProfileHeader extends StatelessWidget {
           ),
         ],
         const SizedBox(height: AppSpacing.md),
+        if (business.hasBusinessHours && business.isOpen != null) ...[
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: _BusinessOpenStatusBadge(isOpen: business.isOpen!),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+        ],
         Row(
           children: [
+            Expanded(
+              child: _ProfileStatTile(
+                label: 'المتابعين',
+                value: '${business.followersCount ?? 0}',
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: _ProfileStatTile(label: 'المنتجات', value: '$productCount'),
             ),
@@ -865,6 +879,44 @@ class _SupplierProfileHeader extends StatelessWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+class _BusinessOpenStatusBadge extends StatelessWidget {
+  const _BusinessOpenStatusBadge({required this.isOpen});
+
+  final bool isOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = isOpen ? AppColors.successStrong : AppColors.errorStrong;
+    final label = isOpen ? 'مفتوح الآن' : 'مغلق الآن';
+
+    return Container(
+      key: const ValueKey<String>('account-business-open-status'),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.smPlus,
+        vertical: AppSpacing.micro,
+      ),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(AppRadius.full),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.circle, size: 8, color: color),
+          const SizedBox(width: AppSpacing.xs),
+          Text(
+            label,
+            style: AppTextStyles.labelSmall.copyWith(
+              color: color,
+              fontWeight: AppFontWeights.bold,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

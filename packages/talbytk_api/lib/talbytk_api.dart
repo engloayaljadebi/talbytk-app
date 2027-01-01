@@ -105,6 +105,7 @@ export 'package:talbytk_api/src/model/business_location_resource.dart';
 export 'package:talbytk_api/src/model/business_location_resource_address.dart';
 export 'package:talbytk_api/src/model/business_location_resource_coordinates.dart';
 export 'package:talbytk_api/src/model/business_location_store201_response.dart';
+export 'package:talbytk_api/src/model/business_open_status_resource.dart';
 export 'package:talbytk_api/src/model/business_resource.dart';
 export 'package:talbytk_api/src/model/business_resource_membership.dart';
 export 'package:talbytk_api/src/model/business_store201_response.dart';

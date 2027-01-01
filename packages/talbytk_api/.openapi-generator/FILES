@@ -83,6 +83,7 @@ doc/BusinessLocationResource.md
 doc/BusinessLocationResourceAddress.md
 doc/BusinessLocationResourceCoordinates.md
 doc/BusinessLocationStore201Response.md
+doc/BusinessOpenStatusResource.md
 doc/BusinessResource.md
 doc/BusinessResourceMembership.md
 doc/BusinessStore201Response.md
@@ -287,6 +288,7 @@ lib/src/model/business_location_resource.dart
 lib/src/model/business_location_resource_address.dart
 lib/src/model/business_location_resource_coordinates.dart
 lib/src/model/business_location_store201_response.dart
+lib/src/model/business_open_status_resource.dart
 lib/src/model/business_resource.dart
 lib/src/model/business_resource_membership.dart
 lib/src/model/business_store201_response.dart

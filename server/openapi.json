@@ -8166,6 +8166,29 @@
                 ],
                 "title": "BusinessLocationResource"
             },
+            "BusinessOpenStatusResource": {
+                "type": "object",
+                "properties": {
+                    "is_open": {
+                        "type": [
+                            "boolean",
+                            "null"
+                        ]
+                    },
+                    "has_hours": {
+                        "type": "boolean"
+                    },
+                    "timezone": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "is_open",
+                    "has_hours",
+                    "timezone"
+                ],
+                "title": "BusinessOpenStatusResource"
+            },
             "BusinessResource": {
                 "type": "object",
                 "properties": {
@@ -8189,6 +8212,19 @@
                     },
                     "status": {
                         "type": "string"
+                    },
+                    "followers_count": {
+                        "type": "integer"
+                    },
+                    "open_status": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/BusinessOpenStatusResource"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
                     },
                     "supplier_approval": {
                         "anyOf": [

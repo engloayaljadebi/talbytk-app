@@ -87,6 +87,7 @@ import 'package:talbytk_api/src/model/business_location_resource.dart';
 import 'package:talbytk_api/src/model/business_location_resource_address.dart';
 import 'package:talbytk_api/src/model/business_location_resource_coordinates.dart';
 import 'package:talbytk_api/src/model/business_location_store201_response.dart';
+import 'package:talbytk_api/src/model/business_open_status_resource.dart';
 import 'package:talbytk_api/src/model/business_resource.dart';
 import 'package:talbytk_api/src/model/business_resource_membership.dart';
 import 'package:talbytk_api/src/model/business_store201_response.dart';
@@ -254,6 +255,7 @@ part 'serializers.g.dart';
   BusinessLocationResourceAddress,
   BusinessLocationResourceCoordinates,
   BusinessLocationStore201Response,
+  BusinessOpenStatusResource,
   BusinessResource,
   BusinessResourceMembership,
   BusinessStore201Response,

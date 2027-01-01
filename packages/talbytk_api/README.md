@@ -240,6 +240,7 @@ Class | Method | HTTP request | Description
  - [BusinessLocationResourceAddress](doc/BusinessLocationResourceAddress.md)
  - [BusinessLocationResourceCoordinates](doc/BusinessLocationResourceCoordinates.md)
  - [BusinessLocationStore201Response](doc/BusinessLocationStore201Response.md)
+ - [BusinessOpenStatusResource](doc/BusinessOpenStatusResource.md)
  - [BusinessResource](doc/BusinessResource.md)
  - [BusinessResourceMembership](doc/BusinessResourceMembership.md)
  - [BusinessStore201Response](doc/BusinessStore201Response.md)

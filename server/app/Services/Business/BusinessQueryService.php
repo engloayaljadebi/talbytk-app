@@ -35,9 +35,19 @@ class BusinessQueryService
                     ->where('user_id', $user->id)
                     ->where('status', 'active'),
             )
+            ->withCount('followers')
             ->with([
                 'locations' => fn ($query) => $query
-                    ->where('is_primary', true),
+                    ->where('is_primary', true)
+                    ->with([
+                        'hours',
+                        'dayOverrides' => fn ($overrideQuery) => $overrideQuery
+                            ->whereBetween('date', [
+                                now()->subDay()->toDateString(),
+                                now()->addDay()->toDateString(),
+                            ])
+                            ->with('intervals'),
+                    ]),
 
                 'contacts' => fn ($query) => $query
                     ->where('is_primary', true),
@@ -78,8 +88,17 @@ class BusinessQueryService
                     ->where('user_id', $user->id)
                     ->where('status', 'active'),
             )
+            ->withCount('followers')
             ->with([
-                'locations',
+                'locations' => fn ($query) => $query->with([
+                    'hours',
+                    'dayOverrides' => fn ($overrideQuery) => $overrideQuery
+                        ->whereBetween('date', [
+                            now()->subDay()->toDateString(),
+                            now()->addDay()->toDateString(),
+                        ])
+                        ->with('intervals'),
+                ]),
                 'contacts',
                 'capabilities',
                 'latestSupplierApproval',

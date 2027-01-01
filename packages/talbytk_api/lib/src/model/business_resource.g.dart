@@ -18,6 +18,10 @@ class _$BusinessResource extends BusinessResource {
   @override
   final String status;
   @override
+  final int? followersCount;
+  @override
+  final BusinessOpenStatusResource? openStatus;
+  @override
   final SupplierApprovalResource? supplierApproval;
   @override
   final BuiltList<JsonObject?>? capabilities;
@@ -42,6 +46,8 @@ class _$BusinessResource extends BusinessResource {
       this.legalName,
       this.description,
       required this.status,
+      this.followersCount,
+      this.openStatus,
       this.supplierApproval,
       this.capabilities,
       this.primaryLocation,
@@ -67,6 +73,8 @@ class _$BusinessResource extends BusinessResource {
         legalName == other.legalName &&
         description == other.description &&
         status == other.status &&
+        followersCount == other.followersCount &&
+        openStatus == other.openStatus &&
         supplierApproval == other.supplierApproval &&
         capabilities == other.capabilities &&
         primaryLocation == other.primaryLocation &&
@@ -84,6 +92,8 @@ class _$BusinessResource extends BusinessResource {
     _$hash = $jc(_$hash, legalName.hashCode);
     _$hash = $jc(_$hash, description.hashCode);
     _$hash = $jc(_$hash, status.hashCode);
+    _$hash = $jc(_$hash, followersCount.hashCode);
+    _$hash = $jc(_$hash, openStatus.hashCode);
     _$hash = $jc(_$hash, supplierApproval.hashCode);
     _$hash = $jc(_$hash, capabilities.hashCode);
     _$hash = $jc(_$hash, primaryLocation.hashCode);
@@ -103,6 +113,8 @@ class _$BusinessResource extends BusinessResource {
           ..add('legalName', legalName)
           ..add('description', description)
           ..add('status', status)
+          ..add('followersCount', followersCount)
+          ..add('openStatus', openStatus)
           ..add('supplierApproval', supplierApproval)
           ..add('capabilities', capabilities)
           ..add('primaryLocation', primaryLocation)
@@ -137,6 +149,17 @@ class BusinessResourceBuilder
   String? _status;
   String? get status => _$this._status;
   set status(String? status) => _$this._status = status;
+
+  int? _followersCount;
+  int? get followersCount => _$this._followersCount;
+  set followersCount(int? followersCount) =>
+      _$this._followersCount = followersCount;
+
+  BusinessOpenStatusResourceBuilder? _openStatus;
+  BusinessOpenStatusResourceBuilder get openStatus =>
+      _$this._openStatus ??= BusinessOpenStatusResourceBuilder();
+  set openStatus(BusinessOpenStatusResourceBuilder? openStatus) =>
+      _$this._openStatus = openStatus;
 
   SupplierApprovalResourceBuilder? _supplierApproval;
   SupplierApprovalResourceBuilder get supplierApproval =>
@@ -188,6 +211,8 @@ class BusinessResourceBuilder
       _legalName = $v.legalName;
       _description = $v.description;
       _status = $v.status;
+      _followersCount = $v.followersCount;
+      _openStatus = $v.openStatus?.toBuilder();
       _supplierApproval = $v.supplierApproval?.toBuilder();
       _capabilities = $v.capabilities?.toBuilder();
       _primaryLocation = $v.primaryLocation?.toBuilder();
@@ -226,6 +251,8 @@ class BusinessResourceBuilder
             description: description,
             status: BuiltValueNullFieldError.checkNotNull(
                 status, r'BusinessResource', 'status'),
+            followersCount: followersCount,
+            openStatus: _openStatus?.build(),
             supplierApproval: _supplierApproval?.build(),
             capabilities: _capabilities?.build(),
             primaryLocation: _primaryLocation?.build(),
@@ -237,6 +264,8 @@ class BusinessResourceBuilder
     } catch (_) {
       late String _$failedField;
       try {
+        _$failedField = 'openStatus';
+        _openStatus?.build();
         _$failedField = 'supplierApproval';
         _supplierApproval?.build();
         _$failedField = 'capabilities';

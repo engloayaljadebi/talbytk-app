@@ -6,6 +6,9 @@ final class BusinessEntity {
     this.description,
     this.location,
     this.roleCodes = const [],
+    this.followersCount,
+    this.isOpen,
+    this.hasBusinessHours = false,
   });
 
   final String id;
@@ -14,6 +17,9 @@ final class BusinessEntity {
   final String? description;
   final String? location;
   final List<String> roleCodes;
+  final int? followersCount;
+  final bool? isOpen;
+  final bool hasBusinessHours;
 
   bool get isAttendanceManagerOrOwner =>
       roleCodes.contains('owner') || roleCodes.contains('manager');
