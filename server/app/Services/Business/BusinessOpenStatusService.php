@@ -6,6 +6,7 @@ namespace App\Services\Business;
 
 use App\Models\AttendanceRecord;
 use App\Models\BusinessDayOverride;
+use App\Models\BusinessHour;
 use App\Models\BusinessLocation;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -142,7 +143,7 @@ final class BusinessOpenStatusService
     }
 
     /**
-     * @param  Collection<int, \App\Models\BusinessHour>  $weeklyHours
+     * @param  Collection<int, BusinessHour>  $weeklyHours
      * @return list<array{opens_at: string, closes_at: string, end_day_offset: int}>
      */
     private function resolveIntervalsForDate(
