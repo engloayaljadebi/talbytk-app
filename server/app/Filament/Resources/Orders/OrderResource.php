@@ -20,7 +20,6 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -130,19 +129,7 @@ final class OrderResource extends Resource
                     ->dateTime()
                     ->sortable(),
             ])
-            ->filters([
-                SelectFilter::make('status')
-                    ->label('الحالة المخزنة')
-                    ->options([
-                        'pending' => 'قيد الانتظار',
-                        'confirmed' => 'مؤكد',
-                        'preparing' => 'قيد التجهيز',
-                        'ready_for_delivery' => 'جاهز للتوصيل',
-                        'out_for_delivery' => 'خارج للتوصيل',
-                        'delivered' => 'تم التسليم',
-                        'cancelled' => 'ملغي',
-                    ]),
-            ])
+            ->filters([])
             ->recordActions([
                 ViewAction::make()->label('عرض التفاصيل'),
             ])

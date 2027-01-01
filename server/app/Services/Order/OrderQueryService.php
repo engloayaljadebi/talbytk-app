@@ -36,7 +36,7 @@ final class OrderQueryService
         foreach ($orders as $order) {
             $order->setAttribute(
                 'aggregate_status',
-                $this->aggregateStatusResolver->resolve($order),
+                $this->aggregateStatusResolver->resolve($order)->value,
             );
         }
 
@@ -66,7 +66,7 @@ final class OrderQueryService
         foreach ($orders->items() as $order) {
             $order->setAttribute(
                 'aggregate_status',
-                $this->aggregateStatusResolver->resolve($order),
+                $this->aggregateStatusResolver->resolve($order)->value,
             );
         }
 
