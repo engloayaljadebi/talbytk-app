@@ -221,10 +221,11 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                     value: 'location',
                     child: Text('موقع النشاط'),
                   ),
-                const PopupMenuItem(
-                  value: 'settings',
-                  child: Text('إعدادات التطبيق'),
-                ),
+                if (widget.onOpenSettings != null)
+                  const PopupMenuItem(
+                    value: 'settings',
+                    child: Text('إعدادات التطبيق'),
+                  ),
                 const PopupMenuItem(
                   value: 'logout',
                   child: Text('تسجيل الخروج'),
@@ -325,13 +326,9 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                       displayName: displayName,
                       username: user?.username.trim(),
                       businessName: headerBusinessName,
-                      onEdit: () => selectedBusiness != null
-                          ? _openBusinessProfileSettings(selectedBusiness)
-                          : _executeOrNotify(
-                              context,
-                              widget.onEditProfile,
-                              'تعديل البيانات',
-                            ),
+                      onEdit: selectedBusiness != null
+                          ? () => _openBusinessProfileSettings(selectedBusiness)
+                          : widget.onEditProfile,
                     ),
                   if (selectedBusiness != null) ...[
                     const SizedBox(height: AppSpacing.md),
@@ -387,16 +384,13 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                     subtitle: accountType.label,
                     showArrow: false,
                   ),
-                  _AccountOptionTile(
-                    icon: Icons.person_outline_rounded,
-                    title: 'البيانات الشخصية',
-                    subtitle: 'الاسم ومعلومات النشاط',
-                    onTap: () => _executeOrNotify(
-                      context,
-                      widget.onEditProfile,
-                      'تعديل البيانات',
+                  if (widget.onEditProfile != null)
+                    _AccountOptionTile(
+                      icon: Icons.person_outline_rounded,
+                      title: 'البيانات الشخصية',
+                      subtitle: 'الاسم ومعلومات النشاط',
+                      onTap: widget.onEditProfile,
                     ),
-                  ),
                 ],
               ),
             if (selectedBusiness != null ||
@@ -520,22 +514,13 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                     'الإشعارات',
                   ),
                 ),
-                _AccountOptionTile(
-                  icon: Icons.settings_outlined,
-                  title: 'إعدادات التطبيق',
-                  subtitle: 'إدارة تفضيلات الحساب والتطبيق',
-                  onTap: () => _executeOrNotify(
-                    context,
-                    widget.onOpenSettings,
-                    'إعدادات التطبيق',
+                if (widget.onOpenSettings != null)
+                  _AccountOptionTile(
+                    icon: Icons.settings_outlined,
+                    title: 'إعدادات التطبيق',
+                    subtitle: 'إدارة تفضيلات الحساب والتطبيق',
+                    onTap: widget.onOpenSettings,
                   ),
-                ),
-                _AccountOptionTile(
-                  icon: Icons.security_outlined,
-                  title: 'الأمان والحماية',
-                  subtitle: 'إدارة كلمة المرور والخصوصية',
-                  onTap: () => _showComingSoon(context, 'الأمان والحماية'),
-                ),
               ],
             ),
             const SizedBox(height: AppSpacing.lg),
@@ -656,7 +641,7 @@ class _ProfileCard extends StatelessWidget {
   final String displayName;
   final String? username;
   final String businessName;
-  final VoidCallback onEdit;
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -705,7 +690,7 @@ class _ProfileCard extends StatelessWidget {
             ],
           ),
         ),
-        ProfileEditIconButton(onPressed: onEdit),
+        if (onEdit != null) ProfileEditIconButton(onPressed: onEdit!),
       ],
     );
   }

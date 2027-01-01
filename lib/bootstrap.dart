@@ -13,6 +13,7 @@ import 'app.dart';
 import 'core/config/app_config.dart';
 import 'core/config/app_initializer.dart';
 import 'core/config/flavors.dart';
+import 'core/network/api_environment.dart';
 
 /// يجهز الخدمات والإعدادات المطلوبة ثم يشغّل التطبيق.
 Future<void> bootstrap() async {
@@ -51,8 +52,15 @@ Future<void> bootstrap() async {
     );
   }
 
-  // نحدد البيئة أولًا حتى تستطيع الخدمات قراءة الإعدادات أثناء تهيئتها.
-  AppConfig.initialize(FlavorConfig.development);
+  // نحدد البيئة أولًا عبر APP_ENV ووضع البناء (Debug/Release) وINTERNAL_TEST_API.
+  const String configuredAppEnv = String.fromEnvironment('APP_ENV');
+  AppConfig.initialize(
+    FlavorConfig.resolve(
+      rawEnv: configuredAppEnv,
+      isRelease: kReleaseMode,
+      allowInternalTest: ApiEnvironment.isInternalTest,
+    ),
+  );
 
   // تسجيل الخدمات والاعتمادات العامة للتطبيق.
   await AppInitializer.initialize();

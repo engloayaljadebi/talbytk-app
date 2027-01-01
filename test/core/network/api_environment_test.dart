@@ -95,5 +95,88 @@ void main() {
         throwsA(isA<StateError>()),
       );
     });
+
+    test('rejects debug connecting to production without explicit APP_ENV', () {
+      expect(
+        () => ApiEnvironment.normalizeBaseUrl(
+          ApiEnvironment.productionBaseUrl,
+          isRelease: false,
+        ),
+        throwsA(isA<StateError>()),
+      );
+    });
+
+    test('allows debug connecting to production with explicit APP_ENV=production', () {
+      expect(
+        ApiEnvironment.normalizeBaseUrl(
+          ApiEnvironment.productionBaseUrl,
+          isRelease: false,
+          appEnv: 'production',
+        ),
+        'https://api.talbytk.com/api/v1',
+      );
+    });
+
+    test('debug with explicit APP_ENV=production rejects non-production URL', () {
+      expect(
+        () => ApiEnvironment.normalizeBaseUrl(
+          'http://127.0.0.1:8000/api/v1',
+          isRelease: false,
+          appEnv: 'production',
+        ),
+        throwsA(isA<StateError>()),
+      );
+    });
+
+    test('release defaults to productionBaseUrl when API_BASE_URL is empty', () {
+      expect(
+        ApiEnvironment.normalizeBaseUrl('', isRelease: true),
+        'https://api.talbytk.com/api/v1',
+      );
+    });
+
+    test('release rejects APP_ENV=development without internal test', () {
+      expect(
+        () => ApiEnvironment.normalizeBaseUrl(
+          'https://dev-api.talbytk.com/api/v1',
+          isRelease: true,
+          appEnv: 'development',
+        ),
+        throwsA(isA<StateError>()),
+      );
+    });
+
+    test('rejects APP_ENV=production combined with INTERNAL_TEST_API', () {
+      expect(
+        () => ApiEnvironment.normalizeBaseUrl(
+          'https://talbytk-internal.onrender.com/api/v1',
+          isRelease: true,
+          allowInternalTest: true,
+          appEnv: 'production',
+        ),
+        throwsA(isA<StateError>()),
+      );
+    });
+
+    test('internal test rejects empty API_BASE_URL', () {
+      expect(
+        () => ApiEnvironment.normalizeBaseUrl(
+          '',
+          isRelease: true,
+          allowInternalTest: true,
+        ),
+        throwsA(isA<StateError>()),
+      );
+    });
+
+    test('rejects duplicated /api/v1 path segment', () {
+      expect(
+        () => ApiEnvironment.normalizeBaseUrl(
+          'http://127.0.0.1:8000/api/v1/api/v1',
+          isRelease: false,
+        ),
+        throwsA(isA<StateError>()),
+      );
+    });
   });
 }
