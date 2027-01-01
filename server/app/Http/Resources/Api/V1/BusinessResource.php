@@ -16,6 +16,8 @@
 
 namespace App\Http\Resources\Api\V1;
 
+use App\Models\BusinessLocation;
+use App\Services\Business\BusinessOpenStatusService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -50,6 +52,17 @@ class BusinessResource extends JsonResource
             'legal_name' => $this->legal_name,
             'description' => $this->description,
             'status' => $this->status,
+            'followers_count' => $this->whenCounted('followers'),
+            'open_status' => $this->when(
+                $primaryLocation instanceof BusinessLocation
+                    && $primaryLocation->relationLoaded('hours'),
+                fn (): ?BusinessOpenStatusResource => $primaryLocation instanceof BusinessLocation
+                    ? new BusinessOpenStatusResource(
+                        app(BusinessOpenStatusService::class)
+                            ->forLocation($primaryLocation),
+                    )
+                    : null,
+            ),
 
             'supplier_approval' => $this->whenLoaded(
                 'latestSupplierApproval',

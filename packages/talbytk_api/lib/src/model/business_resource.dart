@@ -6,6 +6,7 @@
 import 'package:talbytk_api/src/model/business_resource_membership.dart';
 import 'package:talbytk_api/src/model/business_location_resource.dart';
 import 'package:talbytk_api/src/model/supplier_approval_resource.dart';
+import 'package:talbytk_api/src/model/business_open_status_resource.dart';
 import 'package:built_collection/built_collection.dart';
 import 'package:talbytk_api/src/model/business_contact_resource.dart';
 import 'package:built_value/json_object.dart';
@@ -22,6 +23,8 @@ part 'business_resource.g.dart';
 /// * [legalName] 
 /// * [description] 
 /// * [status] 
+/// * [followersCount] 
+/// * [openStatus] 
 /// * [supplierApproval] 
 /// * [capabilities] - قدرات النشاط: supplier shop
 /// * [primaryLocation] - الموقع الرئيسي فقط في هذه الاستجابة. قائمة جميع الفروع سيكون لها Endpoint مستقل لاحقًا.
@@ -45,6 +48,12 @@ abstract class BusinessResource implements Built<BusinessResource, BusinessResou
 
   @BuiltValueField(wireName: r'status')
   String get status;
+
+  @BuiltValueField(wireName: r'followers_count')
+  int? get followersCount;
+
+  @BuiltValueField(wireName: r'open_status')
+  BusinessOpenStatusResource? get openStatus;
 
   @BuiltValueField(wireName: r'supplier_approval')
   SupplierApprovalResource? get supplierApproval;
@@ -118,6 +127,20 @@ class _$BusinessResourceSerializer implements PrimitiveSerializer<BusinessResour
       object.status,
       specifiedType: const FullType(String),
     );
+    if (object.followersCount != null) {
+      yield r'followers_count';
+      yield serializers.serialize(
+        object.followersCount,
+        specifiedType: const FullType(int),
+      );
+    }
+    if (object.openStatus != null) {
+      yield r'open_status';
+      yield serializers.serialize(
+        object.openStatus,
+        specifiedType: const FullType.nullable(BusinessOpenStatusResource),
+      );
+    }
     if (object.supplierApproval != null) {
       yield r'supplier_approval';
       yield serializers.serialize(
@@ -218,6 +241,21 @@ class _$BusinessResourceSerializer implements PrimitiveSerializer<BusinessResour
             specifiedType: const FullType(String),
           ) as String;
           result.status = valueDes;
+          break;
+        case r'followers_count':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
+          result.followersCount = valueDes;
+          break;
+        case r'open_status':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(BusinessOpenStatusResource),
+          ) as BusinessOpenStatusResource?;
+          if (valueDes == null) continue;
+          result.openStatus.replace(valueDes);
           break;
         case r'supplier_approval':
           final valueDes = serializers.deserialize(

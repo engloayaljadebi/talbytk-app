@@ -87,6 +87,7 @@ import 'package:talbytk_api/src/model/business_location_resource.dart';
 import 'package:talbytk_api/src/model/business_location_resource_address.dart';
 import 'package:talbytk_api/src/model/business_location_resource_coordinates.dart';
 import 'package:talbytk_api/src/model/business_location_store201_response.dart';
+import 'package:talbytk_api/src/model/business_open_status_resource.dart';
 import 'package:talbytk_api/src/model/business_resource.dart';
 import 'package:talbytk_api/src/model/business_resource_membership.dart';
 import 'package:talbytk_api/src/model/business_store201_response.dart';
@@ -111,6 +112,9 @@ import 'package:talbytk_api/src/model/geocoding_reverse503_response.dart';
 import 'package:talbytk_api/src/model/inline_object.dart';
 import 'package:talbytk_api/src/model/login_request.dart';
 import 'package:talbytk_api/src/model/notification_index200_response.dart';
+import 'package:talbytk_api/src/model/notification_index200_response_links.dart';
+import 'package:talbytk_api/src/model/notification_index200_response_meta.dart';
+import 'package:talbytk_api/src/model/notification_index200_response_meta_links_inner.dart';
 import 'package:talbytk_api/src/model/notification_mark_all_read200_response.dart';
 import 'package:talbytk_api/src/model/notification_mark_all_read200_response_data.dart';
 import 'package:talbytk_api/src/model/notification_mark_read200_response.dart';
@@ -135,9 +139,6 @@ import 'package:talbytk_api/src/model/order_response_comparison_selection_resour
 import 'package:talbytk_api/src/model/order_response_comparison_show200_response.dart';
 import 'package:talbytk_api/src/model/order_store201_response.dart';
 import 'package:talbytk_api/src/model/product_index200_response.dart';
-import 'package:talbytk_api/src/model/product_index200_response_links.dart';
-import 'package:talbytk_api/src/model/product_index200_response_meta.dart';
-import 'package:talbytk_api/src/model/product_index200_response_meta_links_inner.dart';
 import 'package:talbytk_api/src/model/product_resource.dart';
 import 'package:talbytk_api/src/model/product_resource_attributes_inner.dart';
 import 'package:talbytk_api/src/model/product_resource_attributes_inner_value.dart';
@@ -254,6 +255,7 @@ part 'serializers.g.dart';
   BusinessLocationResourceAddress,
   BusinessLocationResourceCoordinates,
   BusinessLocationStore201Response,
+  BusinessOpenStatusResource,
   BusinessResource,
   BusinessResourceMembership,
   BusinessStore201Response,
@@ -278,6 +280,9 @@ part 'serializers.g.dart';
   InlineObject,
   LoginRequest,
   NotificationIndex200Response,
+  NotificationIndex200ResponseLinks,
+  NotificationIndex200ResponseMeta,
+  NotificationIndex200ResponseMetaLinksInner,
   NotificationMarkAllRead200Response,
   NotificationMarkAllRead200ResponseData,
   NotificationMarkRead200Response,
@@ -302,9 +307,6 @@ part 'serializers.g.dart';
   OrderResponseComparisonShow200Response,
   OrderStore201Response,
   ProductIndex200Response,
-  ProductIndex200ResponseLinks,
-  ProductIndex200ResponseMeta,
-  ProductIndex200ResponseMetaLinksInner,
   ProductResource,
   ProductResourceAttributesInner,
   ProductResourceAttributesInnerValue,

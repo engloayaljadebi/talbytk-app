@@ -3,12 +3,12 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:talbytk_api/src/model/product_index200_response_links.dart';
 import 'package:talbytk_api/src/model/order_index200_response_any_of1.dart';
+import 'package:talbytk_api/src/model/notification_index200_response_links.dart';
 import 'package:built_collection/built_collection.dart';
 import 'package:talbytk_api/src/model/order_index200_response_any_of.dart';
 import 'package:talbytk_api/src/model/order_resource.dart';
-import 'package:talbytk_api/src/model/product_index200_response_meta.dart';
+import 'package:talbytk_api/src/model/notification_index200_response_meta.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 import 'package:one_of/any_of.dart';

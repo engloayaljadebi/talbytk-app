@@ -8,6 +8,7 @@ abstract final class BusinessMapper {
     final resolvedDescription = _clean(resource.description);
     final resolvedLocation = _resolveLocation(resource.primaryLocation);
     final roleCodes = _resolveRoleCodes(resource.membership);
+    final openStatus = resource.openStatus;
 
     return BusinessEntity(
       id: resource.id,
@@ -16,6 +17,9 @@ abstract final class BusinessMapper {
       description: resolvedDescription,
       location: resolvedLocation,
       roleCodes: roleCodes,
+      followersCount: resource.followersCount,
+      isOpen: openStatus?.isOpen,
+      hasBusinessHours: openStatus?.hasHours ?? false,
     );
   }
 
