@@ -30,6 +30,8 @@ final class PhaseC1UserStatusServiceTest extends TestCase
 
     public function test_admin_can_suspend_disable_and_activate_regular_user_and_revokes_tokens_and_sessions(): void
     {
+        config(['session.driver' => 'database']);
+
         $admin = $this->makeRoleUser('platform_admin');
         $target = User::factory()->create([
             'status' => 'active',

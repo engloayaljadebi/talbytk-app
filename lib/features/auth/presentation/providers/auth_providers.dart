@@ -33,6 +33,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
+import 'package:talbytk/core/database/database_provider.dart';
 import 'package:talbytk/core/network/network_providers.dart';
 
 import '../../data/datasources/local/auth_session_storage.dart';
@@ -110,18 +111,38 @@ final authProvider = ChangeNotifierProvider<AuthController>((ref) {
     readCachedSession: repository is AuthRepositoryImpl
         ? repository.readCachedSession
         : null,
+    onClearUserCache: (String userId) async {
+      if (!ref.mounted) {
+        return;
+      }
+      await ref
+          .read(appDatabaseProvider)
+          .clearUserData(userId, preservePendingSync: true);
+    },
   );
   final events = ref.watch(_authSessionExpiryProvider);
 
   final subscription = events.stream.listen((_) {
     final tokenStorage = ref.read(authTokenStorageProvider);
     final sessionStorage = ref.read(verifiedAuthSessionStorageProvider);
+    final expiredUserId = controller.state.session?.user.id;
 
     controller.handleSessionExpired(() async {
       try {
         await tokenStorage.deleteAccessToken();
       } finally {
         await sessionStorage.deleteVerifiedSession();
+        if (expiredUserId != null &&
+            expiredUserId.trim().isNotEmpty &&
+            ref.mounted) {
+          try {
+            await ref
+                .read(appDatabaseProvider)
+                .clearUserData(expiredUserId, preservePendingSync: true);
+          } catch (_) {
+            // Best-effort local cache cleanup must not block auth expiry cleanup.
+          }
+        }
       }
     });
   });

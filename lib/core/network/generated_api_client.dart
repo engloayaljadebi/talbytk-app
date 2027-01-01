@@ -67,14 +67,34 @@ final class GeneratedApiClient {
           handler.next(response);
         },
         onError: (error, handler) {
-          final requestRevision =
-              error.requestOptions.extra[_orderAuthRevisionExtraKey];
+          if (error.response?.statusCode == 401 && _accessToken != null) {
+            final requestPath = error.requestOptions.path;
+            final isPublicAuthPath = _isPublicAuthPath(requestPath);
 
-          if (error.response?.statusCode == 401 &&
-              requestRevision == _authRevision &&
-              _accessToken != null) {
-            clearAccessToken();
-            onSessionExpired?.call();
+            if (!isPublicAuthPath) {
+              final hasRevisionKey = error.requestOptions.extra.containsKey(
+                _orderAuthRevisionExtraKey,
+              );
+              final bool matchesCurrentSession;
+
+              if (hasRevisionKey) {
+                matchesCurrentSession =
+                    error.requestOptions.extra[_orderAuthRevisionExtraKey] ==
+                    _authRevision;
+              } else {
+                final sentAuthHeader =
+                    error.requestOptions.headers['Authorization'] ??
+                    error.requestOptions.headers['authorization'];
+                matchesCurrentSession =
+                    sentAuthHeader is String &&
+                    sentAuthHeader == 'Bearer $_accessToken';
+              }
+
+              if (matchesCurrentSession) {
+                clearAccessToken();
+                onSessionExpired?.call();
+              }
+            }
           }
 
           handler.next(error);
@@ -170,8 +190,13 @@ final class GeneratedApiClient {
     client.removeBearerAuth(_bearerSecurityName);
   }
 
-  /// Capture the credential generation without exposing the access token.
-  /// Called synchronously before constructing an order HTTP request.
+  static bool _isPublicAuthPath(String path) {
+    final normalized = path.split('?').first.toLowerCase();
+    return normalized.endsWith('/auth/login') ||
+        normalized.endsWith('/auth/register') ||
+        normalized.endsWith('/auth/registration-categories');
+  }
+
   /// Captures the current authentication revision for a protected HTTP request.
   /// Contains no access token; an invalidated revision is rejected by Dio.
   Map<String, dynamic> captureProtectedRequestAuthExtra() =>

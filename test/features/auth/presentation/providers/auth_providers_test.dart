@@ -19,6 +19,7 @@ import 'dart:typed_data';
 
 import 'package:drift/native.dart';
 import 'package:talbytk/core/database/app_database.dart';
+import 'package:talbytk/core/database/database_provider.dart';
 import 'package:talbytk/features/orders/data/datasources/local/orders_local_datasource.dart';
 import 'package:talbytk/features/orders/data/datasources/remote/orders_remote_datasource.dart';
 import 'package:talbytk/features/orders/data/models/orders_model.dart';
@@ -53,6 +54,7 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
+          appDatabaseProvider.overrideWithValue(database),
           generatedApiClientProvider.overrideWithValue(api),
           secureKeyValueStoreProvider.overrideWithValue(
             FakeSecureKeyValueStore(),
@@ -142,8 +144,12 @@ void main() {
     api.client.dio.httpClientAdapter = adapter;
     addTearDown(() => api.client.dio.close(force: true));
 
+    final database = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(database.close);
+
     final container = ProviderContainer(
       overrides: [
+        appDatabaseProvider.overrideWithValue(database),
         generatedApiClientProvider.overrideWithValue(api),
         secureKeyValueStoreProvider.overrideWithValue(
           FakeSecureKeyValueStore(),
