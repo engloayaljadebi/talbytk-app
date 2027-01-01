@@ -9,6 +9,8 @@ use App\Services\Platform\PlatformPermissionResolver;
 use Aws\CommandInterface;
 use Aws\Middleware;
 use Dedoc\Scramble\Scramble;
+use Illuminate\Http\Middleware\TrustProxies;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\ServiceProvider;
@@ -61,6 +63,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        if (config('app.trust_proxies', false) === true) {
+            TrustProxies::at('*');
+            TrustProxies::withHeaders(
+                Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO,
+            );
+        }
+
         Storage::extend('supabase-s3', static function ($app, array $config) {
             $disk = $app['filesystem']->createS3Driver($config);
 

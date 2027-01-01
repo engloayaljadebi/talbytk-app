@@ -52,8 +52,8 @@ return [
 
     'expiration' => null,
 
-    // Optional lifetime in minutes for newly issued application tokens.
-    'token_ttl_minutes' => env('SANCTUM_TOKEN_TTL_MINUTES'),
+    // Lifetime in minutes for newly issued application tokens (default: 30 days).
+    'token_ttl_minutes' => env('SANCTUM_TOKEN_TTL_MINUTES', 43200),
 
     /*
     |--------------------------------------------------------------------------

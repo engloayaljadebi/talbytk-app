@@ -32,12 +32,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->prepend(AssignRequestId::class);
 
-        if (env('RENDER') === 'true' || env('RENDER') === true) {
-            $middleware->trustProxies(
-                at: '*',
-                headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO,
-            );
-        }
+        /*
+         * TrustProxies يُضبط في AppServiceProvider::boot() عبر config('app.trust_proxies')
+         * حتى يعمل بشكل سليم مع php artisan config:cache.
+         */
 
         /*
          * مسارات API لا يجب أن تحاول التحويل إلى route('login')
