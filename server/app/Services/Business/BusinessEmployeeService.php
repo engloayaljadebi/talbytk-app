@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Business;
 
+use App\Models\Business;
 use App\Models\BusinessMembership;
 use App\Models\BusinessRole;
 use App\Models\User;
@@ -19,6 +20,12 @@ use RuntimeException;
  */
 final class BusinessEmployeeService
 {
+    /** @var list<string> */
+    private const ALLOWED_EMPLOYEE_ROLES = [
+        'staff',
+        'manager',
+    ];
+
     public function __construct(
         private readonly BusinessAccessService $businessAccess,
         private readonly UserIdentityCreationService $identityCreation,
@@ -38,7 +45,26 @@ final class BusinessEmployeeService
                 $businessId,
             );
 
-            $roleCode = $data['role_code'];
+            // Lock the parent business row and re-verify active status inside the transaction.
+            $business = Business::query()
+                ->whereKey($businessId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($business->status !== 'active') {
+                throw new AuthorizationException(
+                    'هذا النشاط التجاري غير نشط حاليًا.',
+                );
+            }
+
+            $roleCode = strtolower(trim((string) ($data['role_code'] ?? '')));
+
+            if (! in_array($roleCode, self::ALLOWED_EMPLOYEE_ROLES, true)) {
+                throw new AuthorizationException(
+                    'لا يمكن إنشاء أو تعيين هذا الدور عبر خدمة الموظفين.',
+                );
+            }
+
             $isOwner = $actorMembership->roles->contains(
                 fn ($role): bool => $role->code === 'owner',
             );

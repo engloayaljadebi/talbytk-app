@@ -9,6 +9,7 @@ use App\Models\BusinessContact;
 use App\Models\BusinessLocation;
 use App\Models\BusinessMembership;
 use App\Models\BusinessRole;
+use App\Models\User;
 use App\Support\ContactValueNormalizer;
 use App\Support\GovernorateNormalizer;
 use App\Support\Platform\PlatformActionContext;
@@ -410,11 +411,28 @@ final class AdminBusinessManagementService
                 $wasActiveOwner = $beforeStatus === 'active' && in_array('owner', $beforeRoles, true);
                 $remainsActiveOwner = $status === 'active' && in_array('owner', $validRoles, true);
 
+                // Prevent granting/transferring active ownership to a suspended, disabled, or soft-deleted user.
+                if ($remainsActiveOwner && ! $wasActiveOwner) {
+                    $targetUser = User::query()
+                        ->whereKey($membership->user_id)
+                        ->lockForUpdate()
+                        ->first();
+
+                    if ($targetUser === null || $targetUser->status !== 'active') {
+                        throw ValidationException::withMessages([
+                            'role_codes' => 'لا يمكن منح أو نقل ملكية النشاط إلى مستخدم غير نشط أو محذوف.',
+                        ]);
+                    }
+                }
+
                 if ($wasActiveOwner && ! $remainsActiveOwner) {
                     $otherActiveOwners = BusinessMembership::query()
                         ->where('business_id', $business->id)
                         ->whereKeyNot($membership->id)
                         ->where('status', 'active')
+                        ->whereNull('left_at')
+                        ->whereHas('user', fn ($q) => $q
+                            ->where('status', 'active'))
                         ->whereHas('roles', fn ($q) => $q
                             ->where('business_roles.code', 'owner')
                             ->where('business_roles.is_active', true))
@@ -457,7 +475,10 @@ final class AdminBusinessManagementService
                     businessId: (string) $business->id,
                 );
 
-                return $membership->refresh()->load('roles');
+                return $membership->refresh()->load([
+                    'roles' => fn ($query) => $query
+                        ->where('business_roles.is_active', true),
+                ]);
             },
         );
     }

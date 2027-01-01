@@ -278,7 +278,8 @@ class BusinessOnboardingService
                 'capabilities',
                 'categories',
                 'latestSupplierApproval',
-                'memberships.roles',
+                'memberships.roles' => fn ($query) => $query
+                    ->where('business_roles.is_active', true),
             ]);
         });
     }

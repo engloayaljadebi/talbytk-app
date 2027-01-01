@@ -55,11 +55,20 @@ class BusinessAccessService
         User $user,
         string $businessId,
     ): BusinessMembership {
+        if ($user->trashed() || $user->status !== 'active') {
+            throw new AuthorizationException(
+                'هذا الحساب غير نشط.',
+            );
+        }
+
         return BusinessMembership::query()
             ->where('business_id', $businessId)
             ->where('user_id', $user->id)
             ->where('status', 'active')
+            ->whereNull('left_at')
+            ->whereHas('business')
             ->with([
+                'business',
                 /*
                  * نحمل الأدوار النشطة فقط.
                  *
@@ -75,8 +84,8 @@ class BusinessAccessService
     /**
      * التأكد من أن المستخدم يستطيع تعديل النشاط.
      *
-     * owner و manager مسموح لهما.
-     * أي عضو active آخر يحصل على 403.
+     * owner و manager مسموح لهما بشرط أن يكون النشاط التجاري active.
+     * أي عضو active آخر أو نشاط غير نشط يحصل على 403.
      *
      * @throws AuthorizationException
      */
@@ -88,6 +97,12 @@ class BusinessAccessService
             $user,
             $businessId,
         );
+
+        if ($membership->business === null || $membership->business->status !== 'active') {
+            throw new AuthorizationException(
+                'هذا النشاط التجاري غير نشط حاليًا.',
+            );
+        }
 
         $canUpdate = $membership->roles->contains(
             fn ($role): bool => in_array(
