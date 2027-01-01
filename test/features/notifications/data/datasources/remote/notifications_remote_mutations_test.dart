@@ -108,6 +108,7 @@ void main() {
         addTearDown(subscription.cancel);
 
         final apiClient = GeneratedApiClient.create(baseUrl: baseUrl);
+        apiClient.setAccessToken('test-token');
 
         final dataSource = NotificationsRemoteDatasourceImpl(apiClient);
 

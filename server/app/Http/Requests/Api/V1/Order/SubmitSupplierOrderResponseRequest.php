@@ -49,6 +49,7 @@ class SubmitSupplierOrderResponseRequest extends FormRequest
                 'required',
                 'integer',
                 'min:0',
+                'max:100000',
             ],
 
             'items.*.offered_unit_price' => [
@@ -56,7 +57,7 @@ class SubmitSupplierOrderResponseRequest extends FormRequest
                 'numeric',
                 'decimal:0,2',
                 'min:0',
-                'lt:10000000000000000',
+                'lt:10000000000',
             ],
 
             'items.*.response_notes' => [

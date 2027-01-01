@@ -23,7 +23,7 @@ final class SendOrderFulfillmentStatusChangedNotification implements ShouldQueue
                 ->lockForUpdate()
                 ->first();
 
-            if ($customer === null) {
+            if ($customer === null || $customer->status !== 'active') {
                 return;
             }
 

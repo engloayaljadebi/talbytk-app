@@ -130,6 +130,7 @@ class OrderService
             $recipientSuppliers = $this->resolveRecipientSuppliers(
                 $data['supplier_ids'],
                 $categoryIds,
+                (string) $buyerBusiness->id,
             );
 
             $createdItems = collect();
@@ -243,12 +244,21 @@ class OrderService
     private function resolveRecipientSuppliers(
         array $supplierIds,
         array $categoryIds,
+        string $buyerBusinessId,
     ): Collection {
         $requestedIds = collect($supplierIds)
             ->map(static fn (mixed $id): string => trim((string) $id))
             ->unique()
             ->sort()
             ->values();
+
+        if ($requestedIds->contains(static fn (string $id): bool => strcasecmp($id, $buyerBusinessId) === 0)) {
+            throw ValidationException::withMessages([
+                'supplier_ids' => [
+                    'لا يمكن للنشاط التجاري إرسال طلب إلى نفسه.',
+                ],
+            ]);
+        }
 
         $suppliers = Business::query()
             ->whereIn('id', $requestedIds)
@@ -291,6 +301,7 @@ class OrderService
         $products = Product::query()
             ->with('supplier:id,name')
             ->whereIn('id', $productIds)
+            ->orderBy('id')
             ->lockForUpdate()
             ->get()
             ->keyBy('id');
@@ -298,6 +309,7 @@ class OrderService
         $supplierIds = $products
             ->pluck('supplier_id')
             ->unique()
+            ->sort()
             ->values();
 
         /*
@@ -316,6 +328,7 @@ class OrderService
                         'business_capability_assignments.disabled_at',
                     );
             })
+            ->orderBy('id')
             ->lockForUpdate()
             ->pluck('id')
             ->flip();

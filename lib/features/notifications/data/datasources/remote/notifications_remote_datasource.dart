@@ -24,15 +24,21 @@ class NotificationsRemoteDatasourceImpl
 
   @override
   Future<List<NotificationModel>> getNotifications() async {
+    final authExtra = _apiClient.captureProtectedRequestAuthExtra();
     final notificationsById = <String, NotificationModel>{};
 
     var page = 1;
 
     while (true) {
+      _apiClient.ensureProtectedRequestAuthCurrent(authExtra);
+
       final response = await _apiClient.notifications.notificationIndex(
         page: page,
         perPage: _perPage,
+        extra: authExtra,
       );
+
+      _apiClient.ensureProtectedRequestAuthCurrent(authExtra);
 
       final responseBody = response.data;
 
@@ -53,14 +59,21 @@ class NotificationsRemoteDatasourceImpl
       page += 1;
     }
 
+    _apiClient.ensureProtectedRequestAuthCurrent(authExtra);
+
     return List<NotificationModel>.unmodifiable(notificationsById.values);
   }
 
   @override
   Future<NotificationModel> markRead({required String notificationId}) async {
+    final authExtra = _apiClient.captureProtectedRequestAuthExtra();
+
     final response = await _apiClient.notifications.notificationMarkRead(
       notification: notificationId,
+      extra: authExtra,
     );
+
+    _apiClient.ensureProtectedRequestAuthCurrent(authExtra);
 
     final responseBody = response.data;
 
@@ -87,7 +100,13 @@ class NotificationsRemoteDatasourceImpl
 
   @override
   Future<NotificationMarkAllReadResult> markAllRead() async {
-    final response = await _apiClient.notifications.notificationMarkAllRead();
+    final authExtra = _apiClient.captureProtectedRequestAuthExtra();
+
+    final response = await _apiClient.notifications.notificationMarkAllRead(
+      extra: authExtra,
+    );
+
+    _apiClient.ensureProtectedRequestAuthCurrent(authExtra);
 
     final responseBody = response.data;
 
@@ -103,7 +122,13 @@ class NotificationsRemoteDatasourceImpl
 
   @override
   Future<int> getUnreadCount() async {
-    final response = await _apiClient.notifications.notificationUnreadCount();
+    final authExtra = _apiClient.captureProtectedRequestAuthExtra();
+
+    final response = await _apiClient.notifications.notificationUnreadCount(
+      extra: authExtra,
+    );
+
+    _apiClient.ensureProtectedRequestAuthCurrent(authExtra);
 
     final responseBody = response.data;
 

@@ -107,7 +107,7 @@ class UpdateSupplierFulfillmentAction
                     orderId: (string) $recipient->order_id,
                     orderRecipientId: (string) $recipient->id,
                     supplierId: (string) $business->id,
-                    supplierName: (string) $business->name,
+                    supplierName: (string) $currentBusiness->name,
                     fulfillmentStatus: $targetStatus->value,
                     fulfillmentVersion: (int) $recipient->fulfillment_version,
                 ),
