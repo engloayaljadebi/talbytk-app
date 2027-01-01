@@ -1,8 +1,16 @@
+import 'package:flutter/foundation.dart';
+
 import '../../../../../core/network/generated_api_client.dart';
 import '../../mappers/notifications_mapper.dart';
 import '../../models/notifications_model.dart';
 
 typedef NotificationMarkAllReadResult = ({int updatedCount, int unreadCount});
+
+typedef NotificationsPageResult = ({
+  List<NotificationModel> notifications,
+  bool hasMorePages,
+  int? nextPage,
+});
 
 abstract class NotificationsRemoteDatasource {
   Future<List<NotificationModel>> getNotifications();
@@ -16,18 +24,38 @@ abstract class NotificationsRemoteDatasource {
 
 class NotificationsRemoteDatasourceImpl
     implements NotificationsRemoteDatasource {
-  NotificationsRemoteDatasourceImpl(this._apiClient);
+  NotificationsRemoteDatasourceImpl(
+    this._apiClient, {
+    this.maxPages = defaultMaxPages,
+  }) : assert(maxPages >= 1, 'maxPages must be at least 1.');
 
   static const int _perPage = 100;
+  static const int defaultMaxPages = 50;
 
   final GeneratedApiClient _apiClient;
+  final int maxPages;
 
   @override
   Future<List<NotificationModel>> getNotifications() async {
+    final result = await getNotificationsPage(startPage: 1);
+
+    return result.notifications;
+  }
+
+  Future<NotificationsPageResult> getNotificationsPage({
+    int startPage = 1,
+  }) async {
+    if (startPage < 1) {
+      throw ArgumentError.value(startPage, 'startPage', 'Must be at least 1.');
+    }
+
     final authExtra = _apiClient.captureProtectedRequestAuthExtra();
     final notificationsById = <String, NotificationModel>{};
 
-    var page = 1;
+    var page = startPage;
+    var fetchedPages = 0;
+    var hasMorePages = false;
+    int? nextPage;
 
     while (true) {
       _apiClient.ensureProtectedRequestAuthCurrent(authExtra);
@@ -52,7 +80,19 @@ class NotificationsRemoteDatasourceImpl
         notificationsById[notification.id] = notification;
       }
 
+      fetchedPages += 1;
+
       if (page >= responseBody.meta.lastPage) {
+        break;
+      }
+
+      if (fetchedPages >= maxPages) {
+        hasMorePages = true;
+        nextPage = page + 1;
+        debugPrint(
+          'Notifications sync stopped at maxPages=$maxPages '
+          '(lastPage=${responseBody.meta.lastPage}, nextPage=$nextPage).',
+        );
         break;
       }
 
@@ -61,7 +101,13 @@ class NotificationsRemoteDatasourceImpl
 
     _apiClient.ensureProtectedRequestAuthCurrent(authExtra);
 
-    return List<NotificationModel>.unmodifiable(notificationsById.values);
+    return (
+      notifications: List<NotificationModel>.unmodifiable(
+        notificationsById.values,
+      ),
+      hasMorePages: hasMorePages,
+      nextPage: nextPage,
+    );
   }
 
   @override

@@ -190,6 +190,30 @@ final class GeneratedApiClient {
     client.removeBearerAuth(_bearerSecurityName);
   }
 
+  /// Revokes a previously captured token with an explicit Authorization header
+  /// and short timeout, without reading or mutating the live session token.
+  Future<void> revokeToken(
+    String token, {
+    Duration timeout = const Duration(seconds: 5),
+  }) async {
+    final normalized = token.trim();
+    if (normalized.isEmpty) {
+      return;
+    }
+
+    await client.dio.post<Object?>(
+      '/auth/logout',
+      options: Options(
+        headers: <String, String>{
+          'Authorization': 'Bearer $normalized',
+          'Accept': 'application/json',
+        },
+        sendTimeout: timeout,
+        receiveTimeout: timeout,
+      ),
+    );
+  }
+
   static bool _isPublicAuthPath(String path) {
     final normalized = path.split('?').first.toLowerCase();
     return normalized.endsWith('/auth/login') ||

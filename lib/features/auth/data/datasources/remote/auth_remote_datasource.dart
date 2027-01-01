@@ -225,6 +225,14 @@ final class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     clearAccessToken();
   }
 
+  /// Revokes an explicitly captured token without affecting any newly signed-in session.
+  Future<void> revokeToken(
+    String token, {
+    Duration timeout = const Duration(seconds: 5),
+  }) {
+    return _apiClient.revokeToken(token, timeout: timeout);
+  }
+
   @override
   void setAccessToken(String token) {
     final normalizedToken = token.trim();

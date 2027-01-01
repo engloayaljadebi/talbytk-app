@@ -330,8 +330,28 @@ final class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<void> logout() async {
+    final remote = _remoteDataSource;
+    if (remote is AuthRemoteDataSourceImpl) {
+      String? tokenToRevoke;
+      try {
+        tokenToRevoke = await _tokenStorage.readAccessToken();
+      } catch (_) {
+        tokenToRevoke = null;
+      }
+
+      // Clear local session IMMEDIATELY so slow/offline networks never keep
+      // the user authenticated or allow a new account's token to be revoked.
+      await _clearLocalSession();
+
+      if (tokenToRevoke != null && tokenToRevoke.trim().isNotEmpty) {
+        await remote.revokeToken(tokenToRevoke);
+      }
+
+      return;
+    }
+
     try {
-      await _remoteDataSource.logout();
+      await remote.logout();
     } finally {
       // Local logout must complete even when the remote revoke fails.
       await _clearLocalSession();

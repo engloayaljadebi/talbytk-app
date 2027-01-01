@@ -60,25 +60,49 @@ final class NotificationsLocalDatasourceImpl
         database.notificationRecords,
       )..where((table) => table.userId.equals(userId))).go();
 
-      for (final notification in notificationsById.values) {
-        await database
-            .into(database.notificationRecords)
-            .insertOnConflictUpdate(
-              NotificationRecordsCompanion.insert(
-                userId: userId,
-                id: notification.id,
-                type: notification.type,
-                title: notification.title,
-                body: notification.body,
-                dataJson: Value(jsonEncode(notification.data)),
-                isRead: Value(notification.isRead),
-                readAt: Value(notification.readAt?.toUtc()),
-                createdAt: notification.createdAt.toUtc(),
-                updatedAt: notification.updatedAt.toUtc(),
-              ),
-            );
-      }
+      await _upsertRecords(userId: userId, notifications: notificationsById.values);
     });
+  }
+
+  Future<void> upsertNotifications({
+    required String userId,
+    required List<NotificationModel> notifications,
+  }) async {
+    final notificationsById = <String, NotificationModel>{
+      for (final notification in notifications) notification.id: notification,
+    };
+
+    if (notificationsById.isEmpty) {
+      return;
+    }
+
+    await database.transaction(() async {
+      await _upsertRecords(userId: userId, notifications: notificationsById.values);
+    });
+  }
+
+  Future<void> _upsertRecords({
+    required String userId,
+    required Iterable<NotificationModel> notifications,
+  }) async {
+    for (final notification in notifications) {
+      await database
+          .into(database.notificationRecords)
+          .insertOnConflictUpdate(
+            NotificationRecordsCompanion.insert(
+              userId: userId,
+              id: notification.id,
+              type: notification.type,
+              title: notification.title,
+              body: notification.body,
+              dataJson: Value(jsonEncode(notification.data)),
+              isRead: Value(notification.isRead),
+              readAt: Value(notification.readAt?.toUtc()),
+              createdAt: notification.createdAt.toUtc(),
+              updatedAt: notification.updatedAt.toUtc(),
+            ),
+          );
+    }
   }
 
   @override
