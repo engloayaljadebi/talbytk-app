@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:talbytk/core/theme/app_text_styles.dart';
 import 'package:flutter/services.dart';
 import 'package:talbytk/features/attendance/presentation/widgets/attendance_ui_style.dart';
+import 'package:talbytk/features/attendance/presentation/widgets/flexible_period_card.dart';
+import 'package:timezone/timezone.dart' as tz;
 
 enum AttendanceKioskStatus {
   notStarted,
@@ -24,7 +26,16 @@ final class AttendanceKioskPage extends StatefulWidget {
     this.initialStatus = AttendanceKioskStatus.notStarted,
     this.onFinish,
     this.showAppBar = true,
-  });
+    this.isFlexibleMode = false,
+    this.hasFullDayLeave = false,
+    this.timezone,
+    this.flexibleExpectedCheckOutAt,
+    this.flexibleReminderSkipped = false,
+    this.checkInFlexible,
+    this.onExtendFlexible,
+    this.onSkipFlexible,
+    DateTime Function()? clock,
+  }) : _clock = clock ?? DateTime.now;
 
   final String businessName;
   final String employeeName;
@@ -33,6 +44,17 @@ final class AttendanceKioskPage extends StatefulWidget {
   final AttendanceKioskStatus initialStatus;
   final Future<void> Function()? onFinish;
   final bool showAppBar;
+  final bool isFlexibleMode;
+  final bool hasFullDayLeave;
+  final String? timezone;
+  final DateTime? flexibleExpectedCheckOutAt;
+  final bool flexibleReminderSkipped;
+  final Future<void> Function(String pin, DateTime? expectedCheckOutAt)?
+  checkInFlexible;
+  final Future<void> Function(DateTime newExpectedCheckOutAt)?
+  onExtendFlexible;
+  final Future<void> Function()? onSkipFlexible;
+  final DateTime Function() _clock;
 
   @override
   State<AttendanceKioskPage> createState() => _AttendanceKioskPageState();
@@ -40,10 +62,12 @@ final class AttendanceKioskPage extends StatefulWidget {
 
 class _AttendanceKioskPageState extends State<AttendanceKioskPage> {
   final _pin = TextEditingController();
+  final _pinFocusNode = FocusNode();
   late AttendanceKioskStatus _status;
   bool _busy = false;
   bool _error = false;
   String _message = '';
+  DateTime? _selectedExpectedCheckOutAt;
 
   @override
   void initState() {
@@ -62,7 +86,33 @@ class _AttendanceKioskPageState extends State<AttendanceKioskPage> {
   @override
   void dispose() {
     _pin.dispose();
+    _pinFocusNode.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickCustomExpectedTime() async {
+    final timezone = widget.timezone ?? 'UTC';
+    FlexibleAttendanceTimeHelper.ensureTimeZones();
+    final location = tz.getLocation(timezone);
+    final nowUtc = widget._clock().toUtc();
+    final localNow = tz.TZDateTime.from(nowUtc, location);
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(
+        hour: (localNow.hour + 4) % 24,
+        minute: localNow.minute,
+      ),
+    );
+    if (picked != null && mounted) {
+      setState(() {
+        _selectedExpectedCheckOutAt =
+            FlexibleAttendanceTimeHelper.computeExpectedCheckOutUtc(
+              pickedTime: picked,
+              timezone: timezone,
+              nowUtc: nowUtc,
+            );
+      });
+    }
   }
 
   Future<void> _submit({required bool checkout}) async {
@@ -89,12 +139,21 @@ class _AttendanceKioskPageState extends State<AttendanceKioskPage> {
       _message = '';
     });
     try {
-      await (checkout ? widget.checkOut(pin) : widget.checkIn(pin));
+      if (checkout) {
+        await widget.checkOut(pin);
+      } else if (widget.isFlexibleMode && widget.checkInFlexible != null) {
+        await widget.checkInFlexible!(pin, _selectedExpectedCheckOutAt);
+      } else {
+        await widget.checkIn(pin);
+      }
       if (!mounted) return;
       setState(() {
         _status = checkout
             ? AttendanceKioskStatus.checkedOut
             : AttendanceKioskStatus.checkedIn;
+        if (!checkout) {
+          _selectedExpectedCheckOutAt = null;
+        }
         _message = checkout
             ? 'تم حفظ الانصراف محلياً.'
             : 'تم حفظ الحضور محلياً.';
@@ -103,7 +162,9 @@ class _AttendanceKioskPageState extends State<AttendanceKioskPage> {
       if (!mounted) return;
       final String message;
       final errorText = error.toString();
-      if (errorText.contains('No matching work shift')) {
+      if (errorText.contains('Expected check-out time must be in the future')) {
+        message = 'وقت الانصراف المتوقع يجب أن يكون في المستقبل.';
+      } else if (errorText.contains('No matching work shift')) {
         message =
             'لا يوجد جدول دوام فعّال لهذا الموظف الآن — أضف جدول دوام أولاً.';
       } else if (errorText.contains('attendance period is already open')) {
@@ -256,10 +317,106 @@ class _AttendanceKioskPageState extends State<AttendanceKioskPage> {
                         ),
                       ),
                       const SizedBox(height: 14),
+                      if (widget.isFlexibleMode &&
+                          (_status == AttendanceKioskStatus.notStarted ||
+                              _status == AttendanceKioskStatus.checkedOut)) ...[
+                        AttendanceStatusPill(
+                          icon: widget.hasFullDayLeave
+                              ? Icons.event_busy_outlined
+                              : Icons.all_inclusive_rounded,
+                          label: widget.hasFullDayLeave
+                              ? 'الموظف لديه إجازة معتمدة لهذا اليوم.'
+                              : 'دوام مرن — لا يوجد جدول دوام ثابت',
+                          isAlert: widget.hasFullDayLeave,
+                        ),
+                        if (!widget.hasFullDayLeave) ...[
+                          const SizedBox(height: 10),
+                          Text(
+                            'وقت الانصراف المتوقع (اختياري)',
+                            style: TextStyle(
+                              fontSize: AppFontSizes.small,
+                              fontWeight: AppFontWeights.semiBold,
+                              color: AttendanceUi.textSecondary(context),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: [
+                              ChoiceChip(
+                                key: const ValueKey('flexible-expected-none'),
+                                label: const Text('بدون تحديد'),
+                                selected: _selectedExpectedCheckOutAt == null,
+                                onSelected: _busy
+                                    ? null
+                                    : (_) => setState(
+                                        () =>
+                                            _selectedExpectedCheckOutAt = null,
+                                      ),
+                              ),
+                              for (final hours in const [4, 6, 8])
+                                ChoiceChip(
+                                  key: ValueKey('flexible-expected-${hours}h'),
+                                  label: Text('+$hours ساعات'),
+                                  selected: false,
+                                  onSelected: _busy
+                                      ? null
+                                      : (_) => setState(
+                                          () => _selectedExpectedCheckOutAt =
+                                              widget._clock()
+                                                  .toUtc()
+                                                  .add(Duration(hours: hours)),
+                                        ),
+                                ),
+                              ActionChip(
+                                key: const ValueKey('flexible-expected-custom'),
+                                label: const Text('تحديد وقت'),
+                                onPressed: _busy ? null : _pickCustomExpectedTime,
+                              ),
+                            ],
+                          ),
+                          if (_selectedExpectedCheckOutAt != null) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              'التذكير المحدد: ${FlexibleAttendanceTimeHelper.formatWallTime(_selectedExpectedCheckOutAt!, widget.timezone ?? 'UTC')}',
+                              key: const ValueKey('flexible-expected-preview'),
+                              style: TextStyle(
+                                fontSize: AppFontSizes.small,
+                                fontWeight: AppFontWeights.semiBold,
+                                color: AttendanceUi.accentRed,
+                              ),
+                            ),
+                          ],
+                        ],
+                        const SizedBox(height: 12),
+                      ],
+                      if (_status == AttendanceKioskStatus.checkedIn &&
+                          widget.flexibleExpectedCheckOutAt != null &&
+                          !widget.flexibleReminderSkipped &&
+                          widget.onExtendFlexible != null &&
+                          widget.onSkipFlexible != null) ...[
+                        FlexiblePeriodCard(
+                          expectedCheckOutAt: widget.flexibleExpectedCheckOutAt!,
+                          timezone: widget.timezone ?? 'UTC',
+                          busy: _busy,
+                          onExtend: widget.onExtendFlexible!,
+                          onSkip: widget.onSkipFlexible!,
+                          onCheckOutNow: () => _pinFocusNode.requestFocus(),
+                          clock: widget._clock,
+                        ),
+                        const SizedBox(height: 12),
+                      ],
                       TextField(
                         key: const ValueKey('attendance-pin'),
                         controller: _pin,
-                        enabled: !_busy && !blocked,
+                        focusNode: _pinFocusNode,
+                        enabled: !_busy &&
+                            !blocked &&
+                            !(widget.isFlexibleMode &&
+                                widget.hasFullDayLeave &&
+                                (_status == AttendanceKioskStatus.notStarted ||
+                                    _status == AttendanceKioskStatus.checkedOut)),
                         obscureText: true,
                         enableSuggestions: false,
                         autocorrect: false,
@@ -299,6 +456,8 @@ class _AttendanceKioskPageState extends State<AttendanceKioskPage> {
                           key: const ValueKey('attendance-check-in'),
                           onPressed:
                               !_busy &&
+                                  !(widget.isFlexibleMode &&
+                                      widget.hasFullDayLeave) &&
                                   (_status ==
                                           AttendanceKioskStatus.notStarted ||
                                       _status ==
@@ -306,7 +465,11 @@ class _AttendanceKioskPageState extends State<AttendanceKioskPage> {
                               ? () => _submit(checkout: false)
                               : null,
                           icon: const Icon(Icons.login_rounded, size: 19),
-                          label: const Text('تسجيل الحضور'),
+                          label: Text(
+                            widget.isFlexibleMode
+                                ? 'بدء فترة مرنة'
+                                : 'تسجيل الحضور',
+                          ),
                           style: FilledButton.styleFrom(
                             backgroundColor: AttendanceUi.accentRed,
                             disabledBackgroundColor: AttendanceUi.fieldFill(
