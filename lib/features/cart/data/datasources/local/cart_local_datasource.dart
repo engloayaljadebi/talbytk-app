@@ -22,33 +22,35 @@ final class CartLocalDataSource {
     return owner;
   }
 
-  Future<String> _findOrCreateCart(String owner) async {
-    final existing =
-        await (database.select(database.cartRecords)
-              ..where((table) => table.ownerUserId.equals(owner))
-              ..orderBy([(table) => OrderingTerm.asc(table.createdAt)]))
-            .get();
+  Future<String> _findOrCreateCart(String owner) {
+    return database.transaction(() async {
+      final existing =
+          await (database.select(database.cartRecords)
+                ..where((table) => table.ownerUserId.equals(owner))
+                ..orderBy([(table) => OrderingTerm.asc(table.createdAt)]))
+              .get();
 
-    if (existing.isNotEmpty) {
-      return existing.first.id;
-    }
+      if (existing.isNotEmpty) {
+        return existing.first.id;
+      }
 
-    final id = const Uuid().v4();
-    final now = DateTime.now().toUtc();
+      final id = const Uuid().v4();
+      final now = DateTime.now().toUtc();
 
-    await database
-        .into(database.cartRecords)
-        .insert(
-          CartRecordsCompanion.insert(
-            id: id,
-            ownerUserId: Value(owner),
-            name: 'طلبية المحل',
-            createdAt: now,
-            updatedAt: now,
-          ),
-        );
+      await database
+          .into(database.cartRecords)
+          .insert(
+            CartRecordsCompanion.insert(
+              id: id,
+              ownerUserId: Value(owner),
+              name: 'طلبية المحل',
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
 
-    return id;
+      return id;
+    });
   }
 
   /// Returns only carts belonging to the authenticated account.
