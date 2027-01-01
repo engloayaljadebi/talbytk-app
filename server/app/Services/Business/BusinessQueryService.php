@@ -17,6 +17,7 @@ namespace App\Services\Business;
 
 use App\Models\Business;
 use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Collection;
 
 class BusinessQueryService
@@ -28,12 +29,15 @@ class BusinessQueryService
      */
     public function forUser(User $user): Collection
     {
+        $this->assertActiveUser($user);
+
         return Business::query()
             ->whereHas(
                 'memberships',
                 fn ($query) => $query
                     ->where('user_id', $user->id)
-                    ->where('status', 'active'),
+                    ->where('status', 'active')
+                    ->whereNull('left_at'),
             )
             ->withCount('followers')
             ->with([
@@ -64,7 +68,11 @@ class BusinessQueryService
                 'memberships' => fn ($query) => $query
                     ->where('user_id', $user->id)
                     ->where('status', 'active')
-                    ->with('roles'),
+                    ->whereNull('left_at')
+                    ->with([
+                        'roles' => fn ($rolesQuery) => $rolesQuery
+                            ->where('business_roles.is_active', true),
+                    ]),
             ])
             ->orderBy('name')
             ->get();
@@ -80,13 +88,16 @@ class BusinessQueryService
         User $user,
         string $businessId,
     ): Business {
+        $this->assertActiveUser($user);
+
         return Business::query()
             ->whereKey($businessId)
             ->whereHas(
                 'memberships',
                 fn ($query) => $query
                     ->where('user_id', $user->id)
-                    ->where('status', 'active'),
+                    ->where('status', 'active')
+                    ->whereNull('left_at'),
             )
             ->withCount('followers')
             ->with([
@@ -106,8 +117,19 @@ class BusinessQueryService
                 'memberships' => fn ($query) => $query
                     ->where('user_id', $user->id)
                     ->where('status', 'active')
-                    ->with('roles'),
+                    ->whereNull('left_at')
+                    ->with([
+                        'roles' => fn ($rolesQuery) => $rolesQuery
+                            ->where('business_roles.is_active', true),
+                    ]),
             ])
             ->firstOrFail();
+    }
+
+    private function assertActiveUser(User $user): void
+    {
+        if ($user->trashed() || $user->status !== 'active') {
+            throw new AuthorizationException('هذا الحساب غير نشط.');
+        }
     }
 }

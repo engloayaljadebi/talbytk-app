@@ -33,6 +33,7 @@ use App\Models\BusinessContact;
 use App\Models\BusinessLocation;
 use App\Models\User;
 use App\Support\ContactValueNormalizer;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -76,22 +77,30 @@ class BusinessContactService
             $data['value'],
         );
 
-        $this->ensureUniqueValue(
-            ownerColumn: 'business_id',
-            ownerId: $businessId,
-            type: $type,
-            value: $value,
-        );
+        try {
+            return DB::transaction(function () use ($businessId, $type, $value, $data): BusinessContact {
+                $this->ensureUniqueValue(
+                    ownerColumn: 'business_id',
+                    ownerId: $businessId,
+                    type: $type,
+                    value: $value,
+                );
 
-        return BusinessContact::query()->create([
-            'business_id' => $businessId,
-            'business_location_id' => null,
-            'type' => $type,
-            'value' => $value,
-            'label' => $data['label'] ?? null,
-            'is_primary' => false,
-            'verified_at' => null,
-        ]);
+                return BusinessContact::query()->create([
+                    'business_id' => $businessId,
+                    'business_location_id' => null,
+                    'type' => $type,
+                    'value' => $value,
+                    'label' => $data['label'] ?? null,
+                    'is_primary' => false,
+                    'verified_at' => null,
+                ]);
+            }, 3);
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages([
+                'value' => ['وسيلة الاتصال مسجلة مسبقًا.'],
+            ]);
+        }
     }
 
     /**
@@ -121,22 +130,30 @@ class BusinessContactService
             $data['value'],
         );
 
-        $this->ensureUniqueValue(
-            ownerColumn: 'business_location_id',
-            ownerId: $locationId,
-            type: $type,
-            value: $value,
-        );
+        try {
+            return DB::transaction(function () use ($locationId, $type, $value, $data): BusinessContact {
+                $this->ensureUniqueValue(
+                    ownerColumn: 'business_location_id',
+                    ownerId: $locationId,
+                    type: $type,
+                    value: $value,
+                );
 
-        return BusinessContact::query()->create([
-            'business_id' => null,
-            'business_location_id' => $locationId,
-            'type' => $type,
-            'value' => $value,
-            'label' => $data['label'] ?? null,
-            'is_primary' => false,
-            'verified_at' => null,
-        ]);
+                return BusinessContact::query()->create([
+                    'business_id' => null,
+                    'business_location_id' => $locationId,
+                    'type' => $type,
+                    'value' => $value,
+                    'label' => $data['label'] ?? null,
+                    'is_primary' => false,
+                    'verified_at' => null,
+                ]);
+            }, 3);
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages([
+                'value' => ['وسيلة الاتصال مسجلة مسبقًا.'],
+            ]);
+        }
     }
 
     /**
@@ -455,18 +472,18 @@ class BusinessContactService
             ]);
         }
 
-        if (
-            $type === 'website'
-            && filter_var(
-                $value,
-                FILTER_VALIDATE_URL,
-            ) === false
-        ) {
-            throw ValidationException::withMessages([
-                'value' => [
-                    'يجب إدخال رابط موقع إلكتروني صحيح.',
-                ],
-            ]);
+        if ($type === 'website') {
+            $scheme = strtolower((string) parse_url($value, PHP_URL_SCHEME));
+            if (
+                filter_var($value, FILTER_VALIDATE_URL) === false
+                || ! in_array($scheme, ['http', 'https'], true)
+            ) {
+                throw ValidationException::withMessages([
+                    'value' => [
+                        'يجب إدخال رابط موقع إلكتروني صحيح يبدأ بـ http:// أو https://.',
+                    ],
+                ]);
+            }
         }
 
         return $value;

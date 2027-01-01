@@ -22,6 +22,7 @@ class SupplierOrderQueryService
             ->where('supplier_id', $business->id)
             ->with($this->receivedOrderRelations(['id', 'business_id', 'administrative_area']))
             ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->get();
     }
 

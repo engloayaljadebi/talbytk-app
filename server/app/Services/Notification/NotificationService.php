@@ -19,6 +19,7 @@ final class NotificationService
         return $user
             ->notifications()
             ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->paginate(
                 perPage: $perPage,
                 columns: ['*'],
@@ -81,7 +82,7 @@ final class NotificationService
 
         return [
             'updated_count' => $updatedCount,
-            'unread_count' => 0,
+            'unread_count' => $this->unreadCountForUser($user),
         ];
     }
 }

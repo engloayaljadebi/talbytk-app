@@ -24,7 +24,7 @@ final class SendOrderResponseReceivedNotification implements ShouldQueueAfterCom
                 ->lockForUpdate()
                 ->first();
 
-            if ($customer === null) {
+            if ($customer === null || $customer->status !== 'active') {
                 return;
             }
 

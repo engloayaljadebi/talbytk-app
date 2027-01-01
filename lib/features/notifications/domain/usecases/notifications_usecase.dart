@@ -10,6 +10,21 @@ class NotificationsUseCase {
     return repository.getNotifications(userId: userId);
   }
 
+  Future<NotificationsSyncPage> fetchPage({
+    required String userId,
+    int startPage = 1,
+  }) async {
+    final repo = repository;
+
+    if (repo is PaginatedNotificationsRepository) {
+      return repo.getNotificationsPage(userId: userId, startPage: startPage);
+    }
+
+    final notifications = await repo.getNotifications(userId: userId);
+
+    return (notifications: notifications, hasMorePages: false, nextPage: null);
+  }
+
   Future<NotificationsEntity> markRead({
     required String userId,
     required String notificationId,

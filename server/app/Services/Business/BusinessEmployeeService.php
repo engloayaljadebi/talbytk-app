@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Services\Business;
 
+use App\Models\Business;
 use App\Models\BusinessMembership;
 use App\Models\BusinessRole;
 use App\Models\User;
 use App\Services\User\UserIdentityCreationService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 /**
@@ -19,6 +21,12 @@ use RuntimeException;
  */
 final class BusinessEmployeeService
 {
+    /** @var list<string> */
+    private const ALLOWED_EMPLOYEE_ROLES = [
+        'staff',
+        'manager',
+    ];
+
     public function __construct(
         private readonly BusinessAccessService $businessAccess,
         private readonly UserIdentityCreationService $identityCreation,
@@ -38,7 +46,26 @@ final class BusinessEmployeeService
                 $businessId,
             );
 
-            $roleCode = $data['role_code'];
+            // Lock the parent business row and re-verify active status inside the transaction.
+            $business = Business::query()
+                ->whereKey($businessId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($business->status !== 'active') {
+                throw new AuthorizationException(
+                    'هذا النشاط التجاري غير نشط حاليًا.',
+                );
+            }
+
+            $roleCode = strtolower(trim((string) ($data['role_code'] ?? '')));
+
+            if (! in_array($roleCode, self::ALLOWED_EMPLOYEE_ROLES, true)) {
+                throw new AuthorizationException(
+                    'لا يمكن إنشاء أو تعيين هذا الدور عبر خدمة الموظفين.',
+                );
+            }
+
             $isOwner = $actorMembership->roles->contains(
                 fn ($role): bool => $role->code === 'owner',
             );
@@ -65,6 +92,20 @@ final class BusinessEmployeeService
                 'display_name' => $data['display_name'],
                 'password' => $data['password'],
             ]);
+
+            User::query()->whereKey($employeeUser->id)->lockForUpdate()->firstOrFail();
+
+            $hasCurrentMembership = BusinessMembership::query()
+                ->where('user_id', $employeeUser->id)
+                ->where('status', '!=', 'left')
+                ->whereNull('left_at')
+                ->exists();
+
+            if ($hasCurrentMembership) {
+                throw ValidationException::withMessages([
+                    'username' => 'لا يمكن ربط المستخدم بأكثر من نشاط تجاري واحد.',
+                ]);
+            }
 
             $membership = BusinessMembership::query()->create([
                 'user_id' => $employeeUser->id,

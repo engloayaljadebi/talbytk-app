@@ -97,16 +97,37 @@ final class AdminUserStatusService
                 $locked->status = $newStatus;
 
                 $revokedTokens = 0;
-                $deletedSessions = 0;
+                $deletedSessions = null;
+                $sessionDriver = (string) config('session.driver', 'database');
+                $sessionRevocation = $revokeSessions ? 'unsupported_driver' : 'not_requested';
 
                 if ($revokeSessions) {
                     $locked->remember_token = Str::random(60);
-                    $revokedTokens = $locked->tokens()->delete();
+                    $revokedTokens = (int) $locked->tokens()->delete();
 
-                    if (Schema::hasTable('sessions')) {
-                        $deletedSessions = DB::table('sessions')
-                            ->where('user_id', $locked->id)
-                            ->delete();
+                    $sessionConnection = config('session.connection');
+                    $sessionConnectionName = is_string($sessionConnection) && trim($sessionConnection) !== ''
+                        ? trim($sessionConnection)
+                        : null;
+                    $sessionTable = (string) config('session.table', 'sessions');
+
+                    if ($sessionDriver === 'database') {
+                        $schema = $sessionConnectionName !== null
+                            ? Schema::connection($sessionConnectionName)
+                            : Schema::connection(null);
+
+                        if ($schema->hasTable($sessionTable)) {
+                            $db = $sessionConnectionName !== null
+                                ? DB::connection($sessionConnectionName)
+                                : DB::connection();
+
+                            $deletedSessions = (int) $db->table($sessionTable)
+                                ->where('user_id', (string) $locked->getKey())
+                                ->delete();
+                            $sessionRevocation = 'database_deleted';
+                        } else {
+                            $sessionRevocation = 'table_missing';
+                        }
                     }
                 }
 
@@ -125,9 +146,17 @@ final class AdminUserStatusService
                             'status' => $newStatus,
                             'revoked_tokens' => $revokedTokens,
                             'deleted_sessions' => $deletedSessions,
+                            'session_driver' => $sessionDriver,
+                            'session_revocation' => $sessionRevocation,
                         ],
                     ],
-                    allowedKeys: ['status', 'revoked_tokens', 'deleted_sessions'],
+                    allowedKeys: [
+                        'status',
+                        'revoked_tokens',
+                        'deleted_sessions',
+                        'session_driver',
+                        'session_revocation',
+                    ],
                 );
 
                 return $locked->refresh();
@@ -136,7 +165,7 @@ final class AdminUserStatusService
             $this->audit->recordOutsideTransaction($actor, $auditAction, User::class, (string) $target->getKey(), 'denied', $exception->getMessage());
             throw $exception;
         } catch (Throwable $exception) {
-            $this->audit->recordOutsideTransaction($actor, $auditAction, User::class, (string) $target->getKey(), 'failed', $exception->getMessage());
+            $this->audit->recordOutsideTransaction($actor, $auditAction, User::class, (string) $target->getKey(), 'failed', 'User status transition failed.');
             throw $exception;
         }
     }

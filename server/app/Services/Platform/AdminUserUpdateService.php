@@ -181,7 +181,7 @@ final class AdminUserUpdateService
             $this->audit->recordOutsideTransaction($admin, 'user.updated', User::class, (string) $target->getKey(), 'denied', $exception->getMessage());
             throw $exception;
         } catch (Throwable $exception) {
-            $this->audit->recordOutsideTransaction($admin, 'user.updated', User::class, (string) $target->getKey(), 'failed', $exception->getMessage());
+            $this->audit->recordOutsideTransaction($admin, 'user.updated', User::class, (string) $target->getKey(), 'failed', 'User profile update failed.');
             throw $exception;
         }
     }

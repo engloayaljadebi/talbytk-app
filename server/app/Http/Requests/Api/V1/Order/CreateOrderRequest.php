@@ -99,6 +99,7 @@ class CreateOrderRequest extends FormRequest
                 'required',
                 'integer',
                 'min:1',
+                'max:100000',
             ],
 
             /*
@@ -194,6 +195,55 @@ class CreateOrderRequest extends FormRequest
                         'Idempotency-Key',
                         'The Idempotency-Key header must be a valid UUID.',
                     );
+                }
+            },
+
+            function (Validator $validator): void {
+                $buyerBusinessId = strtolower(trim((string) $this->input('buyer_business_id', '')));
+                $supplierIds = $this->input('supplier_ids', []);
+
+                if ($buyerBusinessId !== '' && is_array($supplierIds)) {
+                    foreach ($supplierIds as $index => $supplierId) {
+                        if (is_string($supplierId) && strtolower(trim($supplierId)) === $buyerBusinessId) {
+                            $validator->errors()->add(
+                                "supplier_ids.$index",
+                                'لا يمكن للنشاط التجاري إرسال طلب إلى نفسه.',
+                            );
+                        }
+                    }
+                }
+
+                $items = $this->input('items', []);
+                if (! is_array($items)) {
+                    return;
+                }
+
+                $seenProductIds = [];
+                foreach ($items as $index => $item) {
+                    if (! is_array($item)) {
+                        continue;
+                    }
+
+                    $itemType = $item['item_type'] ?? 'catalog';
+                    $productId = $item['product_id'] ?? null;
+
+                    if ($itemType === 'manual' || ! is_string($productId)) {
+                        continue;
+                    }
+
+                    $normalized = strtolower(trim($productId));
+                    if ($normalized === '') {
+                        continue;
+                    }
+
+                    if (isset($seenProductIds[$normalized])) {
+                        $validator->errors()->add(
+                            "items.$index.product_id",
+                            'لا يمكن تكرار نفس المنتج أكثر من مرة في الطلب الواحد.',
+                        );
+                    } else {
+                        $seenProductIds[$normalized] = true;
+                    }
                 }
             },
         ];

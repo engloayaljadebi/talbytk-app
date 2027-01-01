@@ -172,7 +172,9 @@ final class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
 
   @override
   Future<UserResource> me() async {
-    final response = await _apiClient.auth.authMe();
+    final authExtra = _apiClient.captureProtectedRequestAuthExtra();
+    final response = await _apiClient.auth.authMe(extra: authExtra);
+    _apiClient.ensureProtectedRequestAuthCurrent(authExtra);
 
     final responseBody = response.data;
 
@@ -198,9 +200,12 @@ final class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       }
     });
 
+    final authExtra = _apiClient.captureProtectedRequestAuthExtra();
     final response = await _apiClient.auth.authUpdateProfile(
       updateProfileRequest: request,
+      extra: authExtra,
     );
+    _apiClient.ensureProtectedRequestAuthCurrent(authExtra);
 
     final responseBody = response.data;
 
@@ -218,6 +223,14 @@ final class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
 
     // ثم تنظيف التوكن من العميل المحلي.
     clearAccessToken();
+  }
+
+  /// Revokes an explicitly captured token without affecting any newly signed-in session.
+  Future<void> revokeToken(
+    String token, {
+    Duration timeout = const Duration(seconds: 5),
+  }) {
+    return _apiClient.revokeToken(token, timeout: timeout);
   }
 
   @override

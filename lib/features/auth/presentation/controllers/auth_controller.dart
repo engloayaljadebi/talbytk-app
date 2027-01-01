@@ -33,9 +33,11 @@ final class AuthController extends ChangeNotifier {
     bool autoRestore = true,
     void Function(String message)? restoreFailureLogger,
     Future<AuthSessionEntity?> Function()? readCachedSession,
+    Future<void> Function(String userId)? onClearUserCache,
   }) {
     _restoreFailureLogger = restoreFailureLogger;
     _readCachedSession = readCachedSession;
+    _onClearUserCache = onClearUserCache;
     if (autoRestore) {
       restoreSession();
     }
@@ -44,6 +46,7 @@ final class AuthController extends ChangeNotifier {
   final AuthUseCase _useCase;
   late final void Function(String message)? _restoreFailureLogger;
   late final Future<AuthSessionEntity?> Function()? _readCachedSession;
+  late final Future<void> Function(String userId)? _onClearUserCache;
   Future<void>? _expiredSessionCleanup;
   int _sessionEpoch = 0;
   bool _disposed = false;
@@ -248,7 +251,7 @@ final class AuthController extends ChangeNotifier {
     required String password,
     required String deviceName,
   }) async {
-    _sessionEpoch++;
+    final epoch = ++_sessionEpoch;
     state = state.copyWith(
       status: AuthStatus.authenticating,
       clearSession: true,
@@ -261,11 +264,17 @@ final class AuthController extends ChangeNotifier {
       if (cleanup != null) {
         await cleanup;
       }
+      if (_disposed || epoch != _sessionEpoch) {
+        return false;
+      }
       final session = await _useCase.login(
         login: login,
         password: password,
         deviceName: deviceName,
       );
+      if (_disposed || epoch != _sessionEpoch) {
+        return false;
+      }
 
       state = state.copyWith(
         status: AuthStatus.authenticated,
@@ -273,17 +282,20 @@ final class AuthController extends ChangeNotifier {
         clearErrorMessage: true,
       );
 
-      notifyListeners();
+      _safeNotifyListeners();
 
       return true;
     } catch (_) {
+      if (_disposed || epoch != _sessionEpoch) {
+        return false;
+      }
       state = state.copyWith(
         status: AuthStatus.failure,
         clearSession: true,
         errorMessage: 'تعذر تسجيل الدخول. تحقق من البيانات وحاول مرة أخرى.',
       );
 
-      notifyListeners();
+      _safeNotifyListeners();
 
       return false;
     }
@@ -299,7 +311,7 @@ final class AuthController extends ChangeNotifier {
       return false;
     }
 
-    _sessionEpoch++;
+    final epoch = ++_sessionEpoch;
     state = state.copyWith(
       isRegistering: true,
       clearRegistrationErrorMessage: true,
@@ -313,7 +325,13 @@ final class AuthController extends ChangeNotifier {
       if (cleanup != null) {
         await cleanup;
       }
+      if (_disposed || epoch != _sessionEpoch) {
+        return false;
+      }
       final session = await _useCase.registerFromMobile(payload);
+      if (_disposed || epoch != _sessionEpoch) {
+        return false;
+      }
 
       state = state.copyWith(
         status: AuthStatus.authenticated,
@@ -324,9 +342,12 @@ final class AuthController extends ChangeNotifier {
         clearErrorMessage: true,
       );
 
-      notifyListeners();
+      _safeNotifyListeners();
       return true;
     } on RegistrationValidationException catch (error) {
+      if (_disposed || epoch != _sessionEpoch) {
+        return false;
+      }
       state = state.copyWith(
         isRegistering: false,
         registrationFieldErrors: error.fieldErrors,
@@ -334,9 +355,12 @@ final class AuthController extends ChangeNotifier {
             'يرجى مراجعة البيانات وتصحيح الحقول التي تحتوي على أخطاء.',
       );
 
-      notifyListeners();
+      _safeNotifyListeners();
       return false;
     } catch (_) {
+      if (_disposed || epoch != _sessionEpoch) {
+        return false;
+      }
       state = state.copyWith(
         isRegistering: false,
         clearRegistrationFieldErrors: true,
@@ -344,7 +368,7 @@ final class AuthController extends ChangeNotifier {
             'تعذر إنشاء الحساب. تحقق من البيانات وحاول مرة أخرى.',
       );
 
-      notifyListeners();
+      _safeNotifyListeners();
       return false;
     }
   }
@@ -354,10 +378,12 @@ final class AuthController extends ChangeNotifier {
       return;
     }
 
+    final epoch = _sessionEpoch;
+
     try {
       final user = await _useCase.getCurrentUser();
 
-      if (!state.isAuthenticated) {
+      if (_disposed || epoch != _sessionEpoch || !state.isAuthenticated) {
         return;
       }
 
@@ -366,29 +392,40 @@ final class AuthController extends ChangeNotifier {
         clearErrorMessage: true,
       );
 
-      notifyListeners();
+      _safeNotifyListeners();
     } catch (error, stackTrace) {
-      debugPrint('Auth profile refresh failed: $error`n$stackTrace');
+      if (_disposed || epoch != _sessionEpoch) {
+        return;
+      }
+      debugPrint('Auth profile refresh failed: $error\n$stackTrace');
     }
   }
 
   Future<void> logout() async {
-    _sessionEpoch++;
+    final epoch = ++_sessionEpoch;
+    final previousUserId = state.session?.user.id;
     state = state.copyWith(
       status: AuthStatus.signingOut,
       clearErrorMessage: true,
     );
     _safeNotifyListeners();
 
+    var remoteFailed = false;
     try {
       await _useCase.logout();
-
-      state = state.copyWith(
-        status: AuthStatus.unauthenticated,
-        clearSession: true,
-        clearErrorMessage: true,
-      );
     } catch (_) {
+      remoteFailed = true;
+    }
+
+    if (previousUserId != null && previousUserId.trim().isNotEmpty) {
+      await _clearUserCacheSafely(previousUserId);
+    }
+
+    if (_disposed || epoch != _sessionEpoch) {
+      return;
+    }
+
+    if (remoteFailed) {
       /*
        * Repository يحذف الجلسة المحلية حتى لو فشل الاتصال بالخادم.
        * لذلك المستخدم يعتبر مسجل الخروج من هذا الجهاز.
@@ -399,9 +436,30 @@ final class AuthController extends ChangeNotifier {
         errorMessage:
             'تم تسجيل الخروج من الجهاز، لكن تعذر إنهاء الجلسة على الخادم.',
       );
+    } else {
+      state = state.copyWith(
+        status: AuthStatus.unauthenticated,
+        clearSession: true,
+        clearErrorMessage: true,
+      );
     }
 
-    notifyListeners();
+    _safeNotifyListeners();
+  }
+
+  Future<void> _clearUserCacheSafely(String userId) async {
+    final cleaner = _onClearUserCache;
+    if (cleaner == null) {
+      return;
+    }
+
+    try {
+      await cleaner(userId);
+    } catch (error) {
+      debugPrint(
+        'Failed to clear local user cache: exceptionType=${error.runtimeType}.',
+      );
+    }
   }
 
   /// يعيد محاولة التحقق من الجلسة الحالية.

@@ -204,11 +204,15 @@ class OrdersRemoteDataSource implements OrdersDataSource {
       );
     });
 
+    final authExtra = generatedApiClient.captureOrderAuthExtra();
+
     final response = await generatedApiClient.orders.orderStore(
       idempotencyKey: idempotencyKey,
       createOrderRequest: apiRequest,
-      extra: generatedApiClient.captureOrderAuthExtra(),
+      extra: authExtra,
     );
+
+    generatedApiClient.ensureProtectedRequestAuthCurrent(authExtra);
 
     final responseBody = response.data;
 

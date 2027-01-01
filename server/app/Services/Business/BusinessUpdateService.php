@@ -32,6 +32,7 @@ namespace App\Services\Business;
 use App\Models\Business;
 use App\Models\User;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 
 class BusinessUpdateService
 {
@@ -49,67 +50,75 @@ class BusinessUpdateService
         string $businessId,
         array $data,
     ): Business {
-        /*
-         * التحقق أولًا من:
-         *
-         * - وجود عضوية active.
-         * - امتلاك owner أو manager.
-         *
-         * BusinessAccessService يعيد:
-         * - 404 إذا لم توجد عضوية active.
-         * - 403 إذا كانت العضوية active لكن الدور غير مسموح.
-         */
-        $this->businessAccessService->ensureCanUpdate(
-            $user,
-            $businessId,
-        );
+        return DB::transaction(function () use ($user, $businessId, $data): Business {
+            /*
+             * التحقق أولًا من:
+             *
+             * - أن المستخدم نشط وغير محذوف.
+             * - وجود عضوية active والنشاط التجاري active.
+             * - امتلاك owner أو manager.
+             */
+            $this->businessAccessService->ensureCanUpdate(
+                $user,
+                $businessId,
+            );
 
-        /*
-         * نبحث عن النشاط بعد نجاح التحقق من الصلاحية.
-         *
-         * استخدام findOrFail هنا آمن لأن BusinessAccessService
-         * أخفى النشاط أصلًا عن المستخدم غير المصرح له.
-         */
-        $business = Business::query()
-            ->findOrFail($businessId);
+            /*
+             * نقفل صف النشاط داخل المعاملة لمنع التحديث المتزامن
+             * أو سباق تعطيل النشاط أثناء التعديل، ثم نعيد التحقق من الصلاحية.
+             */
+            $business = Business::query()
+                ->whereKey($businessId)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        /*
-         * UpdateBusinessRequest يضمن أن $data لا يحتوي
-         * إلا على الحقول المسموح بها.
-         */
-        $attributes = Arr::only(
-            $data,
-            [
-                'name',
-                'legal_name',
-                'description',
-            ],
-        );
+            $this->businessAccessService->ensureCanUpdate(
+                $user,
+                $businessId,
+            );
 
-        if ($attributes !== []) {
-            $business->fill($attributes);
-            $business->save();
-        }
+            /*
+             * UpdateBusinessRequest يضمن أن $data لا يحتوي
+             * إلا على الحقول المسموح بها.
+             */
+            $attributes = Arr::only(
+                $data,
+                [
+                    'name',
+                    'legal_name',
+                    'description',
+                ],
+            );
 
-        /*
-         * نعيد تحميل العلاقات التي يحتاجها BusinessResource.
-         *
-         * مهم:
-         * نحمل عضوية المستخدم الحالي فقط لمنع تسريب
-         * عضوية مستخدم آخر داخل الاستجابة.
-         */
-        $business->load([
-            'locations',
-            'contacts',
-            'capabilities',
-            'latestSupplierApproval',
+            if ($attributes !== []) {
+                $business->fill($attributes);
+                $business->save();
+            }
 
-            'memberships' => fn ($query) => $query
-                ->where('user_id', $user->id)
-                ->where('status', 'active')
-                ->with('roles'),
-        ]);
+            /*
+             * نعيد تحميل العلاقات التي يحتاجها BusinessResource.
+             *
+             * مهم:
+             * نحمل عضوية المستخدم الحالي فقط مع الأدوار النشطة فقط
+             * لمنع تسريب عضوية مستخدم آخر أو أدوار معطلة.
+             */
+            $business->load([
+                'locations',
+                'contacts',
+                'capabilities',
+                'latestSupplierApproval',
 
-        return $business;
+                'memberships' => fn ($query) => $query
+                    ->where('user_id', $user->id)
+                    ->where('status', 'active')
+                    ->whereNull('left_at')
+                    ->with([
+                        'roles' => fn ($rolesQuery) => $rolesQuery
+                            ->where('business_roles.is_active', true),
+                    ]),
+            ]);
+
+            return $business;
+        }, 3);
     }
 }

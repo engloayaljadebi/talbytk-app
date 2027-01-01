@@ -19,9 +19,14 @@
 
 import 'package:flutter/foundation.dart';
 
+import '../config/env.dart';
+import '../config/flavors.dart';
+
 abstract final class ApiEnvironment {
   /// اسم المتغير الذي يمرر وقت التشغيل أو البناء.
   static const String _environmentKey = 'API_BASE_URL';
+
+  static const String _appEnvKey = 'APP_ENV';
 
   static const bool isInternalTest = bool.fromEnvironment('INTERNAL_TEST_API');
 
@@ -33,6 +38,8 @@ abstract final class ApiEnvironment {
     _environmentKey,
   );
 
+  static const String _configuredAppEnv = String.fromEnvironment(_appEnvKey);
+
   /// يعيد عنوان API الفعلي بعد التحقق منه.
   ///
   static String get baseUrl {
@@ -40,10 +47,11 @@ abstract final class ApiEnvironment {
       _configuredBaseUrl,
       isRelease: kReleaseMode,
       allowInternalTest: isInternalTest,
+      appEnv: _configuredAppEnv,
     );
   }
 
-  /// يتحقق من عنوان API وينظفه.
+  /// يتحقق من عنوان API وينظفه مع فرض توافق APP_ENV وINTERNAL_TEST_API.
   ///
   /// فصل هذه الدالة عن [baseUrl] يجعل قواعد البيئة قابلة للاختبار
   /// بدون الاعتماد على compile-time dart-defines داخل الاختبارات.
@@ -51,10 +59,21 @@ abstract final class ApiEnvironment {
     String rawValue, {
     required bool isRelease,
     bool allowInternalTest = false,
+    String appEnv = '',
   }) {
+    final flavor = FlavorConfig.resolve(
+      rawEnv: appEnv,
+      isRelease: isRelease,
+      allowInternalTest: allowInternalTest,
+    );
+
     final value = rawValue.trim();
 
     if (value.isEmpty) {
+      if (!allowInternalTest && flavor.environment == Environment.production) {
+        return productionBaseUrl;
+      }
+
       throw StateError(
         '$_environmentKey غير محدد. '
         'مرّر عنوان API باستخدام '
@@ -74,6 +93,12 @@ abstract final class ApiEnvironment {
       );
     }
 
+    if (uri.path.contains('/api/v1/api/v1')) {
+      throw StateError(
+        '$_environmentKey يحتوي على تكرار غير صالح لمسار /api/v1.',
+      );
+    }
+
     if (allowInternalTest) {
       final renderHost = RegExp(
         r'^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.onrender\.com$',
@@ -88,10 +113,17 @@ abstract final class ApiEnvironment {
           'الاختبار الداخلي يتطلب عنوان Render عبر HTTPS ينتهي بـ /api/v1.',
         );
       }
-    } else if (isRelease && normalized != productionBaseUrl) {
+    } else if (flavor.environment == Environment.production) {
+      if (normalized != productionBaseUrl) {
+        throw StateError(
+          'بيئة Production يجب أن تستخدم عنوان الإنتاج المعتمد فقط: '
+          '$productionBaseUrl',
+        );
+      }
+    } else if (normalized == productionBaseUrl) {
       throw StateError(
-        'نسخة Release يجب أن تستخدم عنوان Production المعتمد: '
-        '$productionBaseUrl',
+        'لا يُسمح بالاتصال بعنوان الإنتاج في وضع Development دون تمرير '
+        '--dart-define=$_appEnvKey=production صراحةً.',
       );
     }
 

@@ -50,9 +50,9 @@ class OrderService
         array $data,
         string $idempotencyKey,
     ): Order {
-        $payloadData = $data;
+        $legacyPayloadData = $data;
 
-        $payloadData['supplier_ids'] = collect(
+        $legacyPayloadData['supplier_ids'] = collect(
             $data['supplier_ids'],
         )
             ->map(
@@ -63,7 +63,8 @@ class OrderService
             ->values()
             ->all();
 
-        $payloadHash = $this->payloadHash($payloadData);
+        $legacyPayloadHash = $this->payloadHash($legacyPayloadData);
+        $payloadHash = $this->canonicalPayloadHash($legacyPayloadData);
 
         /*
          * A successful logical operation must be replayable even if Product
@@ -78,6 +79,7 @@ class OrderService
                 $this->resolveIdempotentOrder(
                     $existingOrder,
                     $payloadHash,
+                    $legacyPayloadHash,
                 ),
             );
         }
@@ -87,6 +89,7 @@ class OrderService
             $data,
             $idempotencyKey,
             $payloadHash,
+            $legacyPayloadHash,
         ): Order {
             $buyerBusiness = $this->resolveAuthorizedBuyerBusiness(
                 $user,
@@ -117,6 +120,7 @@ class OrderService
                 return $this->resolveIdempotentOrder(
                     $order,
                     $payloadHash,
+                    $legacyPayloadHash,
                 );
             }
 
@@ -130,6 +134,7 @@ class OrderService
             $recipientSuppliers = $this->resolveRecipientSuppliers(
                 $data['supplier_ids'],
                 $categoryIds,
+                (string) $buyerBusiness->id,
             );
 
             $createdItems = collect();
@@ -207,13 +212,16 @@ class OrderService
     private function resolveIdempotentOrder(
         Order $order,
         string $payloadHash,
+        ?string $legacyPayloadHash = null,
     ): Order {
         $storedHash = $order->idempotency_payload_hash;
 
-        if (
-            ! is_string($storedHash)
-            || ! hash_equals($storedHash, $payloadHash)
-        ) {
+        $matchesCanonical = is_string($storedHash) && hash_equals($storedHash, $payloadHash);
+        $matchesLegacy = is_string($storedHash)
+            && is_string($legacyPayloadHash)
+            && hash_equals($storedHash, $legacyPayloadHash);
+
+        if (! $matchesCanonical && ! $matchesLegacy) {
             throw new ConflictHttpException(
                 'The Idempotency-Key was already used for a different order payload.',
             );
@@ -243,12 +251,21 @@ class OrderService
     private function resolveRecipientSuppliers(
         array $supplierIds,
         array $categoryIds,
+        string $buyerBusinessId,
     ): Collection {
         $requestedIds = collect($supplierIds)
             ->map(static fn (mixed $id): string => trim((string) $id))
             ->unique()
             ->sort()
             ->values();
+
+        if ($requestedIds->contains(static fn (string $id): bool => strcasecmp($id, $buyerBusinessId) === 0)) {
+            throw ValidationException::withMessages([
+                'supplier_ids' => [
+                    'لا يمكن للنشاط التجاري إرسال طلب إلى نفسه.',
+                ],
+            ]);
+        }
 
         $suppliers = Business::query()
             ->whereIn('id', $requestedIds)
@@ -291,6 +308,7 @@ class OrderService
         $products = Product::query()
             ->with('supplier:id,name')
             ->whereIn('id', $productIds)
+            ->orderBy('id')
             ->lockForUpdate()
             ->get()
             ->keyBy('id');
@@ -298,6 +316,7 @@ class OrderService
         $supplierIds = $products
             ->pluck('supplier_id')
             ->unique()
+            ->sort()
             ->values();
 
         /*
@@ -316,6 +335,7 @@ class OrderService
                         'business_capability_assignments.disabled_at',
                     );
             })
+            ->orderBy('id')
             ->lockForUpdate()
             ->pluck('id')
             ->flip();
@@ -441,6 +461,70 @@ class OrderService
     private function moneyInMinorUnits(mixed $value): int
     {
         return (int) round(((float) $value) * 100);
+    }
+
+    /**
+     * Produce a canonical, order-independent hash for one logical create-order payload.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function canonicalPayloadHash(array $data): string
+    {
+        $canonical = $data;
+
+        if (isset($canonical['buyer_business_id'])) {
+            $canonical['buyer_business_id'] = strtolower(trim((string) $canonical['buyer_business_id']));
+        }
+
+        if (isset($canonical['supplier_ids']) && is_array($canonical['supplier_ids'])) {
+            $canonical['supplier_ids'] = collect($canonical['supplier_ids'])
+                ->map(static fn (mixed $id): string => strtolower(trim((string) $id)))
+                ->unique()
+                ->sort()
+                ->values()
+                ->all();
+        }
+
+        if (isset($canonical['items']) && is_array($canonical['items'])) {
+            $normalizedItems = array_map(
+                function (mixed $item): mixed {
+                    if (! is_array($item)) {
+                        return $item;
+                    }
+
+                    foreach (['product_id', 'expected_supplier_id'] as $uuidField) {
+                        if (isset($item[$uuidField]) && is_string($item[$uuidField])) {
+                            $item[$uuidField] = strtolower(trim($item[$uuidField]));
+                        }
+                    }
+
+                    foreach (['expected_unit_price', 'unit_price'] as $priceField) {
+                        if (array_key_exists($priceField, $item) && $item[$priceField] !== null) {
+                            $item[$priceField] = number_format((float) $item[$priceField], 2, '.', '');
+                        }
+                    }
+
+                    if (array_key_exists('quantity', $item) && $item['quantity'] !== null) {
+                        $item['quantity'] = (int) $item['quantity'];
+                    }
+
+                    return $this->normalizeForHash($item);
+                },
+                $canonical['items'],
+            );
+
+            usort(
+                $normalizedItems,
+                static fn (mixed $a, mixed $b): int => strcmp(
+                    json_encode($a, JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION),
+                    json_encode($b, JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION),
+                ),
+            );
+
+            $canonical['items'] = $normalizedItems;
+        }
+
+        return $this->payloadHash($canonical);
     }
 
     /**

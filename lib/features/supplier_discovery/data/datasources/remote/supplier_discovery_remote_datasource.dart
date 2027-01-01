@@ -14,8 +14,12 @@ final class SupplierDiscoveryRemoteDataSourceImpl
 
   @override
   Future<BuiltList<SupplierSummaryResource>> index() async {
+    final authExtra = _apiClient.captureProtectedRequestAuthExtra();
+
     final response = await _apiClient.supplierDiscovery
-        .supplierDiscoveryIndex();
+        .supplierDiscoveryIndex(extra: authExtra);
+
+    _apiClient.ensureProtectedRequestAuthCurrent(authExtra);
 
     final body = response.data;
 

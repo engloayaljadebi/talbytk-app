@@ -12,11 +12,16 @@ class BusinessMarketScope
     /** @return list<string> */
     public function categoryIdsFor(User $user): array
     {
+        if ($user->status !== 'active') {
+            return [];
+        }
+
         $assignedIds = Business::query()
             ->where('status', 'active')
             ->whereHas('memberships', fn ($query) => $query
                 ->where('user_id', $user->id)
-                ->where('status', 'active'))
+                ->where('status', 'active')
+                ->whereNull('left_at'))
             ->with('categories')
             ->get()
             ->flatMap(fn (Business $business) => $business->categories->modelKeys())

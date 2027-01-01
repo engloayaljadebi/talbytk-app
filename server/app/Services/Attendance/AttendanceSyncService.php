@@ -97,6 +97,45 @@ final class AttendanceSyncService
         }
     }
 
+    /**
+     * Resolve a counterpart receipt within the same business and exact event scope.
+     * Allows a unique match (same actor or cross-manager) and strictly rejects
+     * any multi-candidate conflict so no ambiguous or partial link is created.
+     */
+    private function findCounterpartReceipt(
+        string $business,
+        array $event,
+        string $operation,
+        bool $linkedOnly,
+    ): ?stdClass {
+        $query = DB::table('attendance_sync_receipts')
+            ->where('business_id', $business)
+            ->where('client_attendance_id', $event['client_attendance_id'])
+            ->where('operation', $operation)
+            ->where('business_membership_id', $event['business_membership_id'])
+            ->where('business_location_id', $event['business_location_id'])
+            ->where('timezone_at_event', $event['timezone_at_event'])
+            ->where('work_date', $event['work_date']);
+
+        if ($linkedOnly) {
+            $query->whereNotNull('attendance_record_id');
+        } else {
+            $query->whereNull('attendance_record_id');
+        }
+
+        $candidates = $query->lockForUpdate()->get();
+
+        if ($candidates->isEmpty()) {
+            return null;
+        }
+
+        if ($candidates->count() === 1) {
+            return $candidates->first();
+        }
+
+        throw new DomainException('Ambiguous attendance link.');
+    }
+
     private function receipt(string $actor, string $business, string $key): ?stdClass
     {
         return DB::table('attendance_sync_receipts')->where('business_id', $business)->where('actor_user_id', $actor)->where('idempotency_key', $key)->first();
@@ -161,20 +200,14 @@ final class AttendanceSyncService
                 }
 
                 if (! $row) {
-                    $orphanCheckout = DB::table('attendance_sync_receipts')
-                        ->where('business_id', $business)
-                        ->where('actor_user_id', $actor)
-                        ->where('client_attendance_id', $e['client_attendance_id'])
-                        ->where('operation', 'check_out')
-                        ->whereNull('attendance_record_id')
-                        ->lockForUpdate()
-                        ->first();
+                    $orphanCheckout = $this->findCounterpartReceipt(
+                        business: $business,
+                        event: $e,
+                        operation: 'check_out',
+                        linkedOnly: false,
+                    );
 
                     $matchingCheckout = $orphanCheckout
-                        && $orphanCheckout->business_membership_id === $e['business_membership_id']
-                        && $orphanCheckout->business_location_id === $e['business_location_id']
-                        && $orphanCheckout->timezone_at_event === $e['timezone_at_event']
-                        && $orphanCheckout->work_date === $e['work_date']
                         && new DateTimeImmutable($orphanCheckout->reported_at) > $reported;
 
                     $recordId = (string) Str::uuid();
@@ -207,7 +240,7 @@ final class AttendanceSyncService
                             'check_out_source' => $orphanCheckout->source,
                             'check_out_time_trusted' => true,
                             'check_out_approval_status' => 'approved',
-                            'check_out_approved_by_user_id' => $actor,
+                            'check_out_approved_by_user_id' => $orphanCheckout->actor_user_id,
                             'check_out_approved_at' => $orphanCheckout->reported_at,
                         ];
                     }
@@ -220,14 +253,12 @@ final class AttendanceSyncService
                     }
                 }
             } else {
-                $checkIn = DB::table('attendance_sync_receipts')
-                    ->where('business_id', $business)
-                    ->where('actor_user_id', $actor)
-                    ->where('client_attendance_id', $e['client_attendance_id'])
-                    ->where('operation', 'check_in')
-                    ->whereNotNull('attendance_record_id')
-                    ->lockForUpdate()
-                    ->first();
+                $checkIn = $this->findCounterpartReceipt(
+                    business: $business,
+                    event: $e,
+                    operation: 'check_in',
+                    linkedOnly: true,
+                );
                 if ($checkIn) {
                     $row = DB::table('attendance_records')
                         ->where('id', $checkIn->attendance_record_id)

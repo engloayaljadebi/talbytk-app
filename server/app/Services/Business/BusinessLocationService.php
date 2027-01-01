@@ -121,28 +121,40 @@ class BusinessLocationService
             $businessId,
         );
 
-        /*
-         * نبحث عن الموقع داخل النشاط نفسه.
-         *
-         * إذا كان الموقع تابعًا لنشاط آخر
-         * فالنتيجة 404.
-         */
-        $location = $this->findLocation(
-            $businessId,
-            $locationId,
-        );
+        return DB::transaction(function () use ($businessId, $locationId, $data): BusinessLocation {
+            $locations = BusinessLocation::query()
+                ->where('business_id', $businessId)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
 
-        $attributes = Arr::only(
-            $data,
-            self::MUTABLE_FIELDS,
-        );
+            $location = $locations->firstWhere('id', $locationId);
+            abort_if($location === null, 404);
 
-        if ($attributes !== []) {
-            $location->fill($attributes);
-            $location->save();
-        }
+            $attributes = Arr::only(
+                $data,
+                self::MUTABLE_FIELDS,
+            );
 
-        return $location->fresh();
+            if (
+                $location->is_primary
+                && array_key_exists('status', $attributes)
+                && $attributes['status'] !== 'active'
+            ) {
+                throw ValidationException::withMessages([
+                    'status' => [
+                        'لا يمكن تعطيل الموقع الرئيسي. عيّن موقعًا رئيسيًا آخر أولًا.',
+                    ],
+                ]);
+            }
+
+            if ($attributes !== []) {
+                $location->fill($attributes);
+                $location->save();
+            }
+
+            return $location->fresh();
+        }, 3);
     }
 
     /**
@@ -163,20 +175,26 @@ class BusinessLocationService
             $businessId,
         );
 
-        $location = $this->findLocation(
-            $businessId,
-            $locationId,
-        );
+        DB::transaction(function () use ($businessId, $locationId): void {
+            $locations = BusinessLocation::query()
+                ->where('business_id', $businessId)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
 
-        if ($location->is_primary) {
-            throw ValidationException::withMessages([
-                'location' => [
-                    'لا يمكن حذف الموقع الرئيسي. عيّن موقعًا رئيسيًا آخر أولًا.',
-                ],
-            ]);
-        }
+            $location = $locations->firstWhere('id', $locationId);
+            abort_if($location === null, 404);
 
-        $location->delete();
+            if ($location->is_primary) {
+                throw ValidationException::withMessages([
+                    'location' => [
+                        'لا يمكن حذف الموقع الرئيسي. عيّن موقعًا رئيسيًا آخر أولًا.',
+                    ],
+                ]);
+            }
+
+            $location->delete();
+        }, 3);
     }
 
     /**
@@ -224,6 +242,14 @@ class BusinessLocationService
                     $location === null,
                     404,
                 );
+
+                if ($location->status !== 'active') {
+                    throw ValidationException::withMessages([
+                        'location' => [
+                            'لا يمكن تعيين موقع غير نشط كموقع رئيسي.',
+                        ],
+                    ]);
+                }
 
                 /*
                  * إذا كان رئيسيًا بالفعل فلا حاجة

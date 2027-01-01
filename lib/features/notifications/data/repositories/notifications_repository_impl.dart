@@ -9,7 +9,7 @@ import '../datasources/remote/notifications_remote_datasource.dart';
 import '../mappers/notifications_mapper.dart';
 import '../models/notifications_model.dart';
 
-class NotificationsRepositoryImpl implements NotificationsRepository {
+class NotificationsRepositoryImpl implements PaginatedNotificationsRepository {
   const NotificationsRepositoryImpl({
     required this.localDataSource,
     required this.remoteDataSource,
@@ -22,16 +22,52 @@ class NotificationsRepositoryImpl implements NotificationsRepository {
   Future<List<NotificationsEntity>> getNotifications({
     required String userId,
   }) async {
-    try {
-      final List<NotificationModel> remoteNotifications = await remoteDataSource
-          .getNotifications();
+    final result = await getNotificationsPage(userId: userId, startPage: 1);
 
-      await localDataSource.replaceNotifications(
-        userId: userId,
-        notifications: remoteNotifications,
-      );
+    return result.notifications;
+  }
+
+  @override
+  Future<NotificationsSyncPage> getNotificationsPage({
+    required String userId,
+    int startPage = 1,
+  }) async {
+    if (startPage < 1) {
+      throw ArgumentError.value(startPage, 'startPage', 'Must be at least 1.');
+    }
+
+    var hasMorePages = false;
+    int? nextPage;
+
+    try {
+      final remote = remoteDataSource;
+      final List<NotificationModel> remoteNotifications;
+
+      if (remote is NotificationsRemoteDatasourceImpl) {
+        final pageResult = await remote.getNotificationsPage(
+          startPage: startPage,
+        );
+        remoteNotifications = pageResult.notifications;
+        hasMorePages = pageResult.hasMorePages;
+        nextPage = pageResult.nextPage;
+      } else {
+        remoteNotifications = await remote.getNotifications();
+      }
+
+      final local = localDataSource;
+      if (startPage > 1 && local is NotificationsLocalDatasourceImpl) {
+        await local.upsertNotifications(
+          userId: userId,
+          notifications: remoteNotifications,
+        );
+      } else {
+        await localDataSource.replaceNotifications(
+          userId: userId,
+          notifications: remoteNotifications,
+        );
+      }
     } catch (error) {
-      if (!_shouldUseLocalReadFallback(error)) {
+      if (startPage > 1 || !_shouldUseLocalReadFallback(error)) {
         rethrow;
       }
     }
@@ -39,8 +75,12 @@ class NotificationsRepositoryImpl implements NotificationsRepository {
     final List<NotificationModel> localNotifications = await localDataSource
         .getNotifications(userId: userId);
 
-    return List<NotificationsEntity>.unmodifiable(
-      localNotifications.map(NotificationsMapper.toEntity),
+    return (
+      notifications: List<NotificationsEntity>.unmodifiable(
+        localNotifications.map(NotificationsMapper.toEntity),
+      ),
+      hasMorePages: hasMorePages,
+      nextPage: nextPage,
     );
   }
 

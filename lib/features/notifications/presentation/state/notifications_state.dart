@@ -7,6 +7,9 @@ final class NotificationsState {
     this.status = NotificationsLoadStatus.initial,
     this.notifications = const <NotificationsEntity>[],
     int unreadCount = 0,
+    this.hasMorePages = false,
+    this.nextPage,
+    this.isLoadingMore = false,
     this.markingReadNotificationId,
     this.isMarkingAllRead = false,
     this.errorMessage,
@@ -17,6 +20,12 @@ final class NotificationsState {
   final List<NotificationsEntity> notifications;
 
   final int unreadCount;
+
+  final bool hasMorePages;
+
+  final int? nextPage;
+
+  final bool isLoadingMore;
 
   final String? markingReadNotificationId;
 
@@ -38,6 +47,10 @@ final class NotificationsState {
     NotificationsLoadStatus? status,
     List<NotificationsEntity>? notifications,
     int? unreadCount,
+    bool? hasMorePages,
+    int? nextPage,
+    bool clearNextPage = false,
+    bool? isLoadingMore,
     String? markingReadNotificationId,
     bool clearMarkingReadNotificationId = false,
     bool? isMarkingAllRead,
@@ -50,6 +63,9 @@ final class NotificationsState {
           ? this.notifications
           : List<NotificationsEntity>.unmodifiable(notifications),
       unreadCount: unreadCount ?? this.unreadCount,
+      hasMorePages: hasMorePages ?? this.hasMorePages,
+      nextPage: clearNextPage ? null : nextPage ?? this.nextPage,
+      isLoadingMore: isLoadingMore ?? this.isLoadingMore,
       markingReadNotificationId: clearMarkingReadNotificationId
           ? null
           : markingReadNotificationId ?? this.markingReadNotificationId,

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Api\V1\Order;
 
 use App\Models\Business;
+use App\Models\BusinessRole;
 use App\Models\OrderItem;
 use App\Models\OrderRecipient;
 use App\Models\Product;
@@ -112,9 +113,10 @@ class SupplierOrderReceptionApiTest extends TestCase
             member: $member,
         );
 
+        $secondMember = User::factory()->create();
         $secondSupplier = $this->createSupplier(
             'Hidden supplier',
-            member: $member,
+            member: $secondMember,
         );
 
         $firstProduct = $this->createProduct(
@@ -180,7 +182,6 @@ class SupplierOrderReceptionApiTest extends TestCase
     public function test_suspended_membership_cannot_read_supplier_orders(): void
     {
         $user = User::factory()->create();
-        $this->joinMarket($user, $this->market());
         $supplier = $this->createSupplier(
             'Suspended membership supplier',
             member: $user,
@@ -321,10 +322,29 @@ class SupplierOrderReceptionApiTest extends TestCase
             $secondProduct,
         ]));
 
+        $buyerBusiness = Business::query()
+            ->whereHas('memberships', fn ($query) => $query
+                ->where('user_id', $buyer->id)
+                ->where('status', 'active')
+                ->whereNull('left_at'))
+            ->first() ?? $this->createBuyerBusinessFor($buyer);
+
+        $buyerMembership = $buyerBusiness->memberships()
+            ->where('user_id', $buyer->id)
+            ->firstOrFail();
+
+        if (! $buyerMembership->roles()->where('business_roles.code', 'owner')->exists()) {
+            $ownerRole = BusinessRole::query()->firstOrCreate(
+                ['code' => 'owner'],
+                ['name' => 'Owner'],
+            );
+            $buyerMembership->roles()->attach($ownerRole->code);
+        }
+
         return app(OrderService::class)->create(
             $buyer,
             [
-                'buyer_business_id' => $this->createBuyerBusinessFor($buyer)->id,
+                'buyer_business_id' => $buyerBusiness->id,
                 'notes' => 'Supplier reception test order',
                 'supplier_ids' => array_values(array_unique(array_map(
                     static fn (Product $product): string => $product->supplier_id,
@@ -342,5 +362,37 @@ class SupplierOrderReceptionApiTest extends TestCase
             ],
             (string) Str::uuid(),
         );
+    }
+
+    public function test_received_orders_uses_deterministic_id_desc_tie_breaker_for_equal_created_at(): void
+    {
+        $buyer = User::factory()->create();
+        $this->joinMarket($buyer, $this->market());
+        $member = User::factory()->create();
+        $supplier = $this->createSupplier('Ordered supplier', member: $member);
+        $product = $this->createProduct($supplier, self::FIRST_PRODUCT_ID, 'Ordered product');
+
+        $firstOrder = $this->createOrder($buyer, $product);
+        $secondOrder = $this->createOrder($buyer, $product);
+
+        $sameTimestamp = now()->startOfSecond();
+        OrderRecipient::query()
+            ->whereIn('order_id', [$firstOrder->id, $secondOrder->id])
+            ->update(['created_at' => $sameTimestamp, 'updated_at' => $sameTimestamp]);
+
+        $expectedIds = OrderRecipient::query()
+            ->where('supplier_id', $supplier->id)
+            ->orderByDesc('id')
+            ->pluck('id')
+            ->all();
+
+        Sanctum::actingAs($member);
+
+        $response = $this->getJson("/api/v1/businesses/{$supplier->id}/received-orders");
+
+        $response->assertOk();
+        $actualIds = array_column($response->json('data'), 'id');
+        $this->assertSame($expectedIds, $actualIds);
+        $this->assertCount(2, $actualIds);
     }
 }

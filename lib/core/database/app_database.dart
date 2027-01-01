@@ -1814,4 +1814,133 @@ class AppDatabase extends _$AppDatabase {
       PRIMARY KEY (user_id, supplier_id)
     )
   ''');
+
+  /// Clears local cached records owned by [userId] without touching other
+  /// accounts or historical NULL-owner rows.
+  ///
+  /// When [preservePendingSync] is true (default for logout / session expiry),
+  /// unsynced Outbox operations, pending products, carts, orders, and offline
+  /// attendance records are preserved so no local work is lost.
+  Future<void> clearUserData(
+    String userId, {
+    bool preservePendingSync = true,
+  }) async {
+    final normalizedUserId = userId.trim();
+    if (normalizedUserId.isEmpty) {
+      return;
+    }
+
+    await transaction(() async {
+      await (delete(notificationRecords)
+            ..where((t) => t.userId.equals(normalizedUserId)))
+          .go();
+      await (delete(businessMembershipCacheRecords)
+            ..where((t) => t.ownerUserId.equals(normalizedUserId)))
+          .go();
+      await (delete(businessLocationCacheRecords)
+            ..where((t) => t.ownerUserId.equals(normalizedUserId)))
+          .go();
+      await customStatement(
+        'DELETE FROM supplier_discovery_cache WHERE user_id = ?',
+        <Object>[normalizedUserId],
+      );
+
+      if (preservePendingSync) {
+        await (delete(productRecords)..where(
+              (t) =>
+                  t.ownerUserId.equals(normalizedUserId) &
+                  t.syncStatus.equals('synced'),
+            ))
+            .go();
+        return;
+      }
+
+      // Full purge for this user only (when caller explicitly opts out of
+      // preserving pending offline work).
+      final userCartIds = (await (select(cartRecords)
+                ..where((t) => t.ownerUserId.equals(normalizedUserId)))
+              .get())
+          .map((row) => row.id)
+          .toList(growable: false);
+      if (userCartIds.isNotEmpty) {
+        await (delete(cartItemRecords)
+              ..where((t) => t.cartId.isIn(userCartIds)))
+            .go();
+      }
+      await (delete(cartRecords)
+            ..where((t) => t.ownerUserId.equals(normalizedUserId)))
+          .go();
+      await (delete(cartActiveSelectionRecords)
+            ..where((t) => t.ownerUserId.equals(normalizedUserId)))
+          .go();
+
+      final userOrderIds = (await (select(orderRecords)
+                ..where((t) => t.ownerUserId.equals(normalizedUserId)))
+              .get())
+          .map((row) => row.id)
+          .toList(growable: false);
+      if (userOrderIds.isNotEmpty) {
+        await (delete(orderItemRecords)
+              ..where((t) => t.orderId.isIn(userOrderIds)))
+            .go();
+        await (delete(orderRecipientRecords)
+              ..where((t) => t.orderId.isIn(userOrderIds)))
+            .go();
+      }
+      await (delete(orderRecords)
+            ..where((t) => t.ownerUserId.equals(normalizedUserId)))
+          .go();
+
+      await (delete(productRecords)
+            ..where((t) => t.ownerUserId.equals(normalizedUserId)))
+          .go();
+      await (delete(productPublishAttemptRecords)
+            ..where((t) => t.ownerUserId.equals(normalizedUserId)))
+          .go();
+      await (delete(syncOperations)
+            ..where((t) => t.ownerUserId.equals(normalizedUserId)))
+          .go();
+      await (delete(employeeWorkScheduleRecords)
+            ..where((t) => t.ownerUserId.equals(normalizedUserId)))
+          .go();
+      await (delete(attendanceRecords)
+            ..where((t) => t.ownerUserId.equals(normalizedUserId)))
+          .go();
+      await (delete(attendanceRestoreEvents)
+            ..where((t) => t.ownerUserId.equals(normalizedUserId)))
+          .go();
+      await (delete(attendanceRestoreProgressRecords)
+            ..where((t) => t.ownerUserId.equals(normalizedUserId)))
+          .go();
+      await (delete(employeeLeaveRecords)
+            ..where((t) => t.ownerUserId.equals(normalizedUserId)))
+          .go();
+    });
+  }
+
+  /// Removes all local Drift data across every table.
+  /// Intended only for explicit device-wide local resets.
+  Future<void> wipeAllUserData() async {
+    await transaction(() async {
+      await delete(cartItemRecords).go();
+      await delete(cartRecords).go();
+      await delete(cartActiveSelectionRecords).go();
+      await delete(orderRecipientRecords).go();
+      await delete(orderItemRecords).go();
+      await delete(orderRecords).go();
+      await delete(productPublishAttemptRecords).go();
+      await delete(productRecords).go();
+      await delete(productDiscoveryRecords).go();
+      await delete(syncOperations).go();
+      await delete(notificationRecords).go();
+      await delete(attendanceRestoreEvents).go();
+      await delete(attendanceRestoreProgressRecords).go();
+      await delete(employeeWorkScheduleRecords).go();
+      await delete(attendanceRecords).go();
+      await delete(employeeLeaveRecords).go();
+      await delete(businessMembershipCacheRecords).go();
+      await delete(businessLocationCacheRecords).go();
+      await customStatement('DELETE FROM supplier_discovery_cache');
+    });
+  }
 }

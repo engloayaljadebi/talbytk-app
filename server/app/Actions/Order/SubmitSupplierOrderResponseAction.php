@@ -128,7 +128,7 @@ class SubmitSupplierOrderResponseAction
                     orderRecipientId: (string) $recipient->id,
                     responseId: (string) $response->id,
                     supplierId: (string) $business->id,
-                    supplierName: (string) $business->name,
+                    supplierName: (string) $currentBusiness->name,
                 ),
             );
 

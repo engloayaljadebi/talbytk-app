@@ -122,9 +122,11 @@ class ReverseGeocodingService
         $url = (string) config('geocoding.nominatim_url', 'https://nominatim.openstreetmap.org/reverse');
         $userAgent = (string) config('geocoding.user_agent', 'TalbytkApp/1.0');
         $timeoutSeconds = max(1, (int) config('geocoding.timeout_seconds', 5));
+        $connectTimeoutSeconds = min(2, $timeoutSeconds);
 
         try {
-            $response = Http::timeout($timeoutSeconds)
+            $response = Http::connectTimeout($connectTimeoutSeconds)
+                ->timeout($timeoutSeconds)
                 ->withHeaders([
                     'User-Agent' => $userAgent,
                     'Accept' => 'application/json',
