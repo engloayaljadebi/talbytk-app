@@ -36,6 +36,7 @@ import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
 import '../../features/auth/presentation/providers/auth_providers.dart';
 import '../../features/auth/presentation/states/auth_state.dart';
+import '../../features/business/presentation/pages/complete_business_page.dart';
 import '../../features/navigation/presentation/pages/main_page.dart';
 import '../../features/notifications/presentation/pages/notifications_page.dart';
 import 'route_names.dart';
@@ -81,6 +82,14 @@ final attendanceManagementRoutePageFactoryProvider =
             initialBusinessId: initialBusinessId,
             initialTab: initialTab,
           ),
+    );
+
+typedef CompleteBusinessRoutePageFactory = Widget Function();
+
+final completeBusinessRoutePageFactoryProvider =
+    Provider<CompleteBusinessRoutePageFactory>(
+      (ref) =>
+          () => const CompleteBusinessPage(),
     );
 
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -179,6 +188,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: RouteNames.register,
         builder: (context, state) {
           return const RegisterPage();
+        },
+      ),
+      GoRoute(
+        path: RouteNames.completeBusiness,
+        builder: (context, state) {
+          final userId = authController.state.user?.id;
+
+          if (userId == null || userId.isEmpty) {
+            return const AuthSessionPage();
+          }
+
+          return ref.read(completeBusinessRoutePageFactoryProvider)();
         },
       ),
       GoRoute(

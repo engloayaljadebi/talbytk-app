@@ -104,7 +104,13 @@ final authUseCaseProvider = Provider<AuthUseCase>((ref) {
 /// AuthController سيبدأ تلقائيًا بمحاولة restoreSession()
 /// عند أول استخدام للـProvider.
 final authProvider = ChangeNotifierProvider<AuthController>((ref) {
-  final controller = AuthController(ref.watch(authUseCaseProvider));
+  final repository = ref.watch(authRepositoryProvider);
+  final controller = AuthController(
+    ref.watch(authUseCaseProvider),
+    readCachedSession: repository is AuthRepositoryImpl
+        ? repository.readCachedSession
+        : null,
+  );
   final events = ref.watch(_authSessionExpiryProvider);
 
   final subscription = events.stream.listen((_) {

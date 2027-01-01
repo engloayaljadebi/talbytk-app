@@ -74,10 +74,9 @@ class AdminSupplierCategoryPanelTest extends TestCase
             'status' => 'pending',
         ]);
 
-        $this->assertDatabaseHas('verifications', [
+        $this->assertDatabaseMissing('verifications', [
             'business_id' => $business->id,
             'verification_type_code' => 'shop_approval',
-            'status' => 'pending',
         ]);
 
         $this->assertFalse(

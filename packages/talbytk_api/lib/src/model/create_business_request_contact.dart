@@ -9,7 +9,7 @@ import 'package:built_value/serializer.dart';
 
 part 'create_business_request_contact.g.dart';
 
-/// ---------------------------------------------------------------- وسيلة الاتصال الرئيسية للنشاط ---------------------------------------------------------------- هذه الوسيلة ستكون مرتبطة بـ business_id، وليست مرتبطة بالفرع الرئيسي.
+/// ---------------------------------------------------------------- وسيلة الاتصال الرئيسية للنشاط (اختيارية) ---------------------------------------------------------------- هذه الوسيلة ستكون مرتبطة بـ business_id، وليست مرتبطة بالفرع الرئيسي.
 ///
 /// Properties:
 /// * [type] 
@@ -18,11 +18,11 @@ part 'create_business_request_contact.g.dart';
 @BuiltValue()
 abstract class CreateBusinessRequestContact implements Built<CreateBusinessRequestContact, CreateBusinessRequestContactBuilder> {
   @BuiltValueField(wireName: r'type')
-  CreateBusinessRequestContactTypeEnum get type;
-  // enum typeEnum {  phone,  whatsapp,  email,  website,  };
+  CreateBusinessRequestContactTypeEnum? get type;
+  // enum typeEnum {  phone,  whatsapp,  email,  website,  ,  };
 
   @BuiltValueField(wireName: r'value')
-  String get value;
+  String? get value;
 
   @BuiltValueField(wireName: r'label')
   String? get label;
@@ -50,16 +50,20 @@ class _$CreateBusinessRequestContactSerializer implements PrimitiveSerializer<Cr
     CreateBusinessRequestContact object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    yield r'type';
-    yield serializers.serialize(
-      object.type,
-      specifiedType: const FullType(CreateBusinessRequestContactTypeEnum),
-    );
-    yield r'value';
-    yield serializers.serialize(
-      object.value,
-      specifiedType: const FullType(String),
-    );
+    if (object.type != null) {
+      yield r'type';
+      yield serializers.serialize(
+        object.type,
+        specifiedType: const FullType.nullable(CreateBusinessRequestContactTypeEnum),
+      );
+    }
+    if (object.value != null) {
+      yield r'value';
+      yield serializers.serialize(
+        object.value,
+        specifiedType: const FullType.nullable(String),
+      );
+    }
     if (object.label != null) {
       yield r'label';
       yield serializers.serialize(
@@ -93,15 +97,17 @@ class _$CreateBusinessRequestContactSerializer implements PrimitiveSerializer<Cr
         case r'type':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(CreateBusinessRequestContactTypeEnum),
-          ) as CreateBusinessRequestContactTypeEnum;
+            specifiedType: const FullType.nullable(CreateBusinessRequestContactTypeEnum),
+          ) as CreateBusinessRequestContactTypeEnum?;
+          if (valueDes == null) continue;
           result.type = valueDes;
           break;
         case r'value':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
           result.value = valueDes;
           break;
         case r'label':

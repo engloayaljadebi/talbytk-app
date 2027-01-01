@@ -149,12 +149,13 @@ class BusinessCategoryOnboardingApiTransactionTest extends TestCase
 
     public function test_parent_category_is_rejected(): void
     {
-        $parent = $this->category('api_parent');
-        $this->category('api_child', $parent);
+        $root = $this->category('api_root');
+        $intermediate = $this->category('api_intermediate', $root);
+        $this->category('api_child', $intermediate);
 
         $this->login();
 
-        $this->postJson('/api/v1/businesses', $this->payload([$parent->id]))
+        $this->postJson('/api/v1/businesses', $this->payload([$intermediate->id]))
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['category_ids']);
 

@@ -175,17 +175,42 @@ class BusinessOnboardingService
 
             /*
              * ------------------------------------------------------------
-             * 6. إنشاء طلبات الاعتماد اليدوي (دون تفعيل القدرات التجارية)
+             * 6. إنشاء طلبات الاعتماد اليدوي للقدرات المطلوبة فقط
+             *    (دون تفعيل القدرات التجارية)
              * ------------------------------------------------------------
              *
              * لا يتم تفعيل supplier أو shop عند إنشاء النشاط.
-             * تُنشأ طلبات التحقق بحالة pending مع حدث أولي في verification_events،
-             * ولا تُفعّل القدرة التجارية إلا بعد قرار approved اليدوي.
+             * تُنشأ طلبات التحقق بحالة pending للقدرات المطلوبة فقط
+             * مع حدث أولي في verification_events، ولا تُفعّل القدرة
+             * التجارية إلا بعد قرار approved اليدوي.
              */
-            $commercialCapabilities = [
+            $approvalTypesByCapability = [
                 'supplier' => 'supplier_approval',
                 'shop' => 'shop_approval',
             ];
+
+            $requestedCapabilities = array_values(array_unique(array_map(
+                static fn (mixed $code): string => strtolower(trim((string) $code)),
+                is_array($data['capabilities'] ?? null) ? $data['capabilities'] : [],
+            )));
+
+            if ($requestedCapabilities === []) {
+                throw new RuntimeException(
+                    'At least one business capability is required.'
+                );
+            }
+
+            $commercialCapabilities = [];
+
+            foreach ($requestedCapabilities as $capabilityCode) {
+                if (! array_key_exists($capabilityCode, $approvalTypesByCapability)) {
+                    throw new RuntimeException(
+                        "Unsupported business capability for onboarding: {$capabilityCode}"
+                    );
+                }
+
+                $commercialCapabilities[$capabilityCode] = $approvalTypesByCapability[$capabilityCode];
+            }
 
             $now = now();
 

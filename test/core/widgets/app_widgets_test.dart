@@ -205,7 +205,7 @@ void main() {
         _testApp(const AppLoadingState(message: 'Loading products')),
       );
 
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(TalbytkLogoLoader), findsOneWidget);
       expect(find.text('Loading products'), findsOneWidget);
     });
   });

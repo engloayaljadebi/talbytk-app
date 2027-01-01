@@ -86,6 +86,70 @@ void main() {
       expect(offlineRemote.appliedAccessToken, 'server-access-token');
     },
   );
+
+  test(
+    'readCachedSession returns verified session and applies token without calling /me',
+    () async {
+      final secureStore = _FakeSecureKeyValueStore();
+
+      final onlineRemote = _FakeAuthRemoteDataSource(
+        loginResult: createRemoteSession(),
+        meResult: createUser(),
+      );
+
+      final onlineRepository = AuthRepositoryImpl(
+        remoteDataSource: onlineRemote,
+        tokenStorage: AuthTokenStorageImpl(secureStore),
+        verifiedSessionStorage: VerifiedAuthSessionStorageImpl(secureStore),
+      );
+
+      await onlineRepository.login(
+        login: 'test_user',
+        password: 'secret123',
+        deviceName: 'flutter-test',
+      );
+
+      final restartedRemote = _FakeAuthRemoteDataSource(
+        loginResult: createRemoteSession(),
+        meResult: createUser(),
+      );
+
+      final restartedRepository = AuthRepositoryImpl(
+        remoteDataSource: restartedRemote,
+        tokenStorage: AuthTokenStorageImpl(secureStore),
+        verifiedSessionStorage: VerifiedAuthSessionStorageImpl(secureStore),
+      );
+
+      final cachedSession = await restartedRepository.readCachedSession();
+
+      expect(cachedSession, isNotNull);
+      expect(cachedSession!.user.id, userId);
+      expect(cachedSession.user.username, 'test_user');
+      expect(restartedRemote.meCalled, isFalse);
+      expect(restartedRemote.appliedAccessToken, 'server-access-token');
+    },
+  );
+
+  test(
+    'readCachedSession returns null when token or verified snapshot is missing',
+    () async {
+      final secureStore = _FakeSecureKeyValueStore();
+      final remote = _FakeAuthRemoteDataSource(
+        loginResult: createRemoteSession(),
+        meResult: createUser(),
+      );
+
+      final repository = AuthRepositoryImpl(
+        remoteDataSource: remote,
+        tokenStorage: AuthTokenStorageImpl(secureStore),
+        verifiedSessionStorage: VerifiedAuthSessionStorageImpl(secureStore),
+      );
+
+      expect(await repository.readCachedSession(), isNull);
+      expect(remote.appliedAccessToken, isNull);
+      expect(remote.meCalled, isFalse);
+    },
+  );
 }
 
 final class _FakeSecureKeyValueStore implements SecureKeyValueStore {

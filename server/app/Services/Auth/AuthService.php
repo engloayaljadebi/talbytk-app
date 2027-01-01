@@ -45,10 +45,14 @@ class AuthService
     public function register(array $data): array
     {
         return DB::transaction(function () use ($data): array {
+            if (! isset($data['username']) || trim((string) $data['username']) === '') {
+                $data['username'] = $this->generateUniqueUsername();
+            }
+
             $user = $this->identityCreation->create($data);
             $business = null;
 
-            if (isset($data['account_type'])) {
+            if (! empty($data['account_type'])) {
                 if (
                     ($data['nationality_country_code'] ?? null) !== null
                     || ($data['birth_date'] ?? null) !== null
@@ -216,5 +220,26 @@ class AuthService
         return User::query()
             ->whereRaw('LOWER(username) = ?', [Str::lower($login)])
             ->first();
+    }
+
+    /**
+     * توليد اسم مستخدم فريد بحروف إنجليزية صغيرة وأرقام فقط.
+     * يبدأ بحرف لتفادي التباسه برقم هاتف مكون من 9 أرقام عند تسجيل الدخول.
+     */
+    private function generateUniqueUsername(): string
+    {
+        for ($attempt = 0; $attempt < 20; $attempt++) {
+            $candidate = 'u'.strtolower(Str::random(11));
+
+            $exists = User::withTrashed()
+                ->whereRaw('LOWER(username) = ?', [$candidate])
+                ->exists();
+
+            if (! $exists) {
+                return $candidate;
+            }
+        }
+
+        throw new \RuntimeException('تعذر توليد اسم مستخدم فريد. حاول مرة أخرى.');
     }
 }

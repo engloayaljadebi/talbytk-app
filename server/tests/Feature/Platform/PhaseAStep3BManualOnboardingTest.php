@@ -85,25 +85,28 @@ final class PhaseAStep3BManualOnboardingTest extends TestCase
             'disabled_at' => null,
         ]);
 
-        // Must have pending verifications and null -> pending events.
-        foreach (['supplier_approval', 'shop_approval'] as $type) {
-            $verification = Verification::query()
-                ->where('business_id', $business->id)
-                ->where('verification_type_code', $type)
-                ->first();
+        // Must create only the requested pending verification and its null -> pending event.
+        $verification = Verification::query()
+            ->where('business_id', $business->id)
+            ->where('verification_type_code', 'supplier_approval')
+            ->first();
 
-            $this->assertNotNull($verification);
-            $this->assertSame('pending', $verification->status);
-            $this->assertNull($verification->reviewed_at);
+        $this->assertNotNull($verification);
+        $this->assertSame('pending', $verification->status);
+        $this->assertNull($verification->reviewed_at);
 
-            $event = VerificationEvent::query()
-                ->where('verification_id', $verification->id)
-                ->first();
+        $event = VerificationEvent::query()
+            ->where('verification_id', $verification->id)
+            ->first();
 
-            $this->assertNotNull($event);
-            $this->assertNull($event->from_status);
-            $this->assertSame('pending', $event->to_status);
-        }
+        $this->assertNotNull($event);
+        $this->assertNull($event->from_status);
+        $this->assertSame('pending', $event->to_status);
+
+        $this->assertDatabaseMissing('verifications', [
+            'business_id' => $business->id,
+            'verification_type_code' => 'shop_approval',
+        ]);
 
         // Create a product for the pending supplier to verify product discovery exclusion too.
         $product = Product::query()->create([

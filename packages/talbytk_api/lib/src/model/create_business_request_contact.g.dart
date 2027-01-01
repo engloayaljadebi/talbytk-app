@@ -86,9 +86,9 @@ class _$CreateBusinessRequestContactTypeEnumSerializer
 
 class _$CreateBusinessRequestContact extends CreateBusinessRequestContact {
   @override
-  final CreateBusinessRequestContactTypeEnum type;
+  final CreateBusinessRequestContactTypeEnum? type;
   @override
-  final String value;
+  final String? value;
   @override
   final String? label;
 
@@ -96,8 +96,7 @@ class _$CreateBusinessRequestContact extends CreateBusinessRequestContact {
           [void Function(CreateBusinessRequestContactBuilder)? updates]) =>
       (CreateBusinessRequestContactBuilder()..update(updates))._build();
 
-  _$CreateBusinessRequestContact._(
-      {required this.type, required this.value, this.label})
+  _$CreateBusinessRequestContact._({this.type, this.value, this.label})
       : super._();
   @override
   CreateBusinessRequestContact rebuild(
@@ -186,10 +185,8 @@ class CreateBusinessRequestContactBuilder
   _$CreateBusinessRequestContact _build() {
     final _$result = _$v ??
         _$CreateBusinessRequestContact._(
-          type: BuiltValueNullFieldError.checkNotNull(
-              type, r'CreateBusinessRequestContact', 'type'),
-          value: BuiltValueNullFieldError.checkNotNull(
-              value, r'CreateBusinessRequestContact', 'value'),
+          type: type,
+          value: value,
           label: label,
         );
     replace(_$result);

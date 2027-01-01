@@ -17,6 +17,8 @@
 |
 */
 
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../../domain/entities/auth_entity.dart';
@@ -30,8 +32,10 @@ final class AuthController extends ChangeNotifier {
     this._useCase, {
     bool autoRestore = true,
     void Function(String message)? restoreFailureLogger,
+    Future<AuthSessionEntity?> Function()? readCachedSession,
   }) {
     _restoreFailureLogger = restoreFailureLogger;
+    _readCachedSession = readCachedSession;
     if (autoRestore) {
       restoreSession();
     }
@@ -39,20 +43,37 @@ final class AuthController extends ChangeNotifier {
 
   final AuthUseCase _useCase;
   late final void Function(String message)? _restoreFailureLogger;
+  late final Future<AuthSessionEntity?> Function()? _readCachedSession;
   Future<void>? _expiredSessionCleanup;
+  int _sessionEpoch = 0;
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _sessionEpoch++;
+    super.dispose();
+  }
+
+  void _safeNotifyListeners() {
+    if (!_disposed) {
+      notifyListeners();
+    }
+  }
 
   void handleSessionExpired(Future<void> Function() clearSavedSession) {
     if (!state.isAuthenticated || state.isRegistering) {
       return;
     }
 
+    _sessionEpoch++;
     _expiredSessionCleanup = _clearExpiredSession(clearSavedSession);
     state = state.copyWith(
       status: AuthStatus.unauthenticated,
       clearSession: true,
       errorMessage: 'انتهت جلستك. سجّل الدخول للمتابعة.',
     );
-    notifyListeners();
+    _safeNotifyListeners();
   }
 
   Future<void> _clearExpiredSession(
@@ -69,19 +90,49 @@ final class AuthController extends ChangeNotifier {
   AuthState state = const AuthState();
 
   /// يحاول استعادة الجلسة المحفوظة عند تشغيل التطبيق.
-  Future<void> restoreSession() async {
+  ///
+  /// عندما تتوفر جلسة موثقة محليًا و[allowOptimisticCache] مفعّل،
+  /// يدخل المستخدم فورًا ثم يُعيد التحقق من الخادم في الخلفية.
+  Future<void> restoreSession({bool allowOptimisticCache = true}) async {
+    final epoch = ++_sessionEpoch;
     state = state.copyWith(
       status: AuthStatus.restoring,
       clearErrorMessage: true,
     );
-    notifyListeners();
+    _safeNotifyListeners();
 
     try {
       final cleanup = _expiredSessionCleanup;
       if (cleanup != null) {
         await cleanup;
       }
+
+      if (_disposed || epoch != _sessionEpoch) {
+        return;
+      }
+
+      if (allowOptimisticCache) {
+        final cachedSession = await _tryReadCachedSession();
+        if (_disposed || epoch != _sessionEpoch) {
+          return;
+        }
+        if (cachedSession != null) {
+          state = state.copyWith(
+            status: AuthStatus.authenticated,
+            session: cachedSession,
+            clearErrorMessage: true,
+          );
+          _safeNotifyListeners();
+          unawaited(_revalidateSessionInBackground(epoch));
+          return;
+        }
+      }
+
       final session = await _useCase.restoreSession();
+
+      if (_disposed || epoch != _sessionEpoch) {
+        return;
+      }
 
       if (session == null) {
         state = state.copyWith(
@@ -97,17 +148,10 @@ final class AuthController extends ChangeNotifier {
         );
       }
     } catch (error, stackTrace) {
-      final logger = _restoreFailureLogger ?? _debugPrintRestoreFailure;
-      logger(
-        'Auth session restore failed in controller: '
-        'exceptionType=${error.runtimeType}.',
-      );
-      if (kDebugMode) {
-        debugPrintStack(
-          label: 'Auth session restore stack trace',
-          stackTrace: stackTrace,
-        );
+      if (_disposed || epoch != _sessionEpoch) {
+        return;
       }
+      _logRestoreFailure(error, stackTrace);
 
       /*
        * لا نحول خطأ استعادة الجلسة مباشرة إلى unauthenticated.
@@ -122,7 +166,76 @@ final class AuthController extends ChangeNotifier {
       );
     }
 
-    notifyListeners();
+    _safeNotifyListeners();
+  }
+
+  Future<AuthSessionEntity?> _tryReadCachedSession() async {
+    final readCachedSession = _readCachedSession;
+    if (readCachedSession == null) {
+      return null;
+    }
+
+    try {
+      return await readCachedSession();
+    } catch (error, stackTrace) {
+      _logRestoreFailure(error, stackTrace);
+      return null;
+    }
+  }
+
+  Future<void> _revalidateSessionInBackground(int epoch) async {
+    try {
+      final session = await _useCase.restoreSession();
+
+      if (_disposed || epoch != _sessionEpoch || !state.isAuthenticated) {
+        return;
+      }
+
+      if (session == null) {
+        // Invalid/expired token confirmed by server (401).
+        _sessionEpoch++;
+        state = state.copyWith(
+          status: AuthStatus.unauthenticated,
+          clearSession: true,
+          errorMessage: 'انتهت جلستك. سجّل الدخول للمتابعة.',
+        );
+        _safeNotifyListeners();
+        return;
+      }
+
+      state = state.copyWith(
+        status: AuthStatus.authenticated,
+        session: session,
+        clearErrorMessage: true,
+      );
+      _safeNotifyListeners();
+    } catch (error, stackTrace) {
+      if (_disposed || epoch != _sessionEpoch || !state.isAuthenticated) {
+        return;
+      }
+      _logRestoreFailure(error, stackTrace);
+
+      // Permanent server rejection (e.g. 403 inactive account) where
+      // repository already dropped the verified snapshot and rethrew.
+      _sessionEpoch++;
+      state = state.copyWith(
+        status: AuthStatus.failure,
+        clearSession: true,
+        errorMessage: 'تعذر التحقق من جلسة المستخدم. حاول مرة أخرى.',
+      );
+      _safeNotifyListeners();
+    }
+  }
+
+  void _logRestoreFailure(Object error, StackTrace stackTrace) {
+    final logger = _restoreFailureLogger ?? _debugPrintRestoreFailure;
+    logger(
+      'Auth session restore failed in controller: '
+      'exceptionType=${error.runtimeType}.',
+    );
+    if (kDebugMode) {
+      debugPrint('Auth session restore stack trace:\n$stackTrace');
+    }
   }
 
   void _debugPrintRestoreFailure(String message) {
@@ -135,12 +248,13 @@ final class AuthController extends ChangeNotifier {
     required String password,
     required String deviceName,
   }) async {
+    _sessionEpoch++;
     state = state.copyWith(
       status: AuthStatus.authenticating,
       clearSession: true,
       clearErrorMessage: true,
     );
-    notifyListeners();
+    _safeNotifyListeners();
 
     try {
       final cleanup = _expiredSessionCleanup;
@@ -185,13 +299,14 @@ final class AuthController extends ChangeNotifier {
       return false;
     }
 
+    _sessionEpoch++;
     state = state.copyWith(
       isRegistering: true,
       clearRegistrationErrorMessage: true,
       clearRegistrationFieldErrors: true,
       clearErrorMessage: true,
     );
-    notifyListeners();
+    _safeNotifyListeners();
 
     try {
       final cleanup = _expiredSessionCleanup;
@@ -258,11 +373,12 @@ final class AuthController extends ChangeNotifier {
   }
 
   Future<void> logout() async {
+    _sessionEpoch++;
     state = state.copyWith(
       status: AuthStatus.signingOut,
       clearErrorMessage: true,
     );
-    notifyListeners();
+    _safeNotifyListeners();
 
     try {
       await _useCase.logout();
@@ -290,6 +406,6 @@ final class AuthController extends ChangeNotifier {
 
   /// يعيد محاولة التحقق من الجلسة الحالية.
   Future<void> retryRestoreSession() {
-    return restoreSession();
+    return restoreSession(allowOptimisticCache: false);
   }
 }

@@ -272,7 +272,7 @@ class _$RegisterRequestBusinessContactTypeEnumSerializer
 
 class _$RegisterRequest extends RegisterRequest {
   @override
-  final String username;
+  final String? username;
   @override
   final String displayName;
   @override
@@ -282,7 +282,7 @@ class _$RegisterRequest extends RegisterRequest {
   @override
   final RegisterRequestContactValue contactValue;
   @override
-  final RegisterRequestAccountTypeEnum accountType;
+  final RegisterRequestAccountTypeEnum? accountType;
   @override
   final String? nationalityCountryCode;
   @override
@@ -332,12 +332,12 @@ class _$RegisterRequest extends RegisterRequest {
       (RegisterRequestBuilder()..update(updates))._build();
 
   _$RegisterRequest._(
-      {required this.username,
+      {this.username,
       required this.displayName,
       required this.password,
       required this.contactType,
       required this.contactValue,
-      required this.accountType,
+      this.accountType,
       this.nationalityCountryCode,
       this.birthDate,
       this.name,
@@ -660,8 +660,7 @@ class RegisterRequestBuilder
     try {
       _$result = _$v ??
           _$RegisterRequest._(
-            username: BuiltValueNullFieldError.checkNotNull(
-                username, r'RegisterRequest', 'username'),
+            username: username,
             displayName: BuiltValueNullFieldError.checkNotNull(
                 displayName, r'RegisterRequest', 'displayName'),
             password: BuiltValueNullFieldError.checkNotNull(
@@ -669,8 +668,7 @@ class RegisterRequestBuilder
             contactType: BuiltValueNullFieldError.checkNotNull(
                 contactType, r'RegisterRequest', 'contactType'),
             contactValue: contactValue.build(),
-            accountType: BuiltValueNullFieldError.checkNotNull(
-                accountType, r'RegisterRequest', 'accountType'),
+            accountType: accountType,
             nationalityCountryCode: nationalityCountryCode,
             birthDate: birthDate,
             name: name,

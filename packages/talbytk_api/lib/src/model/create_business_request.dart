@@ -45,7 +45,7 @@ abstract class CreateBusinessRequest implements Built<CreateBusinessRequest, Cre
   CreateBusinessRequestLocation get location;
 
   @BuiltValueField(wireName: r'contact')
-  CreateBusinessRequestContact get contact;
+  CreateBusinessRequestContact? get contact;
 
   CreateBusinessRequest._();
 
@@ -104,11 +104,13 @@ class _$CreateBusinessRequestSerializer implements PrimitiveSerializer<CreateBus
       object.location,
       specifiedType: const FullType(CreateBusinessRequestLocation),
     );
-    yield r'contact';
-    yield serializers.serialize(
-      object.contact,
-      specifiedType: const FullType(CreateBusinessRequestContact),
-    );
+    if (object.contact != null) {
+      yield r'contact';
+      yield serializers.serialize(
+        object.contact,
+        specifiedType: const FullType(CreateBusinessRequestContact),
+      );
+    }
   }
 
   @override

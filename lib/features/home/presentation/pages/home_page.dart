@@ -10,6 +10,8 @@ import 'package:talbytk/core/theme/app_text_styles.dart';
 
 import '../../../../core/widgets/app_widgets.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
+import '../../../business/presentation/providers/business_provider.dart';
+import '../../../business/presentation/state/business_state.dart';
 import '../../../cart/presentation/providers/cart_provider.dart';
 import '../../../notifications/presentation/providers/notifications_provider.dart';
 import '../../../products/presentation/providers/products_provider.dart';
@@ -23,12 +25,14 @@ class HomePage extends ConsumerStatefulWidget {
     required this.onOpenCart,
     required this.onOpenNotifications,
     this.onOpenAccount,
+    this.onCompleteBusiness,
   });
 
   final VoidCallback onViewProducts;
   final VoidCallback onOpenCart;
   final VoidCallback onOpenNotifications;
   final VoidCallback? onOpenAccount;
+  final VoidCallback? onCompleteBusiness;
 
   @override
   ConsumerState<HomePage> createState() => _HomePageState();
@@ -56,6 +60,11 @@ class _HomePageState extends ConsumerState<HomePage> {
     );
 
     final productsController = ref.watch(productDiscoveryProvider);
+    final businessState = ref.watch(businessControllerProvider).state;
+    final showCompleteBusinessBanner =
+        userId.isNotEmpty &&
+        businessState.status == BusinessLoadStatus.loaded &&
+        businessState.businesses.isEmpty;
     final selectedCategory = productsController.state.selectedCategory;
     final homeCategoriesAsync = userId.isNotEmpty
         ? ref.watch(homeProductCategoriesProvider)
@@ -81,56 +90,70 @@ class _HomePageState extends ConsumerState<HomePage> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.background,
         body: SafeArea(
           bottom: false,
-          child: CustomScrollView(
-            physics: const BouncingScrollPhysics(),
-            slivers: [
-              SliverToBoxAdapter(
-                child: _HomeTopBar(
-                  unreadNotifications: unreadNotifications,
-                  onMenuSelected: _handleMenuAction,
-                  onOpenNotifications:
-                      userId.isEmpty ? null : widget.onOpenNotifications,
-                  onOpenAccount: widget.onOpenAccount,
-                ),
+          child: RefreshIndicator(
+            key: const ValueKey<String>('home-refresh-indicator'),
+            color: AppColors.primary,
+            backgroundColor: AppColors.surfaceElevated,
+            onRefresh: () => _handleRefresh(userId),
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: BouncingScrollPhysics(),
               ),
-              SliverToBoxAdapter(
-                child: _HomeSearchRow(
-                  controller: _searchController,
-                  onSubmitted: _submitProductSearch,
-                  onOpenFilters: widget.onViewProducts,
-                ),
-              ),
-              SliverToBoxAdapter(
-                child: BannerSlider(onExploreProducts: widget.onViewProducts),
-              ),
-              if (categories.isNotEmpty)
+              slivers: [
                 SliverToBoxAdapter(
-                  child: _HomeCategoriesSection(
-                    categories: categories,
-                    selectedCategory: selectedCategory,
-                    onSelected: _openCategory,
+                  child: _HomeTopBar(
+                    unreadNotifications: unreadNotifications,
+                    onMenuSelected: _handleMenuAction,
+                    onOpenNotifications:
+                        userId.isEmpty ? null : widget.onOpenNotifications,
+                    onOpenAccount: widget.onOpenAccount,
                   ),
-                )
-              else if ((homeCategoriesAsync?.isLoading ?? false) ||
-                  (productsController.state.isLoading &&
-                      !productsController.hasLoadedProducts))
-                const SliverToBoxAdapter(child: HomeCategoriesSkeleton()),
-              SliverToBoxAdapter(
-                child: LatestProductsSection(onViewAll: widget.onViewProducts),
-              ),
-              SliverToBoxAdapter(
-                child: _HomeCartStrip(
-                  quantity: cartQuantity,
-                  onPressed: widget.onOpenCart,
                 ),
-              ),
-              const SliverPadding(
-                padding: EdgeInsets.only(bottom: AppSpacing.section),
-              ),
-            ],
+                SliverToBoxAdapter(
+                  child: _HomeSearchRow(
+                    controller: _searchController,
+                    onSubmitted: _submitProductSearch,
+                    onOpenFilters: widget.onViewProducts,
+                  ),
+                ),
+                if (showCompleteBusinessBanner)
+                  SliverToBoxAdapter(
+                    child: _CompleteBusinessBanner(
+                      onPressed: widget.onCompleteBusiness,
+                    ),
+                  ),
+                SliverToBoxAdapter(
+                  child: BannerSlider(onExploreProducts: widget.onViewProducts),
+                ),
+                if (categories.isNotEmpty)
+                  SliverToBoxAdapter(
+                    child: _HomeCategoriesSection(
+                      categories: categories,
+                      selectedCategory: selectedCategory,
+                      onSelected: _openCategory,
+                    ),
+                  )
+                else if ((homeCategoriesAsync?.isLoading ?? false) ||
+                    (productsController.state.isLoading &&
+                        !productsController.hasLoadedProducts))
+                  const SliverToBoxAdapter(child: HomeCategoriesSkeleton()),
+                SliverToBoxAdapter(
+                  child: LatestProductsSection(onViewAll: widget.onViewProducts),
+                ),
+                SliverToBoxAdapter(
+                  child: _HomeCartStrip(
+                    quantity: cartQuantity,
+                    onPressed: widget.onOpenCart,
+                  ),
+                ),
+                const SliverPadding(
+                  padding: EdgeInsets.only(bottom: AppSpacing.section),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -191,6 +214,23 @@ class _HomePageState extends ConsumerState<HomePage> {
       case _HomeMenuAction.account:
         widget.onOpenAccount?.call();
     }
+  }
+
+  Future<void> _handleRefresh(String userId) async {
+    final tasks = <Future<void>>[
+      ref.read(productDiscoveryProvider).loadProducts(),
+    ];
+
+    if (userId.isNotEmpty) {
+      tasks.add(
+        ref
+            .refresh(homeProductCategoriesProvider.future)
+            .then<void>((_) {}, onError: (Object _) {}),
+      );
+      tasks.add(ref.read(notificationsProvider(userId)).load());
+    }
+
+    await Future.wait<void>(tasks);
   }
 
   void _ensureNotificationsLoaded(String userId) {
@@ -279,12 +319,15 @@ class _HomeTopBar extends StatelessWidget {
               ),
             ),
           ),
-          _HomeTopAction(
-            key: const ValueKey<String>('home-notifications-action'),
-            icon: Icons.notifications_none_rounded,
-            tooltip: 'الإشعارات',
-            count: unreadNotifications,
-            onPressed: onOpenNotifications,
+          _CircleIconSurface(
+            child: TalbytkNotificationBell(
+              key: const ValueKey<String>('home-notifications-action'),
+              unreadCount: unreadNotifications,
+              iconColor: AppColors.textPrimary,
+              iconSize: 22,
+              tooltip: 'الإشعارات',
+              onPressed: onOpenNotifications,
+            ),
           ),
           const SizedBox(width: AppSpacing.sm),
           _HomeTopAction(
@@ -615,6 +658,57 @@ class _HomeCartStrip extends StatelessWidget {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CompleteBusinessBanner extends StatelessWidget {
+  const _CompleteBusinessBanner({required this.onPressed});
+
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        AppSpacing.section,
+        AppSpacing.md,
+        AppSpacing.section,
+        0,
+      ),
+      child: AppCard(
+        key: const ValueKey<String>('home-complete-business-banner'),
+        color: AppColors.warning.withValues(alpha: 0.12),
+        padding: const EdgeInsets.all(AppSpacing.md),
+        shadows: const [],
+        child: Row(
+          children: [
+            const Icon(
+              Icons.storefront_outlined,
+              color: AppColors.warningStrong,
+              size: 24,
+            ),
+            const SizedBox(width: AppSpacing.smPlus),
+            Expanded(
+              child: Text(
+                'أكمل بيانات نشاطك التجاري لتتمكن من إرسال الطلبات والبيع.',
+                style: AppTextStyles.bodySmall.copyWith(
+                  color: AppColors.textPrimary,
+                  fontWeight: AppFontWeights.medium,
+                ),
+              ),
+            ),
+            if (onPressed != null) ...[
+              const SizedBox(width: AppSpacing.sm),
+              FilledButton(
+                key: const ValueKey<String>('home-complete-business-button'),
+                onPressed: onPressed,
+                child: const Text('أكمل نشاطك'),
+              ),
+            ],
+          ],
         ),
       ),
     );

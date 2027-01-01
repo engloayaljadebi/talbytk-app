@@ -42,9 +42,15 @@ class RegisterRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         if ($this->exists('account_type')) {
-            $this->merge([
-                'account_type' => strtolower(trim((string) $this->input('account_type'))),
-            ]);
+            $normalizedAccountType = strtolower(trim((string) $this->input('account_type')));
+
+            if ($normalizedAccountType === '') {
+                $this->request->remove('account_type');
+            } else {
+                $this->merge([
+                    'account_type' => $normalizedAccountType,
+                ]);
+            }
         }
 
         if ($this->exists('business_contact_type')) {
@@ -86,11 +92,19 @@ class RegisterRequest extends FormRequest
         }
 
         $contactType = strtolower(trim((string) $this->input('contact_type')));
+        $username = $this->exists('username')
+            ? ContactValueNormalizer::username($this->input('username'))
+            : '';
+
+        if ($username === '') {
+            $this->request->remove('username');
+        } else {
+            $this->merge([
+                'username' => $username,
+            ]);
+        }
 
         $this->merge([
-            'username' => ContactValueNormalizer::username(
-                $this->input('username'),
-            ),
             'contact_type' => $contactType,
             'contact_value' => ContactValueNormalizer::contact(
                 $contactType,
@@ -107,7 +121,7 @@ class RegisterRequest extends FormRequest
     {
         return [
             'username' => [
-                'required',
+                'nullable',
                 'string',
                 'min:3',
                 'max:50',
@@ -148,7 +162,7 @@ class RegisterRequest extends FormRequest
             ],
 
             'account_type' => [
-                'required', Rule::in(['shop', 'supplier']),
+                'nullable', Rule::in(['shop', 'supplier']),
             ],
             'nationality_country_code' => [
                 'nullable', 'string', 'size:2', 'regex:/^[A-Z]{2}$/',
@@ -236,18 +250,19 @@ class RegisterRequest extends FormRequest
                     return;
                 }
 
-                $usernameExists = User::query()
-                    ->whereRaw(
-                        'LOWER(username) = ?',
-                        [$this->string('username')->lower()->toString()],
-                    )
-                    ->exists();
+                $username = $this->string('username')->lower()->toString();
 
-                if ($usernameExists) {
-                    $validator->errors()->add(
-                        'username',
-                        'اسم المستخدم مستخدم مسبقًا.',
-                    );
+                if ($username !== '') {
+                    $usernameExists = User::query()
+                        ->whereRaw('LOWER(username) = ?', [$username])
+                        ->exists();
+
+                    if ($usernameExists) {
+                        $validator->errors()->add(
+                            'username',
+                            'اسم المستخدم مستخدم مسبقًا.',
+                        );
+                    }
                 }
 
                 $type = $this->string('contact_type')->toString();

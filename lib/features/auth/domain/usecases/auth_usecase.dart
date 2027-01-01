@@ -30,9 +30,12 @@ final class AuthUseCase {
     return repository.fetchRegistrationCategories();
   }
 
-  /// Register a shop or supplier using the existing repository.
+  /// Register a user (optionally with a shop or supplier business).
   Future<AuthSessionEntity> registerFromMobile(Map<String, Object?> payload) {
-    if (!['shop', 'supplier'].contains(payload['account_type'])) {
+    final accountType = payload['account_type'];
+    if (accountType != null &&
+        accountType.toString().trim().isNotEmpty &&
+        !['shop', 'supplier'].contains(accountType)) {
       throw ArgumentError('نوع الحساب غير صالح.');
     }
 

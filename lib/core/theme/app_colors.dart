@@ -20,7 +20,7 @@ class AppColors {
   static const Color onSecondary = Colors.white;
 
   // App surfaces
-  static const Color background = Color(0xFFF2F3F5);
+  static const Color background = Color(0xFFEDEFF2);
   static const Color surface = Color(0xFFF8F9FB);
   static const Color surfaceSubtle = Color(0xFFF5F6F8);
   static const Color surfaceMuted = Color(0xFFECEEF2);

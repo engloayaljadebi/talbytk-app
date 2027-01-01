@@ -20,7 +20,7 @@ class _$CreateBusinessRequest extends CreateBusinessRequest {
   @override
   final CreateBusinessRequestLocation location;
   @override
-  final CreateBusinessRequestContact contact;
+  final CreateBusinessRequestContact? contact;
 
   factory _$CreateBusinessRequest(
           [void Function(CreateBusinessRequestBuilder)? updates]) =>
@@ -33,7 +33,7 @@ class _$CreateBusinessRequest extends CreateBusinessRequest {
       required this.categoryIds,
       required this.capabilities,
       required this.location,
-      required this.contact})
+      this.contact})
       : super._();
   @override
   CreateBusinessRequest rebuild(
@@ -138,7 +138,7 @@ class CreateBusinessRequestBuilder
       _categoryIds = $v.categoryIds.toBuilder();
       _capabilities = $v.capabilities.toBuilder();
       _location = $v.location.toBuilder();
-      _contact = $v.contact.toBuilder();
+      _contact = $v.contact?.toBuilder();
       _$v = null;
     }
     return this;
@@ -169,7 +169,7 @@ class CreateBusinessRequestBuilder
             categoryIds: categoryIds.build(),
             capabilities: capabilities.build(),
             location: location.build(),
-            contact: contact.build(),
+            contact: _contact?.build(),
           );
     } catch (_) {
       late String _$failedField;
@@ -181,7 +181,7 @@ class CreateBusinessRequestBuilder
         _$failedField = 'location';
         location.build();
         _$failedField = 'contact';
-        contact.build();
+        _contact?.build();
       } catch (e) {
         throw BuiltValueNestedFieldError(
             r'CreateBusinessRequest', _$failedField, e.toString());

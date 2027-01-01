@@ -5,7 +5,9 @@ import 'package:talbytk/core/widgets/order_reference_number.dart';
 import 'package:talbytk/core/theme/app_spacing.dart';
 import 'package:talbytk/core/theme/app_text_styles.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import 'package:talbytk/core/router/route_names.dart';
 import 'package:talbytk/features/auth/domain/services/account_session_fence.dart';
 import 'package:talbytk/features/auth/presentation/providers/account_session_fence_provider.dart';
 import 'package:talbytk/features/cart/domain/entities/cart_item_entity.dart';
@@ -479,11 +481,32 @@ class CartPage extends ConsumerWidget {
         .toList(growable: false);
 
     if (activeBusinesses.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('يرجى امتلاك نشاط تجاري نشط ومؤهل لإرسال الطلب.'),
+      final shouldComplete = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('أكمل نشاطك التجاري'),
+          content: const Text(
+            'لإرسال الطلبية، يجب إضافة بيانات نشاطك التجاري أولًا.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton(
+              key: const ValueKey<String>('cart-complete-business-action'),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('أكمل نشاطك'),
+            ),
+          ],
         ),
       );
+      if (shouldComplete == true && context.mounted) {
+        final router = GoRouter.maybeOf(context);
+        if (router != null) {
+          router.push<void>(RouteNames.completeBusiness);
+        }
+      }
       return;
     }
 
