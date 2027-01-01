@@ -29,9 +29,10 @@ final class BusinessOpenStatusService
         $todayDate = $localNow->toDateString();
         $yesterdayDate = $localNow->subDay()->toDateString();
 
-        // Read-only check: if any employee is currently clocked in today at this
-        // location (check_in_at set, check_out_at null), consider it open.
-        if ($this->hasActiveStaffAttendance($location, $todayDate)) {
+        // Read-only check: if any employee is currently clocked in today or on an
+        // open overnight shift from yesterday (check_in_at set, check_out_at null,
+        // and check-in not rejected), consider the location open.
+        if ($this->hasActiveStaffAttendance($location, $yesterdayDate, $todayDate)) {
             return [
                 'is_open' => true,
                 'has_hours' => true,
@@ -183,13 +184,19 @@ final class BusinessOpenStatusService
 
     private function hasActiveStaffAttendance(
         BusinessLocation $location,
+        string $yesterdayDate,
         string $todayDate,
     ): bool {
         return AttendanceRecord::query()
             ->where('business_location_id', $location->id)
-            ->whereDate('work_date', $todayDate)
+            ->whereIn('work_date', [$yesterdayDate, $todayDate])
             ->whereNotNull('check_in_at')
             ->whereNull('check_out_at')
+            ->where(function ($query): void {
+                $query
+                    ->whereNull('check_in_approval_status')
+                    ->orWhere('check_in_approval_status', '<>', 'rejected');
+            })
             ->exists();
     }
 
