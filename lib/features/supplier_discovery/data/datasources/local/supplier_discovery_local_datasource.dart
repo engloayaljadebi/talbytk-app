@@ -12,16 +12,25 @@ final class SupplierDiscoveryLocalDataSource {
     required String userId,
     required List<SupplierCandidateEntity> suppliers,
   }) async {
+    final normalizedUserId = userId.trim();
+    if (normalizedUserId.isEmpty) {
+      throw ArgumentError.value(
+        userId,
+        'userId',
+        'User ID must not be empty.',
+      );
+    }
+
     await _database.transaction(() async {
       await _database.customStatement(
         'DELETE FROM supplier_discovery_cache WHERE user_id = ?',
-        [userId],
+        [normalizedUserId],
       );
       for (final supplier in suppliers) {
         await _database.customStatement(
           'INSERT INTO supplier_discovery_cache (user_id, supplier_id, name) '
           'VALUES (?, ?, ?)',
-          [userId, supplier.id, supplier.name],
+          [normalizedUserId, supplier.id, supplier.name],
         );
       }
     });
@@ -30,11 +39,16 @@ final class SupplierDiscoveryLocalDataSource {
   Future<List<SupplierCandidateEntity>> readSnapshot({
     required String userId,
   }) async {
+    final normalizedUserId = userId.trim();
+    if (normalizedUserId.isEmpty) {
+      return const [];
+    }
+
     final rows = await _database
         .customSelect(
           'SELECT supplier_id, name FROM supplier_discovery_cache '
           'WHERE user_id = ? ORDER BY name, supplier_id',
-          variables: [Variable.withString(userId)],
+          variables: [Variable.withString(normalizedUserId)],
         )
         .get();
 

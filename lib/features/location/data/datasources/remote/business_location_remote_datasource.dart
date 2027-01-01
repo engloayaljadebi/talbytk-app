@@ -26,9 +26,12 @@ final class BusinessLocationRemoteDataSourceImpl
 
   @override
   Future<List<BusinessLocationEntity>> fetchLocations(String businessId) async {
+    final authExtra = _apiClient.captureProtectedRequestAuthExtra();
     final response = await _apiClient.businessLocations.businessLocationIndex(
       business: businessId,
+      extra: authExtra,
     );
+    _apiClient.ensureProtectedRequestAuthCurrent(authExtra);
     final items = response.data?.data;
     if (items == null) {
       return const [];
@@ -42,8 +45,16 @@ final class BusinessLocationRemoteDataSourceImpl
     required String locationId,
     required SaveBusinessLocationInput input,
   }) async {
+    final trimmedBusinessId = businessId.trim();
+    final trimmedLocationId = locationId.trim();
+    if (trimmedBusinessId.isEmpty || trimmedLocationId.isEmpty) {
+      throw ArgumentError('businessId and locationId must not be empty.');
+    }
+
     final response = await _apiClient.patchJsonAuthenticated<Object?>(
-      path: '/businesses/$businessId/locations/$locationId',
+      path:
+          '/businesses/${Uri.encodeComponent(trimmedBusinessId)}'
+          '/locations/${Uri.encodeComponent(trimmedLocationId)}',
       data: <String, Object?>{
         'country_code': input.countryCode,
         'administrative_area': _nullableTrim(input.administrativeArea),
@@ -78,10 +89,13 @@ final class BusinessLocationRemoteDataSourceImpl
         ..longitude = input.longitude,
     );
 
+    final authExtra = _apiClient.captureProtectedRequestAuthExtra();
     final response = await _apiClient.businessLocations.businessLocationStore(
       business: businessId,
       createBusinessLocationRequest: request,
+      extra: authExtra,
     );
+    _apiClient.ensureProtectedRequestAuthCurrent(authExtra);
     final resource = response.data?.data;
     if (resource == null) {
       throw StateError('Empty location response from server.');
@@ -122,8 +136,13 @@ final class BusinessLocationRemoteDataSourceImpl
         ? data['coordinates'] as Map<String, dynamic>
         : const <String, dynamic>{};
 
+    final id = data['id'];
+    if (id is! String || id.trim().isEmpty) {
+      throw StateError('Missing location id in response.');
+    }
+
     return BusinessLocationEntity(
-      id: data['id'] as String? ?? '',
+      id: id,
       name: data['name'] as String? ?? 'الفرع الرئيسي',
       type: data['type'] as String? ?? 'branch',
       timezone: data['timezone'] as String? ?? 'Asia/Aden',
