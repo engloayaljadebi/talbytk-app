@@ -6,6 +6,7 @@ namespace App\Services\User;
 
 use App\Models\Business;
 use App\Models\User;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -25,12 +26,13 @@ final class PrivateUserAssetStorage
     {
         $disk = Storage::disk(self::DISK);
         $stored = [];
+        $obsoleteToDelete = [];
 
         try {
-            $this->storeImage($disk, $input['profile_photo'] ?? null, "users/{$user->id}/profile-photo", false, 'profile_photo', $stored);
-            $this->storeImage($disk, $input['identity_document_front'] ?? null, "users/{$user->id}/identity-front", true, 'identity_document_front', $stored);
-            $this->storeImage($disk, $input['identity_document_back'] ?? null, "users/{$user->id}/identity-back", true, 'identity_document_back', $stored);
-            $this->storeImage($disk, $input['business_logo'] ?? null, "businesses/{$business->id}/logo", false, 'business_logo', $stored);
+            $this->storeImage($disk, $input['profile_photo'] ?? null, "users/{$user->id}/profile-photo", false, 'profile_photo', $stored, $obsoleteToDelete);
+            $this->storeImage($disk, $input['identity_document_front'] ?? null, "users/{$user->id}/identity-front", true, 'identity_document_front', $stored, $obsoleteToDelete);
+            $this->storeImage($disk, $input['identity_document_back'] ?? null, "users/{$user->id}/identity-back", true, 'identity_document_back', $stored, $obsoleteToDelete);
+            $this->storeImage($disk, $input['business_logo'] ?? null, "businesses/{$business->id}/logo", false, 'business_logo', $stored, $obsoleteToDelete);
 
             $documentType = $input['identity_document_type'] ?? null;
             $documentNumber = $input['identity_document_number'] ?? null;
@@ -51,6 +53,13 @@ final class PrivateUserAssetStorage
                 $stored[] = $metadataPath;
             }
 
+            // Delete replaced older extensions only after every field succeeds.
+            foreach ($obsoleteToDelete as $oldPath) {
+                $disk->delete($oldPath);
+            }
+
+            // Intentional fail-clean contract: staging files are always removed
+            // on success or failure; retrying after failure requires re-upload.
             $this->cleanupStaging($input);
 
             return $stored;
@@ -67,11 +76,17 @@ final class PrivateUserAssetStorage
         $disk = Storage::disk(self::DISK);
 
         foreach ($paths as $path) {
+            if (! is_string($path)) {
+                continue;
+            }
+
+            $normalized = $this->normalizeSafeRelativePath($path);
+
             if (
-                is_string($path)
-                && (str_starts_with($path, 'users/') || str_starts_with($path, 'businesses/'))
+                $normalized !== null
+                && (str_starts_with($normalized, 'users/') || str_starts_with($normalized, 'businesses/'))
             ) {
-                $disk->delete($path);
+                $disk->delete($normalized);
             }
         }
     }
@@ -93,10 +108,10 @@ final class PrivateUserAssetStorage
                 continue;
             }
 
-            $path = str_replace('\\', '/', ltrim($path, '/'));
+            $normalized = $this->normalizeSafeRelativePath($path);
 
-            if (str_starts_with($path, self::STAGING_PREFIX)) {
-                $disk->delete($path);
+            if ($normalized !== null && str_starts_with($normalized, self::STAGING_PREFIX)) {
+                $disk->delete($normalized);
             }
         }
     }
@@ -121,12 +136,16 @@ final class PrivateUserAssetStorage
             return null;
         }
 
-        return json_decode(
-            Crypt::decryptString($disk->get($path)),
-            true,
-            512,
-            JSON_THROW_ON_ERROR,
-        );
+        try {
+            return json_decode(
+                Crypt::decryptString($disk->get($path)),
+                true,
+                512,
+                JSON_THROW_ON_ERROR,
+            );
+        } catch (DecryptException) {
+            return null;
+        }
     }
 
     public function readIdentityDocumentImage(User $user, string $side): ?string
@@ -142,7 +161,11 @@ final class PrivateUserAssetStorage
             return null;
         }
 
-        return Crypt::decryptString($disk->get($path));
+        try {
+            return Crypt::decryptString($disk->get($path));
+        } catch (DecryptException) {
+            return null;
+        }
     }
 
     private function storeImage(
@@ -152,6 +175,7 @@ final class PrivateUserAssetStorage
         bool $encrypt,
         string $field,
         array &$stored,
+        array &$obsoleteToDelete,
     ): void {
         if ($source === null || $source === '') {
             return;
@@ -163,9 +187,9 @@ final class PrivateUserAssetStorage
             ]);
         }
 
-        $source = str_replace('\\', '/', ltrim($source, '/'));
+        $source = $this->normalizeSafeRelativePath($source);
 
-        if (! str_starts_with($source, self::STAGING_PREFIX) || ! $disk->exists($source)) {
+        if ($source === null || ! str_starts_with($source, self::STAGING_PREFIX) || ! $disk->exists($source)) {
             throw ValidationException::withMessages([
                 $field => 'تعذر العثور على الملف المرفوع في التخزين الخاص.',
             ]);
@@ -198,6 +222,14 @@ final class PrivateUserAssetStorage
             if (! $disk->move($source, $target)) {
                 throw new RuntimeException("Unable to move upload for {$field}.");
             }
+
+            $directory = dirname($target);
+            $prefix = basename($targetBase).'.';
+            foreach ($disk->files($directory) as $existingPath) {
+                if ($existingPath !== $target && str_starts_with(basename($existingPath), $prefix)) {
+                    $obsoleteToDelete[] = $existingPath;
+                }
+            }
         }
 
         $stored[] = $target;
@@ -206,13 +238,36 @@ final class PrivateUserAssetStorage
     private function findImagePath(string $directory, string $prefix): ?string
     {
         $disk = Storage::disk(self::DISK);
+        $files = $disk->files($directory);
+        sort($files);
 
-        foreach ($disk->files($directory) as $path) {
+        foreach ($files as $path) {
             if (str_starts_with(basename($path), $prefix.'.')) {
                 return $path;
             }
         }
 
         return null;
+    }
+
+    private function normalizeSafeRelativePath(string $path): ?string
+    {
+        if ($path === '' || str_contains($path, "\0")) {
+            return null;
+        }
+
+        $normalized = str_replace('\\', '/', ltrim($path, '/'));
+
+        if ($normalized === '' || str_contains($normalized, '//')) {
+            return null;
+        }
+
+        foreach (explode('/', $normalized) as $segment) {
+            if ($segment === '.' || $segment === '..') {
+                return null;
+            }
+        }
+
+        return $normalized;
     }
 }

@@ -3,11 +3,13 @@
 namespace App\Services\Product;
 
 use App\Models\Business;
+use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ProductAttribute;
 use App\Models\ProductCategory;
 use App\Models\User;
 use App\Services\Business\BusinessAccessService;
+use App\Services\Platform\EffectiveSettingsResolver;
 use App\Services\Platform\ProductAttributeService;
 use App\Services\Platform\ProductCategoryService;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -25,6 +27,7 @@ class ProductMutationService
         private readonly BusinessAccessService $businessAccessService,
         private readonly ProductCategoryService $productCategoryService,
         private readonly ProductAttributeService $productAttributeService,
+        private readonly EffectiveSettingsResolver $settingsResolver,
     ) {}
 
     public function update(
@@ -76,6 +79,10 @@ class ProductMutationService
                 $productCategory = is_string($catId) && $catId !== ''
                     ? ProductCategory::query()->findOrFail($catId)
                     : null;
+
+                if ($productCategory === null) {
+                    $this->assertCategoryNotRequired($business);
+                }
             }
 
             $product->category = trim(
@@ -203,6 +210,8 @@ class ProductMutationService
                     ->lockForUpdate()
                     ->firstOrFail();
 
+                $this->acquireImagePathLock($path);
+
                 /*
                  * Same content path means the logical image mutation already
                  * succeeded. Restore missing bytes if necessary.
@@ -264,12 +273,52 @@ class ProductMutationService
             if (
                 $fileCreatedByAttempt
                 && ! $fileExistedBeforeAttempt
-                && $disk->exists($path)
             ) {
-                $disk->delete($path);
+                $this->deleteUnreferencedImageSafely($disk, $path);
             }
 
             throw $exception;
+        }
+    }
+
+    private function acquireImagePathLock(string $path): void
+    {
+        if (DB::getDriverName() === 'pgsql') {
+            DB::select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', [$path]);
+        }
+    }
+
+    private function deleteUnreferencedImageSafely($disk, string $path): void
+    {
+        try {
+            DB::transaction(function () use ($disk, $path): void {
+                $this->acquireImagePathLock($path);
+
+                if (! $disk->exists($path)) {
+                    return;
+                }
+
+                $referencedByProduct = Product::query()
+                    ->withTrashed()
+                    ->where('image_url', $path)
+                    ->exists();
+
+                if ($referencedByProduct) {
+                    return;
+                }
+
+                $referencedByOrderItem = OrderItem::query()
+                    ->where('image_url', $path)
+                    ->exists();
+
+                if ($referencedByOrderItem) {
+                    return;
+                }
+
+                $disk->delete($path);
+            });
+        } catch (Throwable) {
+            // Never mask the original exception with a cleanup failure.
         }
     }
 
@@ -387,8 +436,9 @@ class ProductMutationService
         }
 
         if (
-            trim((string) $product->category)
-                !== trim((string) $attributes['category'])
+            array_key_exists('category', $attributes)
+            && trim((string) $product->category)
+                !== trim((string) ($attributes['category'] ?? ''))
         ) {
             return false;
         }
@@ -434,7 +484,9 @@ class ProductMutationService
         }
 
         if (is_array($attributes['attributes'] ?? null) && $attributes['attributes'] !== []) {
-            return false;
+            if (! $this->attributesAlreadyMatch($product, $attributes['attributes'])) {
+                return false;
+            }
         }
 
         if (
@@ -443,6 +495,83 @@ class ProductMutationService
             && trim((string) $product->image_url) !== ''
         ) {
             return false;
+        }
+
+        return true;
+    }
+
+    private function assertCategoryNotRequired(Business $business): void
+    {
+        $requireCategory = false;
+
+        try {
+            $requireCategory = (bool) $this->settingsResolver->resolve(
+                'catalog.products.require_product_category',
+                business: $business,
+            )['value'];
+        } catch (ValidationException) {
+            $requireCategory = false;
+        }
+
+        if ($requireCategory) {
+            throw ValidationException::withMessages([
+                'product_category_id' => 'يجب اختيار تصنيف للمنتج.',
+            ]);
+        }
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $requestedEntries
+     */
+    private function attributesAlreadyMatch(Product $product, array $requestedEntries): bool
+    {
+        $existing = $product->attributeValues()
+            ->get(['attribute_id', 'option_id', 'multi_option_ids', 'value_text', 'value_number', 'value_boolean'])
+            ->keyBy('attribute_id');
+
+        foreach ($requestedEntries as $entry) {
+            if (! is_array($entry) || ! isset($entry['attribute_id'])) {
+                return false;
+            }
+
+            $row = $existing->get((string) $entry['attribute_id']);
+            if ($row === null) {
+                return false;
+            }
+
+            if (array_key_exists('option_id', $entry) && (string) ($row->option_id ?? '') !== (string) ($entry['option_id'] ?? '')) {
+                return false;
+            }
+
+            if (array_key_exists('value_text', $entry) && (string) ($row->value_text ?? '') !== (string) ($entry['value_text'] ?? '')) {
+                return false;
+            }
+
+            if (array_key_exists('value_boolean', $entry) && (bool) $row->value_boolean !== (bool) $entry['value_boolean']) {
+                return false;
+            }
+
+            if (array_key_exists('value_number', $entry)) {
+                if ($row->value_number === null && $entry['value_number'] === null) {
+                    continue;
+                }
+                if ($row->value_number === null || $entry['value_number'] === null) {
+                    return false;
+                }
+                if ((float) $row->value_number !== (float) $entry['value_number']) {
+                    return false;
+                }
+            }
+
+            if (array_key_exists('multi_option_ids', $entry)) {
+                $existingIds = is_array($row->multi_option_ids) ? $row->multi_option_ids : [];
+                $requestedIds = is_array($entry['multi_option_ids']) ? $entry['multi_option_ids'] : [];
+                sort($existingIds);
+                sort($requestedIds);
+                if ($existingIds !== $requestedIds) {
+                    return false;
+                }
+            }
         }
 
         return true;

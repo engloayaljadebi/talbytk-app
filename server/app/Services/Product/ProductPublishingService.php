@@ -562,7 +562,34 @@ class ProductPublishingService
             $payload['product_category_id'] = (string) $attributes['product_category_id'];
         }
         if (is_array($attributes['attributes'] ?? null) && $attributes['attributes'] !== []) {
-            $payload['attributes'] = $attributes['attributes'];
+            $canonicalAttributes = array_values(array_map(
+                static function (mixed $entry): mixed {
+                    if (! is_array($entry)) {
+                        return $entry;
+                    }
+
+                    if (isset($entry['multi_option_ids']) && is_array($entry['multi_option_ids'])) {
+                        $multi = array_values($entry['multi_option_ids']);
+                        sort($multi);
+                        $entry['multi_option_ids'] = $multi;
+                    }
+
+                    ksort($entry);
+
+                    return $entry;
+                },
+                $attributes['attributes'],
+            ));
+
+            usort(
+                $canonicalAttributes,
+                static fn (mixed $a, mixed $b): int => strcmp(
+                    is_array($a) ? (string) ($a['attribute_id'] ?? '') : '',
+                    is_array($b) ? (string) ($b['attribute_id'] ?? '') : '',
+                ),
+            );
+
+            $payload['attributes'] = $canonicalAttributes;
         }
 
         return hash(

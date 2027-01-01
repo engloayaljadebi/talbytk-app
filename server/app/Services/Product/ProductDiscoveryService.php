@@ -108,14 +108,26 @@ class ProductDiscoveryService
                             ->whereColumn('pav.product_id', 'products.id')
                             ->where('pav.attribute_id', $attr->id);
 
+                        if (! is_scalar($rawFilterValue)) {
+                            $sub->whereRaw('1 = 0');
+
+                            return;
+                        }
+
+                        $stringValue = (string) $rawFilterValue;
+
                         match ($attr->data_type) {
-                            'select' => $sub->where('pav.option_id', (string) $rawFilterValue),
-                            'multi_select' => $sub->whereJsonContains('pav.multi_option_ids', (string) $rawFilterValue),
+                            'select' => Str::isUuid($stringValue)
+                                ? $sub->where('pav.option_id', $stringValue)
+                                : $sub->whereRaw('1 = 0'),
+                            'multi_select' => Str::isUuid($stringValue)
+                                ? $sub->whereJsonContains('pav.multi_option_ids', $stringValue)
+                                : $sub->whereRaw('1 = 0'),
                             'boolean' => $sub->where('pav.value_boolean', filter_var($rawFilterValue, FILTER_VALIDATE_BOOLEAN)),
                             'integer', 'decimal' => is_numeric($rawFilterValue)
                                 ? $sub->where('pav.value_number', (float) $rawFilterValue)
                                 : $sub->whereRaw('1 = 0'),
-                            default => $sub->where('pav.value_text', (string) $rawFilterValue),
+                            default => $sub->where('pav.value_text', $stringValue),
                         };
                     });
                 }
